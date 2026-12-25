@@ -873,7 +873,7 @@ static partial class EkranDenemesi
         Bak("ekran resmi tuşları, çubuk küçülür", tuslar is ["5B+10+53"] && !c.Genis);
         c.Genislet(); Bekle(100); Tikla(Arac("Sesli yaz")); Bekle(400);
         Bak("sesli yazma tuşları", tuslar is [_, "5B+48"]);
-        Bas("Beyinler"); Bekle(300); Resim("10-araclar"); Tikla(Arac("Pano geçmişi")); Bekle(500);
+        Bas("Projeler"); Bekle(300); Resim("10-araclar"); Tikla(Arac("Pano geçmişi")); Bekle(500);
         Bak("pano tuşları, panel kapanır", tuslar is [_, _, "5B+56"] && c.AcikSahip is null);
 
         // Not
@@ -883,11 +883,11 @@ static partial class EkranDenemesi
         Bak("not kendiliğinden kaydedilir", HizliNot.Oku(klasor) == "Ekmek al\nığüşöçİ ✓" && Yazar(c, "Kaydedildi")); Resim("11-not");
         Not().Text += "\nson satır"; c.PanelKapat();
         Bak("hemen kapatınca da kaybolmaz", HizliNot.Oku(klasor)!.EndsWith("son satır"));
-        c.Genislet(); Bas("Beyinler"); Bekle(200); Tikla(Arac("Hızlı not")); Bekle(200);
+        c.Genislet(); Bas("Projeler"); Bekle(200); Tikla(Arac("Hızlı not")); Bekle(200);
         Bak("not geri gelir", Not().Text.Contains("son satır")); c.PanelKapat();
         using (new FileStream(HizliNot.Dosya(klasor), FileMode.Open, FileAccess.Read, FileShare.None))
         {
-            c.Genislet(); Bas("Beyinler"); Bekle(200); Tikla(Arac("Hızlı not")); Bekle(200);
+            c.Genislet(); Bas("Projeler"); Bekle(200); Tikla(Arac("Hızlı not")); Bekle(200);
             Bak("okunamayan notun üstüne yazılmaz", Not().IsReadOnly && Gorunur("yazmaya kapalı")); c.PanelKapat();
         }
         Bak("eski not duruyor", HizliNot.Oku(klasor)!.Contains("Ekmek"));
@@ -899,7 +899,7 @@ static partial class EkranDenemesi
         c.AracDugmeleri.CopOku = () => (adet, adet * 1_000_000);
         c.AracDugmeleri.CopBosaltan = () => { bosaltma++; adet = 0; return true; };
         c.AracDugmeleri.Onay = y => { soru = y; return yanit; };
-        c.Genislet(); Bas("Beyinler"); Bekle(500);
+        c.Genislet(); Bas("Projeler"); Bekle(500);
         Tikla(Arac("Çöpü boşalt")); Bekle(500);
         Bak("çöp önce sorar, vazgeçince silmez", soru.Contains("3 öğe") && soru.Contains("geri alınamaz") && bosaltma == 0);
         yanit = true; Tikla(Arac("Çöpü boşalt")); Bekle(600);

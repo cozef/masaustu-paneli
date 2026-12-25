@@ -1,6 +1,7 @@
 # Değişiklikler
 
-## 0.5.0 (deneniyor)
+## 1.0.0 (ilk sürüm)
+- .NET kurmadan çalışan indirme paketi (56 MB). Bellek: açılışta 28 MB, sayfa gezince 36-48 MB; sekiz tekrarda birikmedi.
 - Çubuğun başında kullanıcının seçtiği kurt var: kutusuz, her zemin renginde durur, üstüne gelince gözlerinden bakana doğru alev çıkar. Kategorilerden çizgiyle ayrılır.
 - Emoji kartı yazı kutusunun üstünde, arada boşlukla açılır; yer darsa yazının üstüne binmez, kısalır.
 - Dosya rafa yalnız klasör simgesinin üstüne bırakılınca girer; çubuğun başka yeri almaz. Hızlı not çubukta, karta girmeden açılır. Pano geçmişi panelin yanında açılır, seçilen yazdığın pencereye gider.

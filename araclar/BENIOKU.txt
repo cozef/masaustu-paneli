@@ -1,0 +1,17 @@
+﻿MASAÜSTÜ PANELİ
+
+Açmak için: MasaustuPaneli.exe dosyasına çift tıkla.
+Klasörü önce kalıcı bir yere koy (örneğin Belgeler). Kurulum gerekmez.
+Aynı klasördeki .dll dosyalarını silme, program onlarla çalışır.
+
+Windows "bilgisayarınızı korudu" derse: program imzalı olmadığı içindir.
+Dosyayı GitHub sayfasından indirdiysen "Ek bilgi" > "Yine de çalıştır".
+
+Ayarlar ve kapatma: çubuğa sağ tıkla.
+Bilgisayarla birlikte açılsın: Ayarlar > Davranış.
+
+Kaldırma:
+1. Ayarlar > Davranış > "Bilgisayarla birlikte başlasın" açıksa kapat.
+2. Çubuğa sağ tıkla > Kapat.
+3. Bu klasörü sil.
+4. Ayarların da silinsin istersen %APPDATA%\MasaustuPaneli klasörünü sil.

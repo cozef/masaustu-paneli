@@ -45,7 +45,7 @@ internal sealed class Kategori : Kart
 
     public static List<Kategori> Ilk() =>
     [
-        new() { Ad = "Beyinler", Renk = "#8B63F5", Simge = "beyin" },
+        new() { Ad = "Projeler", Renk = "#8B63F5", Simge = "kod" },
         new() { Ad = "Yapay zekâ", Renk = "#1FA9BD", Simge = "yildiz" },
         new() { Ad = "Uygulamalar", Renk = "#22A873", Simge = "kare" },
         new() { Ad = "Medya", Renk = "#E0559F", Simge = "oynat" },

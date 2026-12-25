@@ -1,38 +1,107 @@
+<div align="center">
+
+<img src="kaynak/Resimler/kurt.png" width="110" alt="">
+
 # Masaüstü Paneli
 
-Masaüstündeki klasörleri ve programları kategorilere ayıran, Windows 11 için hafif bir panel.
+Masaüstündeki klasörleri, programları ve siteleri tek bir ince çubukta toplayan, Windows 11 için hafif bir panel.
 
-- **Dururken:** üstte küçük bir gösterge (işlemci, bellek, ekran kartı, saat).
-- **Üstüne gelince:** kategoriler çıkar.
-- **Tıklayınca:** kategorinin içi açılır.
+**[İndir](https://github.com/cozef/masaustu-paneli/releases/latest)** · [English](README.en.md) · [Değişiklikler](DEGISIKLIKLER.md)
 
-Durum: 0.5 deneniyor. Neler olduğu [Değişiklikler](DEGISIKLIKLER.md) içindedir.
+![Çubuk açılıyor, kategoriler geziliyor, arama yapılıyor](belgeler/resimler/gosterim.gif)
 
-## Çalıştırma
-.NET 10 SDK gerekir.
+</div>
 
-| İş | Komut |
-|---|---|
-| Derle | `dotnet publish kaynak -c Release -o yayin` |
-| Aç | `yayin\MasaustuPaneli.exe` |
-| Kural testleri | `dotnet run --project testler -c Release` |
-| Ekran testi (resim kaydeder) | `dotnet run --project testler -c Release -- ekran <klasör>` |
-| Açılıp kapanma testi (sahte fareyle) | `dotnet run --project testler -c Release -- titreme` |
-| Kenarlara yapışma ve aralık testi | `dotnet run --project testler -c Release -- kenarlar <resim klasörü>` |
-| Arkada durma, menü ve tarayıcı seçimi testi | `dotnet run --project testler -c Release -- arkada <resim klasörü>` |
-| Kısayol tuşları testi (tek başına çalıştır) | `dotnet run --project testler -c Release -- tuslar <resim klasörü>` |
-| Emoji kartı testi (bilgisayar boştayken, tek başına) | `dotnet run --project testler -c Release -- emoji <resim klasörü>` |
-| Bellek testi (her sayfada ölçer) | `dotnet run --project testler -c Release -- bellek` |
-| Bellek birikiyor mu (panel öndeyken 8 kez aç kapat) | `$env:TEKRAR=8; dotnet run --project testler -c Release -- bellek` |
-| Fare testi (15 sn dokunulmamışsa çalışır) | `dotnet run --project testler -c Release -- fare` |
-| Bellek ölçümü (panel açıkken) | `powershell -ExecutionPolicy Bypass -File araclar\olc.ps1` |
+- **Dururken** küçük bir göstergedir: işlemci, bellek, ekran kartı, saat.
+- **Üstüne gelince** kategorilerin çıkar.
+- **Tıklayınca** kategorinin içi açılır. Bir şey açtığında panel kendiliğinden toplanır.
 
-Çubuk sürüklenince yerini hatırlar. Sağ tık menüsünde yalnız "Ayarlar" ve "Kapat" vardır; görünüm, konum, davranış, tarayıcı, kartlar ve renkler Ayarlar'dadır.
+Dosyalarını taşımaz, silmez, adını değiştirmez; yalnız yerlerini bilir ve açar. İnternete bağlanmaz, bilgi göndermez.
 
-| Belge | İçinde ne var |
-|---|---|
-| [Plan](belgeler/PLAN.md) | Sürümler, sırası, her sürümde ne denenecek |
-| [Yapı](belgeler/YAPI.md) | Parçalar ve yeni özellik nasıl eklenir |
-| [Fikirler](belgeler/FIKIRLER.md) | Sıra bekleyen fikirler |
-| [Değişiklikler](DEGISIKLIKLER.md) | Hangi sürümde ne değişti |
-| [AGENTS.md](AGENTS.md) | Projede çalışan yapay zekânın kuralları |
+## Kurma
+
+1. [Son sürüm sayfasından](https://github.com/cozef/masaustu-paneli/releases/latest) `MasaustuPaneli-…-win-x64.zip` dosyasını indir.
+2. Zip'i kalıcı bir klasöre çıkar (örneğin Belgeler).
+3. `MasaustuPaneli.exe` dosyasına çift tıkla.
+
+Başka bir şey kurman gerekmez, .NET paketin içindedir. Windows 11 (64 bit) içindir; Windows 10'da denenmedi. Arayüz Türkçedir.
+
+> **"Windows bilgisayarınızı korudu" yazısı çıkarsa:** Program ücretli bir imza taşımadığı için çıkar. Dosyayı bu sayfadan indirdiysen *Ek bilgi* > *Yine de çalıştır* de. İstersen önce antivirüsünle tara veya kaynak koddan kendin derle.
+
+## İlk adımlar
+
+1. Çubuğun üstüne gel, kategoriler çıksın.
+2. Masaüstünden bir klasörü veya programı tutup bir kategorinin üstüne bırak. İnternet adresi de olur.
+3. Kategorilerin adını, rengini, simgesini **Ayarlar > Kartlar**'dan değiştir. Ayarlar için çubuğa sağ tıkla.
+4. Çubuğu tutup sürükle veya **Ayarlar > Konum**'dan bir ekranın kenarına yapıştır.
+
+## Neler yapar?
+
+### Kategoriler ve arama
+Klasör, dosya, program, mağaza uygulaması ve siteler kategorilerde durur. Arama hepsine birden bakar, Türkçe harfleri yazmasan da bulur. Açık programa basınca ikincisi açılmaz, penceresi öne gelir.
+
+![Projeler kategorisi açık](belgeler/resimler/kategori.png)
+
+### Raf
+Bir dosyayı kırmızı klasörün üstüne bırak, orada beklesin; sonra istediğin pencereye sürükle. Birkaç dosyayı toplayıp hepsini birden de götürebilirsin. Asılları yerinde kalır.
+
+![Rafta bekleyen iki dosya](belgeler/resimler/raf.png)
+
+### Emoji ve hazır mesaj
+Yazı yazarken **Alt + E**'ye bas, kart yazdığın yerin üstünde açılsın. Emojiler Türkçe aranır. Kendi resim ve GIF'lerini, sık yazdığın mesajları da ekleyebilirsin.
+
+<img src="belgeler/resimler/emoji.png" width="420" alt="Emoji kartı">
+
+### Hızlı not
+Tek tıkla açılır, yazdıkça kaydeder.
+
+![Hızlı not sayfası](belgeler/resimler/not.png)
+
+### Ve ayrıca
+- Son indirilenler ve ekran resimleri; eski indirilenleri sorarak çöp kutusuna gönderme
+- Ekran resmi alma, sesli yazma, pano geçmişi, kilitleme, masaüstü simgelerini gizleme
+- Seçili yazıyı tarayıcıda arama
+- Kurdun menüsünde masaüstüne yeni düşenler
+- Birden çok ekran; üst, alt, sol veya sağ kenar; pencerelerin arkasında bekleyip fare kenara gelince çıkma
+
+### Görünüşü senin
+Köşeler, çerçeve, renkler, aralıklar ve her kartın simgesi değişir.
+
+![Kutu ayarları, Neon kurt tasarımı](belgeler/resimler/ayar-kutu.png)
+
+## Kısayollar
+
+Başta yalnız **Alt + E** atanmıştır. Ötekileri **Ayarlar > Kısayollar**'dan sen seçersin: panelde arama, seçili yazıyı arama, tarayıcıyı açma, istediğin kart, program veya klasör.
+
+![Kısayol ayarları](belgeler/resimler/ayar-kisayollar.png)
+
+## Sık sorulanlar
+
+**Ayarlarım nerede duruyor?** Yalnız senin bilgisayarında, `%APPDATA%\MasaustuPaneli` klasöründe.
+
+**Bilgisayarla birlikte açılır mı?** İstersen: Ayarlar > Davranış > *Bilgisayarla birlikte başlasın*. Kapalı gelir.
+
+**Kısayolu masaüstünden silebilir miyim?** Panele eklediğin kısayolun kopyası saklanır, silebilirsin. Klasörlerin, dosyaların ve programların kendisi kopyalanmaz; onları silme.
+
+**Alt + E çalışmıyor.** Başka bir program o tuşu kullanıyor olabilir. Ayarlar > Emoji ve mesaj'dan başka tuş seç.
+
+**Nasıl kaldırırım?** Bilgisayarla başlamayı kapat, çubuğa sağ tıklayıp *Kapat* de, klasörü sil. Ayarların da gitsin istersen `%APPDATA%\MasaustuPaneli` klasörünü sil.
+
+**Yeni sürüme nasıl geçerim?** Paneli kapat, yeni zip'i eskisinin yerine çıkar. Ayarların ayrı yerde durduğu için kalır.
+
+## Kaynak koddan derleme
+
+C# ve WPF ile yazıldı, dış paket kullanmaz. [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) gerekir.
+
+```powershell
+dotnet publish kaynak -c Release -o yayin
+yayin\MasaustuPaneli.exe
+```
+
+Testler, kodun yapısı ve yeni özellik ekleme: [Geliştirme](belgeler/GELISTIRME.md). Sırada bekleyenler: [Plan](belgeler/PLAN.md), [Fikirler](belgeler/FIKIRLER.md).
+
+Hata veya önerin varsa [Issues](https://github.com/cozef/masaustu-paneli/issues) sayfasına yaz. Hata için Windows sürümünü ve ne yaptığını yazman yeter. `%APPDATA%\MasaustuPaneli\hata.log` işe yarar ama içinde klasör adların geçebilir, paylaşmadan önce bak.
+
+## Lisans
+
+Kod [MIT](LICENSE) lisanslıdır: kullanabilir, değiştirebilir, dağıtabilirsin. Kurt resmi Gemini ile üretildi. İndirme paketindeki .NET'in lisansları paketin `lisanslar` klasöründedir.

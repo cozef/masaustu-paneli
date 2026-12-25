@@ -13,6 +13,7 @@ Console.OutputEncoding = Encoding.UTF8;
 var klasor = Path.Combine(Path.GetTempPath(), "panel-test-" + Guid.NewGuid().ToString("N"));
 Environment.SetEnvironmentVariable("MASAUSTUPANELI_VERI", klasor);
 if (args is ["ekran", var cikti]) return EkranDenemesi.Calistir(klasor, cikti);
+if (args is ["tanitim", var tk]) return EkranDenemesi.Tanitim(klasor, tk);
 if (args is ["emoji", var ec]) return EkranDenemesi.Emoji(klasor, ec);
 if (args is ["bellek"]) return EkranDenemesi.Calistir(klasor, "", false);
 if (args is ["kenarlar", var kc]) return EkranDenemesi.Calistir(klasor, kc, false, true);
