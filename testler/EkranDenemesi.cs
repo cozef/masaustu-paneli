@@ -256,14 +256,15 @@ static class EkranDenemesi
         var ana = Win.Ekranlar().Find(e => e.Ana); ayar.Ekran = ana.Ad; Kucult(); c.Yapistir("Ust"); c.Genislet(); Bekle(150);
         Button Dg(string ad) => Altlar<Button>(c).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == ad);
         serit.AyarAc(AyarBolumu.Gorunum); Bekle(200); Tikla(Dg("Kartların arası: Geniş")); Bekle(200);
-        var x0 = Dg("Kartların arası: Dar").PointToScreen(new Point(0, 0)); var enler = new List<int>();
-        foreach (var ad in new[] { "Geniş", "Orta", "Dar", "Bitişik" }) { Tikla(Dg("Kartların arası: " + ad)); Bekle(200); enler.Add((int)Altlar<StackPanel>(c).First(s => s.Name == "Sira").ActualWidth); }
+        var alt = Altlar<Border>(c).First(b => b.Name == "Icerik"); var (altlar, pencereler) = (new List<int>(), new List<int>()); var enler = new List<int>();
+        foreach (var ad in new[] { "Geniş", "Orta", "Dar", "Bitişik" }) { Tikla(Dg("Kartların arası: " + ad)); Bekle(200); enler.Add((int)Altlar<StackPanel>(c).First(s => s.Name == "Sira").ActualWidth); altlar.Add((int)alt.ActualWidth); pencereler.Add(Yer().En); Resim("birlikte-" + enler.Count); }
         Bak($"aralık kısıldıkça daralır ({string.Join(" > ", enler)})", enler.Zip(enler.Skip(1)).All(z => z.First > z.Second));
-        Bak("daraltırken ayar düğmesi yerinden oynamaz", (Dg("Kartların arası: Dar").PointToScreen(new Point(0, 0)) - x0).Length < 3);
+        Bak($"alttaki sayfa da çubukla birlikte daralır ({string.Join(" > ", altlar)}; pencere {string.Join(" > ", pencereler)})", enler.Zip(altlar).All(z => z.Second - z.First is >= 23 and <= 26) && pencereler.Zip(pencereler.Skip(1)).All(z => z.First > z.Second));
+        Tikla(Dg("Kartların arası: Geniş")); Bekle(200); Bak("yeniden genişler", Math.Abs((int)alt.ActualWidth - altlar[0]) < 3); Tikla(Dg("Kartların arası: Bitişik")); Bekle(200);
         Bak("adlar kesilmez", serit.Buyukler.All(b => { var t = Altlar<TextBlock>(b).First(); t.Measure(new Size(9999, 99)); return t.ActualWidth >= t.DesiredSize.Width - 1; }));
         Bak("aralık saklanır", Ayarlar.Oku(klasor) is { Aralik: 0, Kenar: "Ust" });
         var an = Altlar<CheckBox>(c).First(); an.IsChecked = false; an.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent)); Bekle(200); var adsiz = (int)Altlar<StackPanel>(c).First(s => s.Name == "Sira").ActualWidth;
-        Bak($"adlar gizlenince daha da daralır ({adsiz})", adsiz < enler[^1]); c.PanelKapat(); Bekle(100); Resim("adsiz");
+        Resim("adsiz-sayfa"); Console.WriteLine($"  adsız: çubuk {adsiz}, sayfa {(int)alt.ActualWidth}"); Bak($"adlar gizlenince daha da daralır ({adsiz})", adsiz < enler[^1]); c.PanelKapat(); Bekle(100); Resim("adsiz");
         ayar.Adlar = true;
         foreach (var i in new[] { 0, 1, 2, 3 }) { ayar.Aralik = i; c.CubuguKur(); Bekle(150); Resim($"aralik-{i}"); Console.WriteLine($"  aralık {i}: {Yer().En} piksel"); }
         ayar.Aralik = 1;

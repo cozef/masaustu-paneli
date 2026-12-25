@@ -412,12 +412,12 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) Olculsun(VisualTreeHelper.GetChild(o, i));
     }
 
-    /// <summary>Yatayda sayfa çubuk kadar geniştir; açıkken daralmaz ki ayarı değiştirirken düğmeler elin altından kaçmasın.</summary>
+    const double EnAzPanelEni = 660;
+    /// <summary>Yatayda sayfa hep çubuk kadar geniştir; çubuk daralınca o da daralır (yalnız içi sığmayacak kadar daralmaz).</summary>
     void PanelEni()
     {
         if (dik) return;
-        var en = Math.Max(660, Sira.ActualWidth + 24);
-        Icerik.Width = sahip is null || double.IsNaN(Icerik.Width) ? en : Math.Max(Icerik.Width, en);
+        Icerik.Width = Math.Max(EnAzPanelEni, Sira.ActualWidth + 24);
     }
 
     // ---- Üç hâl ----
