@@ -27,11 +27,13 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     readonly SonDosyalarSeridi sonDosyalar;
     readonly AracDugmeleri araclar;
     readonly DispatcherTimer zaman = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
-    readonly DispatcherTimer genislet = new() { Interval = TimeSpan.FromMilliseconds(130) }, daralt = new() { Interval = TimeSpan.FromMilliseconds(700) },
+    readonly DispatcherTimer genislet = new() { Interval = TimeSpan.FromMilliseconds(200) }, daralt = new() { Interval = TimeSpan.FromMilliseconds(100) },
         bosalt = new(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromSeconds(4) };
     readonly Win.OlayIsleyici onDegisti; // Windows bunu saklar; silinmesin diye alanda durur
     nint pencere, kanca, onceki;
     bool yerlesti, tasiniyor, yukari;
+    long sonIceride, acilmasin; // milisaniye
+    Point? basilan;
     int tutan;
     object? sahip;
 
@@ -58,23 +60,28 @@ internal sealed partial class Cubuk : Window, IPanelEvi
 
         onDegisti = (_, _, _, _, _, _, _) => TamEkranaBak();
         zaman.Tick += (_, _) => Yenile();
-        genislet.Tick += (_, _) => { genislet.Stop(); if (IsMouseOver) Genislet(); };
-        daralt.Tick += (_, _) => { if (IsMouseOver || sahip is not null || tutan > 0 || tasiniyor) return; daralt.Stop(); Daralt(); };
+        genislet.Tick += (_, _) => { genislet.Stop(); if (!tasiniyor && Simdi >= acilmasin && FareIceride(0)) Genislet(); };
+        // Açıkken farenin yerine bakılır; ancak kesintisiz bir süre dışarıda kalınca küçülür. Kenarda titreyen fare açıp kapatmaz.
+        daralt.Tick += (_, _) =>
+        {
+            if (!Genis) { daralt.Stop(); return; }
+            if (sahip is not null || tutan > 0 || tasiniyor || FareIceride(KenarPayi)) sonIceride = Simdi;
+            else if (Simdi - sonIceride >= KapanmaSuresi) Daralt();
+        };
         // Panel kapandıktan sonra resimlerin ve simgelerin belleği Windows'a geri verilir.
         bosalt.Tick += (_, _) => { bosalt.Stop(); if (sahip is null) BellegiBosalt(); };
         MouseEnter += (_, _) => genislet.Start();
-        MouseLeave += (_, _) => { genislet.Stop(); daralt.Start(); };
+        MouseLeave += (_, _) => genislet.Stop();
         ContextMenuOpening += (_, _) => tutan++;
-        ContextMenuClosing += (_, _) => { tutan = Math.Max(0, tutan - 1); daralt.Start(); };
+        ContextMenuClosing += (_, _) => { tutan = Math.Max(0, tutan - 1); sonIceride = Simdi; };
         Deactivated += (_, _) => Dispatcher.BeginInvoke(() => { if (tutan == 0 && !IsActive) PanelKapat(); });
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && sahip is not null) { PanelKapat(); e.Handled = true; } };
 
         // Dışarıdan bir şey sürüklenince kategoriler çıkar; kategori dışına bırakılan alınmaz.
-        PreviewDragEnter += (_, _) => { daralt.Stop(); Genislet(); };
-        PreviewDragOver += (_, _) => { daralt.Stop(); daralt.Start(); };
+        PreviewDragEnter += (_, _) => Genislet();
+        PreviewDragOver += (_, _) => sonIceride = Simdi;
         DragOver += (_, e) => { e.Effects = DragDropEffects.None; e.Handled = true; };
         Drop += (_, e) => { e.Effects = DragDropEffects.None; e.Handled = true; };
-        DragLeave += (_, _) => daralt.Start();
 
         Sira.SizeChanged += (_, _) => Icerik.Width = Math.Max(660, Sira.ActualWidth + 24);
         // Pencere ancak ilk çizimden sonra yerleştirilebilir; o ana kadar görünmez durur.
@@ -89,6 +96,21 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect(2, GCCollectionMode.Aggressive, true, true);
+    }
+
+    const int KapanmaSuresi = 700, KenarPayi = 14;
+    static long Simdi => Environment.TickCount64;
+
+    /// <summary>Testler kullanıcının faresine dokunmadan denesin diye değiştirilebilir.</summary>
+    public Func<(int X, int Y)> FareYeri { get; set; } = () => { Win.GetCursorPos(out var n); return (n.X, n.Y); };
+
+    /// <summary>WPF'in IsMouseOver'ı pencere boyu değişirken bir an yanılabilir; bu yüzden yer Windows'a sorulur.</summary>
+    bool FareIceride(double pay)
+    {
+        if (!IsVisible || !Win.GetWindowRect(pencere, out var c)) return false;
+        var (x, y) = FareYeri();
+        var p = (int)(pay * VisualTreeHelper.GetDpi(this).DpiScaleX);
+        return x >= c.Sol - p && x < c.Sag + p && y >= c.Ust - p && y < c.Alt + p;
     }
 
     static Rectangle Ayrac()
@@ -172,18 +194,45 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonDown(e);
-        Win.GetWindowRect(pencere, out var once);
+        basilan = e.GetPosition(this);
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        if (e.LeftButton != MouseButtonState.Pressed) { basilan = null; return; }
+        if (basilan is not { } b || (e.GetPosition(this) - b).Length < 5) return;
+        basilan = null;
+        Tasi(DragMove);
+    }
+
+    /// <summary>
+    /// Taşınan hep küçük hâldir. Açık çubuk ekranı neredeyse kaplar; onu biraz çekmek küçük hâli ekranın öbür ucuna atardı.
+    /// </summary>
+    public void Tasi(Action surukle)
+    {
         tasiniyor = true;
-        try { DragMove(); } finally { tasiniyor = false; }
-        if (!Win.GetWindowRect(pencere, out var c) || (c.Sol == once.Sol && c.Ust == once.Ust)) return;
-        if (Win.Ekran(Win.MonitorFromWindow(pencere, 2)) is not { } b) return;
-        var panel = Math.Min(PanelPikseli, c.Boy);
-        if (yukari) c.Ust += panel; else c.Alt -= panel;
+        try
+        {
+            PanelKapat();
+            if (Genis && Win.GetWindowRect(pencere, out var g))
+            {
+                var (fx, fy) = FareYeri();
+                var oran = Math.Clamp((fx - g.Sol) / (double)Math.Max(1, g.En), .1, .9);
+                Daralt();
+                UpdateLayout();
+                Win.GetWindowRect(pencere, out var k);
+                Win.SetWindowPos(pencere, 0, fx - (int)(k.En * oran), fy - Math.Clamp(fy - g.Ust, 8, Math.Max(8, k.Boy - 8)), 0, 0, Win.BoyDegistirme | Win.SiraDegistirme | Win.Etkinlestirme);
+            }
+            surukle();
+        }
+        finally { tasiniyor = false; }
+        if (!Win.GetWindowRect(pencere, out var c) || Win.Ekran(Win.MonitorFromWindow(pencere, 2)) is not { } b) return;
         ayarlar.Ekran = b.Ad;
         (ayarlar.OranX, ayarlar.OranY) = Yerlesim.Oran(b.Calisma, c);
         Kaydet();
         Yerlestir();
-        daralt.Start();
+        genislet.Start();
     }
 
     // ---- Üç hâl ----
@@ -195,6 +244,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         if (Genis) return;
         if (Ekranim() is { } e) Sigdir(e.Calisma.En / VisualTreeHelper.GetDpi(this).DpiScaleX / Buyukluk - Sira.ActualWidth - 40);
         Gizli.Visibility = Visibility.Visible;
+        sonIceride = Simdi;
         daralt.Start();
     }
 
@@ -208,7 +258,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         serit.Sigdir(en, yer - 76 - 26 - en * sonDosyalar.Children.Count);
     }
 
-    void Daralt() => Gizli.Visibility = Visibility.Collapsed;
+    void Daralt() { daralt.Stop(); Gizli.Visibility = Visibility.Collapsed; }
 
     public object? AcikSahip => sahip;
     public event Action? SahipDegisti;
@@ -265,14 +315,14 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         SahipDegisti?.Invoke();
         bosalt.Stop(); bosalt.Start();
         OneGecebilir(false);
-        daralt.Start();
+        sonIceride = Simdi;
     }
 
     public async void OncekineGec(Action sonra)
     {
         var hedef = sahip is null ? 0 : onceki; // panel kapalıysa öndeki pencere zaten yerinde
         PanelKapat();
-        daralt.Stop();
+        acilmasin = Simdi + 1500;
         Daralt(); // ekran resminde yer kaplamasın
         if (hedef != 0 && hedef != pencere) Win.SetForegroundWindow(hedef);
         await Task.Delay(220);
@@ -297,7 +347,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         readonly Cubuk c;
         bool birakildi;
         public Tutma(Cubuk c) { this.c = c; c.tutan++; }
-        public void Dispose() { if (birakildi) return; birakildi = true; c.tutan = Math.Max(0, c.tutan - 1); c.daralt.Start(); }
+        public void Dispose() { if (birakildi) return; birakildi = true; c.tutan = Math.Max(0, c.tutan - 1); c.sonIceride = Simdi; }
     }
 
     // ---- Sağ tık menüsü ----

@@ -32,10 +32,10 @@ static class EkranDenemesi
     static void Tikla(Button b) => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     static bool Yazar(DependencyObject o, string s) => Altlar<TextBlock>(o).Any(t => t.IsVisible && t.Text == s);
 
-    public static int Calistir(string klasor, string cikti, bool fare = false)
+    public static int Calistir(string klasor, string cikti, bool fare = false, bool kenar = false)
     {
         Directory.CreateDirectory(klasor); if (cikti != "") Directory.CreateDirectory(cikti);
-        var t = new Thread(() => { try { Dene(klasor, cikti, fare); } catch (Exception h) { kalan++; Console.WriteLine(h); } });
+        var t = new Thread(() => { try { Dene(klasor, cikti, fare, kenar); } catch (Exception h) { kalan++; Console.WriteLine(h); } });
         t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join();
         var log = Path.Combine(klasor, "hata.log");
         if (File.Exists(log)) { kalan++; Console.WriteLine(File.ReadAllText(log)); }
@@ -50,6 +50,110 @@ static class EkranDenemesi
     [DllImport("user32.dll")] static extern bool GetCursorPos(out Win.Dikdortgen p);
     [DllImport("user32.dll")] static extern void mouse_event(int f, int x, int y, int v, nint e);
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(nint p);
+
+    /// <summary>Sahte fareyle: kenarda titreme, kısa çıkış, üstünden geçme, taşıma. İki ekranda, dokuz ayrı yerde.</summary>
+    static void TitremeDene(Cubuk c, Ayarlar ayar)
+    {
+        var f = (X: -9999, Y: -9999); c.FareYeri = () => f; c.Topmost = false;
+        c.PreviewMouseLeftButtonDown += (_, e) => e.Handled = true;
+        c.Show(); Bekle(1300);
+        var p = new WindowInteropHelper(c).Handle;
+        Win.Dikdortgen Yer() { Win.GetWindowRect(p, out var d); return d; }
+        void Gir() => c.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = Mouse.MouseEnterEvent });
+        void YereAl(Win.EkranBilgisi e, double x, double y)
+        {
+            (ayar.Ekran, ayar.OranX, ayar.OranY) = (e.Ad, x, y);
+            c.Tasi(() => { var (k, r) = (Yer(), e.Calisma); Win.SetWindowPos(p, 0, r.Sol + (int)((r.En - k.En) * x), r.Ust + (int)((r.Boy - k.Boy) * y), 0, 0, Win.BoyDegistirme | Win.SiraDegistirme | Win.Etkinlestirme); });
+            Bekle(150);
+        }
+        var degisim = 0; var son = false;
+        c.LayoutUpdated += (_, _) => { if (c.Genis != son) { son = c.Genis; degisim++; } };
+        var sapan = new List<string>();
+        foreach (var e in Win.Ekranlar())
+            foreach (var x in new[] { 0, .626, 1 })
+                foreach (var y in new[] { 0, .5, 1 })
+                {
+                    f = (-9999, -9999); YereAl(e, x, y); var k = Yer();
+                    c.Genislet(); Bekle(60); var g = Yer();
+                    if (g.Sol > k.Sol || g.Sag < k.Sag || g.Ust > k.Ust || g.Alt < k.Alt) sapan.Add($"{e.Ad} {x},{y}: {k.Sol},{k.Ust},{k.Sag},{k.Alt} / {g.Sol},{g.Ust},{g.Sag},{g.Alt}");
+                    Bekle(850); if (c.Genis) sapan.Add($"{x},{y} küçülmedi");
+                }
+        Bak("açılınca farenin altından kaçmaz " + string.Join(" | ", sapan), sapan.Count == 0);
+
+        var ana = Win.Ekranlar().Find(e => e.Ana); f = (-9999, -9999); YereAl(ana, .626, .4); var kk = Yer();
+        foreach (var (ad, x, y) in new[] { ("sol", kk.Sol, kk.Ust + 40), ("sağ", kk.Sag - 1, kk.Ust + 40), ("üst", kk.Sol + 200, kk.Ust), ("alt", kk.Sol + 200, kk.Alt - 1) })
+        {
+            f = (x, y); degisim = 0; Gir(); Bekle(1500); Bak($"{ad} ucunda durunca bir kez açılır ({degisim})", degisim == 1 && c.Genis);
+            f = (-9999, -9999); Bekle(950); Bak($"{ad} ucundan çıkınca bir kez kapanır ({degisim})", degisim == 2 && !c.Genis);
+        }
+        f = (kk.Sol + 80, kk.Ust + 40); Gir(); Bekle(400); var gg = Yer(); degisim = 0;
+        for (var i = 0; i < 10; i++) { f = (kk.Sol + 80, gg.Alt + (i % 2 == 0 ? 60 : -6)); Bekle(300); }
+        Bak($"kenarda girip çıkınca açık kalır ({degisim})", degisim == 0 && c.Genis);
+        for (var i = 0; i < 4; i++) // ne zaman çıkılırsa çıkılsın bekleme aynı olmalı
+        {
+            f = (kk.Sol + 80, kk.Ust + 40); Gir(); Bekle(500 + i * 170); f = (-9999, -9999);
+            var s = System.Diagnostics.Stopwatch.StartNew(); while (c.Genis && s.ElapsedMilliseconds < 3000) Bekle(10);
+            Bak($"çıkınca bekleme {s.ElapsedMilliseconds} ms", s.ElapsedMilliseconds is >= 590 and < 1000); Bekle(100);
+        }
+        degisim = 0; f = (kk.Sol + 80, kk.Ust + 40); Gir(); Bekle(90); f = (-9999, -9999); Bekle(500);
+        Bak("üstünden geçip gidince açılmaz", degisim == 0);
+
+        // Açık çubuğu sol ucundan tutup 40 piksel çekmek
+        f = (kk.Sol + 80, kk.Ust + 40); Gir(); Bekle(400); gg = Yer(); f = (gg.Sol + 60, gg.Ust + 40);
+        c.Tasi(() => { var t = Yer(); Bak("taşırken küçük ve farenin altında", !c.Genis && f.X >= t.Sol && f.X < t.Sag && f.Y >= t.Ust && f.Y < t.Alt); f.X += 40; Win.SetWindowPos(p, 0, t.Sol + 40, t.Ust, 0, 0, Win.BoyDegistirme | Win.SiraDegistirme | Win.Etkinlestirme); });
+        var so = Yer(); Bak($"bırakınca farenin altında kalır ({so.Sol}..{so.Sag}, fare {f.X})", f.X >= so.Sol && f.X < so.Sag);
+        Bekle(500); Bak("bırakınca yeniden açılır", c.Genis);
+        c.Close();
+    }
+
+    static bool KullaniciUzakta()
+    {
+        var s = new SonGirdi { Boyut = 8 };
+        for (var i = 0; i < 80; i++, Thread.Sleep(500))
+            if (GetLastInputInfo(ref s) && unchecked((uint)Environment.TickCount - s.Zaman) >= 15000) return true;
+        Console.WriteLine("ATLANDI: kullanıcı bilgisayarı kullanıyor");
+        return false;
+    }
+
+    /// <summary>Gerçek fare çubuğun uçlarında durur ve kenarda titrer; çubuk bir kez açılmalı, açılıp kapanmamalı.</summary>
+    static void KenarDene(Cubuk c, Ayarlar ayar)
+    {
+        if (!KullaniciUzakta()) return;
+        (ayar.OranX, ayar.OranY, ayar.HepUstte) = (.626, .5, true); c.Topmost = true;
+        GetCursorPos(out var ilk);
+        c.Show(); Bekle(1300);
+        var p = new WindowInteropHelper(c).Handle;
+        Win.GetWindowRect(p, out var k);
+        var degisim = 0; var once = false;
+        c.LayoutUpdated += (_, _) => { if (c.Genis != once) { once = c.Genis; degisim++; } };
+        var son = (X: 0, Y: 0);
+        bool Git(int x, int y) { SetCursorPos(x, y); mouse_event(1, 0, 0, 0, 0); son = (x, y); return true; }
+        bool Dokundu() { GetCursorPos(out var s); return Math.Abs(s.Sol - son.X) > 2 || Math.Abs(s.Ust - son.Y) > 2; }
+        try
+        {
+            foreach (var (ad, x, y) in new[] { ("sol uç", k.Sol + 2, k.Ust + k.Boy / 2), ("sağ uç", k.Sag - 3, k.Ust + k.Boy / 2), ("üst kenar", k.Sol + k.En / 2, k.Ust + 1), ("alt kenar", k.Sol + k.En / 2, k.Alt - 2), ("sol alt köşe", k.Sol + 9, k.Alt - 10), ("sağ üst köşe", k.Sag - 10, k.Ust + 9) })
+            {
+                degisim = 0; Git(x, y); Bekle(2400);
+                if (Dokundu()) { Console.WriteLine("BIRAKILDI: kullanıcı fareye dokundu"); return; }
+                Bak($"{ad}: durunca bir kez açılır ({degisim})", degisim == 1 && c.Genis);
+                Git(k.Sol + 5, k.Alt + 260); Bekle(1500);
+                if (Dokundu()) { Console.WriteLine("BIRAKILDI: kullanıcı fareye dokundu"); return; }
+            }
+            // Açık çubuğun alt kenarında içeri dışarı titreme
+            Git(k.Sol + 80, k.Ust + 40); Bekle(700); Win.GetWindowRect(p, out var g); degisim = 0;
+            for (var i = 0; i < 12; i++) { Git(k.Sol + 80, g.Alt + (i % 2 == 0 ? 6 : -6)); Bekle(230); }
+            if (Dokundu()) { Console.WriteLine("BIRAKILDI: kullanıcı fareye dokundu"); return; }
+            Bak($"alt kenarda titreyince açık kalır ({degisim})", degisim == 0 && c.Genis);
+            for (var i = 0; i < 3; i++) // çıkınca hep aynı süre beklemeli
+            {
+                Git(k.Sol + 80, k.Ust + 40); Bekle(900 + i * 230); Git(k.Sol + 80, k.Alt + 260);
+                var s = System.Diagnostics.Stopwatch.StartNew(); while (c.Genis && s.ElapsedMilliseconds < 3000) Bekle(15);
+                if (Dokundu()) { Console.WriteLine("BIRAKILDI: kullanıcı fareye dokundu"); return; }
+                Bak($"çıkınca bekleme {s.ElapsedMilliseconds} ms", s.ElapsedMilliseconds is > 600 and < 1100); Bekle(200);
+            }
+        }
+        finally { if (!Dokundu()) SetCursorPos(ilk.Sol, ilk.Ust); c.Close(); }
+    }
 
     /// <summary>Gerçek fareyle: üstüne gelme, tıklama, sürükleme. Kullanıcı bilgisayar başındaysa çalışmaz.</summary>
     static void FareDene(Cubuk c, Ayarlar ayar, string klasor)
@@ -127,7 +231,7 @@ static class EkranDenemesi
         c.Close();
     }
 
-    static void Dene(string klasor, string cikti, bool fare)
+    static void Dene(string klasor, string cikti, bool fare, bool kenar)
     {
         var u = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         u.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/MasaustuPaneli;component/Ekran/Stiller.xaml", UriKind.Relative) });
@@ -139,6 +243,8 @@ static class EkranDenemesi
         Renkler.Uygula(ayar.Renkler);
         var c = new Cubuk(ayar, new ModulListesi(ModulListesi.Hepsi()));
         if (cikti == "") { BellekDene(c, ayar); return; }
+        if (kenar && !fare) { TitremeDene(c, ayar); return; }
+        if (kenar) { KenarDene(c, ayar); return; }
         if (fare) { FareDene(c, ayar, klasor); return; }
         c.PreviewMouseLeftButtonDown += (_, e) => e.Handled = true; // deneme sürerken kullanıcının faresi karışmasın
         var tut = c.Tut(); // başka pencere öne geçince panel kapanmasın, testler yan yana çalışabilsin

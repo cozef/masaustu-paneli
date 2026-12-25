@@ -1,6 +1,9 @@
 # Değişiklikler
 
 ## 0.4.0 (deneniyor)
+- Düzeltme: fare kenarda gezinince çubuk açılıp kapanıyordu. Kapanma sayacı fare çıkınca baştan başlamıyordu; artık fare kesintisiz 0,7 saniye dışarıda kalmadan kapanmaz, kenarda 14 piksel pay var.
+- Fare çubuğun üstünden geçip giderken açılmaz (açılma beklemesi 130 yerine 200 ms).
+- Düzeltme: açık çubuğu tutup biraz çekmek küçük hâlini ekranın öbür ucuna atıyordu. Taşırken çubuk küçülür ve farenin altında kalır.
 - Çubukta ekran resmi alma ve sesli yazma düğmeleri. Windows'un kendi araçlarını açar (Win+Shift+S, Win+H).
 - Panelin altında araç sırası: pano geçmişi (Win+V), hızlı not, masaüstü simgelerini gizle ve göster, kilitle, çöpü boşalt.
 - Araç açılırken önce kullanıcının yazdığı pencere öne alınır; yazı ve pano oraya gider.

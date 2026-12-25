@@ -14,6 +14,8 @@ var klasor = Path.Combine(Path.GetTempPath(), "panel-test-" + Guid.NewGuid().ToS
 Environment.SetEnvironmentVariable("MASAUSTUPANELI_VERI", klasor);
 if (args is ["ekran", var cikti]) return EkranDenemesi.Calistir(klasor, cikti);
 if (args is ["bellek"]) return EkranDenemesi.Calistir(klasor, "", false);
+if (args is ["titreme"]) return EkranDenemesi.Calistir(klasor, klasor, false, true);
+if (args is ["kenar"]) return EkranDenemesi.Calistir(klasor, klasor, true, true);
 if (args is ["fare"]) return EkranDenemesi.Calistir(klasor, klasor, true);
 int gecen = 0, kalan = 0;
 void Bak(string ad, bool dogru) { if (dogru) gecen++; else { kalan++; Console.WriteLine("KALDI: " + ad); } }
