@@ -14,5 +14,6 @@
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <TieredPGO>false</TieredPGO>
     <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
+    <ApplicationIcon>panel.ico</ApplicationIcon>
   </PropertyGroup>
 </Project>
