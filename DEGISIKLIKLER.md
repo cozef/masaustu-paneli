@@ -1,6 +1,9 @@
 # Değişiklikler
 
 ## 0.4.0 (deneniyor)
+- Kartların içi, çerçevesi ve işareti ayrı ayrı renklenir; İndirilenler ve Ekran resmi kartları da dahil. Panelin çerçevesi de renk alır. Karta basınca kendi sayfası açılır.
+- 200'den fazla simge: Windows'un kendi simge yazı tipinden, gruplu ve aranabilir. Dışarıdan bir şey indirilmez.
+- "İlk renklere dön" artık önce sorar; simgelere dokunmaz.
 - Ayarlar baştan tasarlandı: solda Görünüm, Konum, Davranış, Kategoriler, Renkler; sağda yalnız seçilen bölüm. Konum'da ekranların küçük resmi var, istenen kenara basılır. Alttaki araç sırası bu sayfada görünmez.
 - Bir şey açılınca çubuk beklemeden küçülür (veya arkaya geçer); fare kenarda kalsa da ayrılmadan yeniden çıkmaz.
 - Düzeltme: sağ tık menüsünden bir şey seçince çubuk açık takılıp kalıyordu.

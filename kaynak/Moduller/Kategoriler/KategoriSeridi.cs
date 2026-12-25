@@ -31,10 +31,10 @@ internal sealed class KategoriSeridi : WrapPanel
         foreach (var k in Hepsi)
         {
             var kat = k;
-            var d = Parca.BuyukDugme(k.Simge, k.Renk, k.Ad, () => { if (ev.AcikSahip == kat) ev.PanelKapat(); else KategoriAc(kat); });
+            var d = Parca.BuyukDugme(k, k.Ad, () => { if (ev.AcikSahip == kat) ev.PanelKapat(); else KategoriAc(kat); });
             d.ContextMenu = new ContextMenu { Items =
             {
-                Parca.Secenek("Adını, rengini, sırasını değiştir…", () => AyarAc(AyarBolumu.Kategoriler)),
+                Parca.Secenek("Adını, renklerini, simgesini değiştir…", () => KartDuzenle(kat)),
                 Parca.Secenek("Yeni kategori", () => YeniKategori()),
                 Parca.Secenek("Kategoriyi sil…", () => KategoriSil(kat)),
             } };
@@ -291,6 +291,8 @@ internal sealed class KategoriSeridi : WrapPanel
     public AyarSayfasi? AyarSayfasi { get; private set; }
     public void AyarAc(AyarBolumu bolum) { AyarAc(); AyarSayfasi!.Goster(bolum); }
 
+    public void KartDuzenle(Kart k) { AyarAc(); AyarSayfasi!.Duzenle(k); }
+
     public void AyarAc()
     {
         simgeler.Birak();
@@ -303,7 +305,7 @@ internal sealed class KategoriSeridi : WrapPanel
         Hepsi.Add(new Kategori { Ad = "Yeni kategori", Renk = Kategori.IlkRenk("", Hepsi.Count), Simge = "yildiz" });
         ev.Kaydet();
         Yenile();
-        AyarAc(AyarBolumu.Kategoriler);
+        KartDuzenle(Hepsi[^1]);
     }
 
     bool KategoriSil(Kategori k)

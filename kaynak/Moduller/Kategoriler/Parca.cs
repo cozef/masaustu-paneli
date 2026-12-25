@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using MasaustuPaneli.Cekirdek;
 using MasaustuPaneli.Ekran;
 
 namespace MasaustuPaneli.Moduller.Kategoriler;
@@ -33,11 +34,11 @@ internal static class Parca
     }
 
     /// <summary>Çubuktaki renkli simgeli düğme.</summary>
-    public static Button BuyukDugme(string simge, string renk, string ad, Action tikla)
+    public static Button BuyukDugme(Kart kart, string ad, Action tikla)
     {
         var y = Yazi(ad, 11);
         (y.HorizontalAlignment, y.TextTrimming, y.Margin) = (HorizontalAlignment.Center, TextTrimming.CharacterEllipsis, new(0, 3, 0, 0));
-        var d = Dugme(new StackPanel { Children = { Simgeler.Renkli(simge, renk, 30), y } }, "Dugme", ad, tikla);
+        var d = Dugme(new StackPanel { Children = { Simgeler.Kart(kart, 30), y } }, "Dugme", ad, tikla);
         (d.MinWidth, d.MaxWidth, d.HorizontalContentAlignment) = (38, 128, HorizontalAlignment.Stretch);
         return d;
     }

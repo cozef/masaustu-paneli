@@ -50,8 +50,43 @@ internal static class Simgeler
     };
     static readonly Dictionary<string, Geometry> hazir = [];
 
-    /// <summary>Kategori için seçilebilen simgeler.</summary>
-    public static IEnumerable<string> Secilebilir => Cizgiler.Keys.Except(["ara", "arti", "sol", "sag", "carpi", "kamera", "mikrofon", "pano", "kalem", "goz", "kilit", "cop", "konum", "pencere", "palet"]);
+    // Windows'un kendi simge yazı tipi; Windows 10'da eski adıyla bulunur
+    static readonly Lazy<GlyphTypeface?> yaziTipi = new(() =>
+    {
+        foreach (var ad in new[] { "SegoeIcons.ttf", "segmdl2.ttf" })
+        {
+            var yol = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), ad);
+            try { if (System.IO.File.Exists(yol)) return new GlyphTypeface(new Uri(yol)); }
+            catch (Exception h) when (h is System.IO.IOException or System.IO.FileFormatException or NotSupportedException or UnauthorizedAccessException) { Kayit.Yaz("simge yazı tipi açılamadı", h); }
+        }
+        return null;
+    });
+
+    static bool Yazidan(string ad, out ushort sira)
+    {
+        sira = 0;
+        return !Cizgiler.ContainsKey(ad) && int.TryParse(ad, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out var kod)
+            && yaziTipi.Value?.CharacterToGlyphMap.TryGetValue(kod, out sira) == true;
+    }
+
+    public static bool Var(string ad) => Cizgiler.ContainsKey(ad) || Yazidan(ad, out _);
+
+    /// <summary>Simgenin 24 x 24 içindeki çizimi: kendi simgelerimiz çizgi, Windows'unkiler dolu şekildir.</summary>
+    static Path Ciz(string ad, double kalinlik, double buyukluk)
+    {
+        if (!Yazidan(ad, out var sira)) return new Path { Data = Cizgi(ad), StrokeThickness = kalinlik, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
+        var anahtar = $"{ad}-{buyukluk}";
+        if (!hazir.TryGetValue(anahtar, out var g))
+        {
+            // Yazıya çevirip okumak çizimi sıkışık biçime (StreamGeometry) getirir; yüzlerce simge bellekte yer tutmaz
+            var t = Geometry.Parse(PathGeometry.CreateFromGeometry(yaziTipi.Value!.GetGlyphOutline(sira, buyukluk, buyukluk)).ToString(System.Globalization.CultureInfo.InvariantCulture)).Clone();
+            var s = t.Bounds; // tam ortaya
+            t.Transform = new TranslateTransform(12 - s.X - s.Width / 2, 12 - s.Y - s.Height / 2);
+            t.Freeze();
+            hazir[anahtar] = g = t;
+        }
+        return new Path { Data = g, StrokeThickness = .35, StrokeLineJoin = PenLineJoin.Round, Tag = "dolu" };
+    }
 
     static Geometry Cizgi(string ad)
     {
@@ -65,15 +100,24 @@ internal static class Simgeler
     /// <summary>Yalnız çizgi; rengi yazı rengini izler.</summary>
     public static FrameworkElement Duz(string ad, double boy)
     {
-        var p = new Path { Data = Cizgi(ad), StrokeThickness = 1.7, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
+        var p = Ciz(ad, 1.7, 20);
         p.SetResourceReference(Shape.StrokeProperty, "Yazi");
+        if (p.Tag is not null) p.SetResourceReference(Shape.FillProperty, "Yazi");
         return Kutula(boy, p);
     }
 
-    /// <summary>Renkli kare içinde beyaz (veya koyu) çizgi.</summary>
-    public static FrameworkElement Renkli(string ad, string renk, double boy) => Kutula(boy,
-        new Rectangle { Width = 24, Height = 24, RadiusX = 7, RadiusY = 7, Fill = Renkler.Gecis(renk) },
-        new Path { Data = Cizgi(ad), Stroke = Renkler.Firca(RenkKodu.SimgeCizgisi(renk)), StrokeThickness = 1.6, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round });
+    /// <summary>Renkli kutu, isteğe bağlı çerçeve, ortada işaret.</summary>
+    public static FrameworkElement Kart(Kart k, double boy)
+    {
+        var p = Ciz(k.Simge, 1.6, 14.5);
+        p.Stroke = Renkler.Firca(k.Isaret ?? RenkKodu.SimgeCizgisi(k.Renk));
+        if (p.Tag is not null) p.Fill = p.Stroke;
+        var kutu = new Rectangle { Width = 24, Height = 24, RadiusX = 7, RadiusY = 7, Fill = Renkler.Gecis(k.Renk) };
+        if (k.Cerceve is { } c) (kutu.Stroke, kutu.StrokeThickness) = (Renkler.Firca(c), 2);
+        return Kutula(boy, kutu, p);
+    }
+
+    public static FrameworkElement Renkli(string ad, string renk, double boy) => Kart(new Kart { Simge = ad, Renk = renk }, boy);
 
     /// <summary>Kategori renginde klasör.</summary>
     public static FrameworkElement Klasor(string renk, double boy) => Kutula(boy,

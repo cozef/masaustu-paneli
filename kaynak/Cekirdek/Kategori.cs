@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 
 namespace MasaustuPaneli.Cekirdek;
 
@@ -11,11 +12,28 @@ internal sealed class Oge
     public string? Kopya { get; set; }
 }
 
-internal sealed class Kategori
+/// <summary>Çubuktaki bir kartın görünüşü.</summary>
+internal class Kart
+{
+    /// <summary>Kutunun içi.</summary>
+    public string Renk { get; set; } = "#75839B";
+    /// <summary>Kutunun çevresi; boşsa çerçeve yok.</summary>
+    public string? Cerceve { get; set; }
+    /// <summary>İçindeki işaret; boşsa içe göre beyaz veya koyu seçilir.</summary>
+    public string? Isaret { get; set; }
+    public string Simge { get; set; } = "kare";
+
+    public void Duzelt(string ilkRenk, string ilkSimge)
+    {
+        (Renk, Cerceve, Isaret) = (RenkKodu.Duzelt(Renk) ?? ilkRenk, RenkKodu.Duzelt(Cerceve), RenkKodu.Duzelt(Isaret));
+        if (string.IsNullOrWhiteSpace(Simge)) Simge = ilkSimge;
+    }
+    public void IlkRengeDon(string renk) => (Renk, Cerceve, Isaret) = (renk, null, null);
+}
+
+internal sealed class Kategori : Kart
 {
     public string Ad { get; set; } = "";
-    public string Renk { get; set; } = "#75839B";
-    public string Simge { get; set; } = "kare";
     public List<Oge> Ogeler { get; set; } = [];
 
     public static List<Kategori> Ilk() =>
@@ -40,12 +58,18 @@ internal sealed class Kategori
 
 internal sealed class PanelRenkleri
 {
+    public const string IndirilenlerIlk = "#5468E8", EkranIlk = "#B85CD6";
     public string Zemin { get; set; } = "#131828";
+    /// <summary>Panelin çevresi; boşsa zemine göre soluk bir çizgi.</summary>
+    public string? Cerceve { get; set; }
     public string Vurgu { get; set; } = "#5B9DFF";
     public string Uyari { get; set; } = "#FFC65C";
     public string CokYuksek { get; set; } = "#FF6B5C";
-    public string Indirilenler { get; set; } = "#5468E8";
-    public string EkranResimleri { get; set; } = "#B85CD6";
+    public Kart IndirilenlerKarti { get; set; } = null!; // Ayarlar.Tamamla() doldurur
+    public Kart EkranKarti { get; set; } = null!;
+    // 0.4 öncesinin yalnız renk tutan alanları: okunur, karta çevrilir, bir daha yazılmaz
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Indirilenler { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? EkranResimleri { get; set; }
 }
 
 /// <summary>Kategorilerin üstünde yapılan işler. Diskteki dosyalara dokunmaz.</summary>

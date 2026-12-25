@@ -200,6 +200,9 @@ static class EkranDenemesi
                 var y = Yer(); var tasan = Altlar<FrameworkElement>(c).Where(x => x is Button or TextBox or CheckBox && x.IsVisible).Count(x => { var (s, t) = (x.PointToScreen(new Point(0, 0)), x.PointToScreen(new Point(x.ActualWidth, x.ActualHeight))); return s.X < y.Sol - 1 || t.X > y.Sag + 1; });
                 Bak($"ayar {k} {b}: yana taşan yok ({tasan})", tasan == 0 && Icinde(y, a0.Calisma));
             }
+            var ornek = ayar.Kategoriler[1]; (ornek.Cerceve, ornek.Isaret, ornek.Simge) = ("#FFC65C", null, "E794"); ayar.Renkler.IndirilenlerKarti.Cerceve = "#7FE3FF"; ayar.Kategoriler[3].Simge = "EC4F"; ayar.Kategoriler[5].Simge = "EC7A"; ayar.Kategoriler[4].Isaret = "#FFC65C"; ayar.Renkler.Cerceve = "#5B9DFF"; Renkler.Uygula(ayar.Renkler);
+            serit.KartDuzenle(ornek); Bekle(400); Resim($"ayar-{k}-5-Duzenle");
+            Bak($"ayar {k} kart sayfası: yana taşan yok", !Altlar<FrameworkElement>(c).Where(x => x is Button or TextBox && x.IsVisible).Any(x => { var (s, t) = (x.PointToScreen(new Point(0, 0)), x.PointToScreen(new Point(x.ActualWidth, x.ActualHeight))); return s.X < Yer().Sol - 1 || t.X > Yer().Sag + 1; }));
             c.PanelKapat();
         }
         serit.AyarAc(AyarBolumu.Konum); Bekle(200);
@@ -404,6 +407,7 @@ static class EkranDenemesi
         Yaz("açılış");
         s.KategoriAc(ayar.Kategoriler[2]); Bekle(1200); Yaz("kategori açık"); c.PanelKapat(); Bekle(5500); Yaz("kategori kapandı");
         s.AyarAc(); Bekle(600); c.PanelKapat(); Bekle(5500); Yaz("renkler kapandı");
+        for (var n = 1; n <= 4; n++) { s.KartDuzenle(ayar.Kategoriler[n]); Bekle(500); c.PanelKapat(); Bekle(5200); Yaz($"simge sayfası {n}"); }
         son.Ac(DosyaYeri.EkranResimleri); Bekle(3000); Yaz("48 resim açık");
         for (var i = 0; i < 2; i++) { Tikla(Altlar<Button>(c).First(b => (b.Content as string)?.StartsWith("Daha eskileri") == true)); Bekle(1800); }
         Yaz("144 resim açık"); c.PanelKapat(); Bekle(5500); Yaz("resimler kapandı");
@@ -601,12 +605,24 @@ static class EkranDenemesi
         z.Text = "#zz"; Bak("yanlış kod rengi değiştirmez", ayar.Renkler.Zemin == "#131828");
         z.Text = "f4f1ea"; Bekle(300);
         Bak("açık zeminde yazı koyu", ayar.Renkler.Zemin == "#F4F1EA" && ((SolidColorBrush)c.Foreground).Color.R < 60); Resim("7-acik-zemin");
-        Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First().AyarSayfasi!.Goster(AyarBolumu.Kategoriler); Bekle(200);
-        Kod("#22A873").Text = "#FFFFFF"; Bekle(200);
-        Bak("kategori rengi değişir ve saklanır", Ayarlar.Oku(klasor) is { Renkler.Zemin: "#F4F1EA" } s && s.Kategoriler[2].Renk == "#FFFFFF");
+        Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First().AyarSayfasi!.Duzenle(ayar.Kategoriler[2]); Bekle(200);
+        TextBox Renk(string ad) => Altlar<TextBox>(c).First(x => System.Windows.Automation.AutomationProperties.GetName(x) == ad);
+        Renk("İçi").Text = "#FFFFFF"; Renk("Çerçevesi").Text = "ffc65c"; Renk("İşareti").Text = "#E0559F"; Bekle(200);
+        Bak("kategori rengi değişir ve saklanır", Ayarlar.Oku(klasor) is { Renkler.Zemin: "#F4F1EA" } s && s.Kategoriler[2] is { Renk: "#FFFFFF", Cerceve: "#FFC65C", Isaret: "#E0559F" });
+        var uyg = Altlar<Button>(c).First(b => b.ToolTip as string == "Uygulamalar");
+        Bak("çerçeve ve işaret çubukta görünür", Altlar<System.Windows.Shapes.Rectangle>(uyg).Any(x => (x.Stroke as SolidColorBrush)?.Color.ToString() == "#FFFFC65C") && Altlar<System.Windows.Shapes.Path>(uyg).Any(x => (x.Stroke as SolidColorBrush)?.Color.ToString() == "#FFE0559F"));
+        Renk("Çerçevesi").Text = "#zz"; Bak("yanlış çerçeve kodu bir şey değiştirmez", ayar.Kategoriler[2].Cerceve == "#FFC65C");
+        Renk("Çerçevesi").Text = ""; Bekle(100); Bak("çerçeve kaldırılır", ayar.Kategoriler[2].Cerceve is null && Ayarlar.Oku(klasor).Kategoriler[2].Cerceve is null);
+        var simgeAra = Altlar<TextBox>(c).First(x => (x.Tag as string)?.StartsWith("Simge ara") == true); var simgeSayisi = SimgeListesi.Hepsi.Sum(x => x.Simgeler.Length);
+        simgeAra.Text = "muzik"; Bekle(200); var bulunan = Altlar<Button>(c).Where(b => b.IsVisible && b.ToolTip is string i && i.Contains("müzik")).ToList();
+        Bak($"simge aranır ({bulunan.Count} / {simgeSayisi})", bulunan.Count is > 1 and < 10); Tikla(bulunan[^1]); Bekle(200); simgeAra.Text = "";
+        Bak("simge değişir ve saklanır", Ayarlar.Oku(klasor).Kategoriler[2].Simge == ayar.Kategoriler[2].Simge && ayar.Kategoriler[2].Simge != "kare");
+        Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First().AyarSayfasi!.Duzenle(ayar.Renkler.IndirilenlerKarti); Bekle(200);
+        Renk("Çerçevesi").Text = "#22A873"; Bekle(200); Bak("İndirilenler kartının çerçevesi", Ayarlar.Oku(klasor).Renkler.IndirilenlerKarti.Cerceve == "#22A873");
         Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First().AyarSayfasi!.Goster(AyarBolumu.Renkler); Bekle(200);
-        Tikla(Altlar<Button>(c).First(b => b.Content as string == "İlk renklere dön")); Bekle(300);
-        Bak("ilk renklere döner, öğeler kalır", ayar.Renkler.Zemin == "#131828" && ayar.Kategoriler[2] is { Renk: "#22A873", Ogeler.Count: > 5 });
+        Tikla(Altlar<Button>(c).First(b => b.Content as string == "İlk renklere dön")); Bekle(100);
+        Bak("sıfırlama önce sorar", ayar.Renkler.Zemin == "#F4F1EA"); Tikla(Altlar<Button>(c).First(b => (b.Content as string)?.EndsWith("Evet") == true)); Bekle(300);
+        Bak("ilk renklere döner, öğeler kalır", ayar.Renkler.IndirilenlerKarti is { Cerceve: null, Simge: "indir" } && ayar.Kategoriler[2].Isaret is null && ayar.Renkler.Zemin == "#131828" && ayar.Kategoriler[2] is { Renk: "#22A873", Ogeler.Count: > 5 });
 
         // Esc ve küçülme
         tut.Dispose();

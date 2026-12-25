@@ -32,15 +32,15 @@ internal sealed class SonDosyalarSeridi : StackPanel
     {
         Children.Clear();
         var r = ev.Ayarlar.Renkler;
-        Ekle(DosyaYeri.Indirilenler, "İndirilenler", "indir", r.Indirilenler);
-        Ekle(DosyaYeri.EkranResimleri, "Ekran resmi", "resim", r.EkranResimleri);
+        Ekle(DosyaYeri.Indirilenler, "İndirilenler", r.IndirilenlerKarti);
+        Ekle(DosyaYeri.EkranResimleri, "Ekran resmi", r.EkranKarti);
         SeciliyiGoster();
         ev.CubuguKur();
     }
 
-    void Ekle(DosyaYeri y, string ad, string simge, string renk)
+    void Ekle(DosyaYeri y, string ad, Kart kart)
     {
-        var d = Parca.BuyukDugme(simge, renk, ad, () => { if (Equals(ev.AcikSahip, y)) ev.PanelKapat(); else Ac(y); });
+        var d = Parca.BuyukDugme(kart, ad, () => { if (Equals(ev.AcikSahip, y)) ev.PanelKapat(); else Ac(y); });
         dugmeler[y] = d;
         Children.Add(d);
     }
@@ -166,7 +166,7 @@ internal sealed class SonDosyalarSeridi : StackPanel
         b.SetResourceReference(Control.BackgroundProperty, "Kutu");
         b.ContextMenu = Menu(("Aç", () => Calistir(OgeYap(d))), ("Yerini göster", () => { Kabuk.KlasordeGoster(OgeYap(d)); ev.Cekil(); }));
         if (!d.Iniyor) Parca.Surukle(b, () => Veri(d), DragDropEffects.Copy | DragDropEffects.Link);
-        istek.Add((OgeYap(d), (_, k, resim) => simge.Child = k ? Simgeler.Klasor(ev.Ayarlar.Renkler.Indirilenler, 28) : resim is not null ? new Image { Source = resim } : Simgeler.Duz(d.Iniyor ? "indir" : "belge", 26)));
+        istek.Add((OgeYap(d), (_, k, resim) => simge.Child = k ? Simgeler.Klasor(ev.Ayarlar.Renkler.IndirilenlerKarti.Renk, 28) : resim is not null ? new Image { Source = resim } : Simgeler.Duz(d.Iniyor ? "indir" : "belge", 26)));
         return b;
     }
 

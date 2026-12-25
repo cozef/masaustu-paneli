@@ -9,19 +9,24 @@ using MasaustuPaneli.Ekran;
 
 namespace MasaustuPaneli.Moduller.Kategoriler;
 
-internal enum AyarBolumu { Gorunum, Konum, Davranis, Kategoriler, Renkler }
+internal enum AyarBolumu { Gorunum, Konum, Davranis, Kartlar, Renkler }
 
 /// <summary>Solda bölümler, sağda yalnız seçilen bölüm. Her değişiklik hemen uygulanır ve kaydedilir.</summary>
 internal sealed class AyarSayfasi
 {
-    const double EnCokEn = 860;
+    const double EnCokEn = 860, DuzenlemeEni = 1180; // geniş ekranda satırlar dağılmasın
     static AyarBolumu sonBolum = AyarBolumu.Gorunum; // sayfa yeniden kurulunca aynı yerde kalsın
 
     readonly IPanelEvi ev;
     readonly Action seritYenile, tazele, yeni;
     readonly Func<Kategori, bool> sil;
     readonly DockPanel baslik = new() { Margin = new(0, 0, 6, 0), MinHeight = 32 };
-    readonly StackPanel govde = new() { Margin = new(0, 0, 8, 0), MaxWidth = EnCokEn, HorizontalAlignment = HorizontalAlignment.Stretch };
+    readonly StackPanel govde = new() { Margin = new(0, 0, 8, 0) };
+    readonly ScrollViewer kayan;
+    readonly DockPanel sag = new() { HorizontalAlignment = HorizontalAlignment.Left };
+    readonly ContentControl alan = new() { Focusable = false, Margin = new(0, 10, 0, 0) };
+    readonly Grid yer = new();
+    double enCok = EnCokEn;
     readonly Dictionary<AyarBolumu, Button> bolumler = [];
 
     public FrameworkElement Gorunus { get; }
@@ -34,7 +39,7 @@ internal sealed class AyarSayfasi
         var ad = Parca.Yazi("Ayarlar", 17, kalin: true);
         ad.Margin = new(10, 4, 0, 12);
         sol.Children.Add(ad);
-        foreach (var (b, yazi, simge) in new[] { (AyarBolumu.Gorunum, "Görünüm", "goz"), (AyarBolumu.Konum, "Konum", "konum"), (AyarBolumu.Davranis, "Davranış", "pencere"), (AyarBolumu.Kategoriler, "Kategoriler", "kare"), (AyarBolumu.Renkler, "Renkler", "palet") })
+        foreach (var (b, yazi, simge) in new[] { (AyarBolumu.Gorunum, "Görünüm", "goz"), (AyarBolumu.Konum, "Konum", "konum"), (AyarBolumu.Davranis, "Davranış", "pencere"), (AyarBolumu.Kartlar, "Kartlar", "kare"), (AyarBolumu.Renkler, "Renkler", "palet") })
         {
             var y = Parca.Yazi(yazi, 13.5);
             y.Margin = new(9, 0, 0, 0);
@@ -52,14 +57,22 @@ internal sealed class AyarSayfasi
         DockPanel.SetDock(baslik, Dock.Top);
         sayfa.Children.Add(sol);
         sayfa.Children.Add(cizgi);
-        sayfa.Children.Add(baslik);
-        sayfa.Children.Add(new ScrollViewer { Content = govde, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Margin = new(0, 10, 0, 0) });
+        kayan = new ScrollViewer { Content = govde, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
+        sag.Children.Add(baslik);
+        sag.Children.Add(alan);
+        yer.Children.Add(sag);
+        yer.SizeChanged += (_, _) => Genislik();
+        sayfa.Children.Add(yer);
         Gorunus = sayfa;
         Goster(sonBolum);
     }
 
+    void Genislik() { if (yer.ActualWidth > 0) sag.Width = Math.Min(enCok, yer.ActualWidth); }
+
     public void Goster(AyarBolumu b)
     {
+        (enCok, alan.Content) = (EnCokEn, kayan);
+        Genislik();
         sonBolum = b;
         foreach (var (k, d) in bolumler) Parca.Sec(d, k == b);
         baslik.Children.Clear();
@@ -70,7 +83,7 @@ internal sealed class AyarSayfasi
             case AyarBolumu.Gorunum: Gorunum(); break;
             case AyarBolumu.Konum: Konum(); break;
             case AyarBolumu.Davranis: Davranis(); break;
-            case AyarBolumu.Kategoriler: KategoriListesi(); break;
+            case AyarBolumu.Kartlar: KartListesi(); break;
             default: RenkListesi(); break;
         }
     }
@@ -154,45 +167,181 @@ internal sealed class AyarSayfasi
         govde.Children.Add(not);
     }
 
-    void KategoriListesi()
+    void KartListesi()
     {
-        Baslik("Kategoriler", "Adını yaz, rengine veya simgesine basıp değiştir. Oklar sırasını değiştirir.", Parca.Dugme("+ Yeni kategori", "DoluDugme", null, yeni));
+        Baslik("Kartlar", "Rengini, çerçevesini ve simgesini değiştirmek için karta bas. Oklar sırasını değiştirir.", Parca.Dugme("+ Yeni kategori", "DoluDugme", null, yeni));
         var hepsi = A.Kategoriler;
         var liste = IkiSutun();
         for (var i = 0; i < hepsi.Count; i++)
         {
             var (k, sira) = (hepsi[i], i);
-            var ad = Parca.Kutu(k.Ad, "Kategori adı", double.NaN);
-            (ad.MaxLength, ad.Margin) = (30, new(4, 0, 6, 0));
-            ad.TextChanged += (_, _) => { if (ad.Text.Trim() is { Length: > 0 } y) { k.Ad = y; Degisti(); } };
-            var simge = Parca.Dugme(Simgeler.Duz(k.Simge, 20), "Dugme", "Simgesini değiştir", () => { });
-            simge.Click += (_, _) => SimgeMenusu(k, simge);
-            liste.Children.Add(RenkSatiri(ad, simge, () => k.Renk, r => { k.Renk = r; Degisti(); },
+            liste.Children.Add(KartSatiri(k, k.Ad,
                 Dugmecik("sol", "Öne al", () => Kaydir(sira, -1), sira > 0),
                 Dugmecik("sag", "Arkaya al", () => Kaydir(sira, 1), sira < hepsi.Count - 1),
                 Dugmecik("carpi", "Kategoriyi sil", () => sil(k), true)));
         }
+        liste.Children.Add(KartSatiri(A.Renkler.IndirilenlerKarti, "İndirilenler"));
+        liste.Children.Add(KartSatiri(A.Renkler.EkranKarti, "Ekran resmi"));
         govde.Children.Add(liste);
+    }
+
+    Border KartSatiri(Kart k, string ad, params UIElement[] sagda)
+    {
+        var satir = new DockPanel();
+        var s = new StackPanel { Orientation = Orientation.Horizontal };
+        foreach (var x in sagda) s.Children.Add(x);
+        DockPanel.SetDock(s, Dock.Right);
+        satir.Children.Add(s);
+        var y = Parca.Yazi(ad, 13.5);
+        (y.Margin, y.TextTrimming) = (new(12, 0, 6, 0), TextTrimming.CharacterEllipsis);
+        var ic = new DockPanel();
+        var resim = Simgeler.Kart(k, 30);
+        DockPanel.SetDock(resim, Dock.Left);
+        ic.Children.Add(resim);
+        ic.Children.Add(y);
+        var d = Parca.Dugme(ic, "Dugme", null, () => Duzenle(k));
+        AutomationProperties.SetName(d, "Düzenle: " + ad);
+        (d.HorizontalContentAlignment, d.Padding) = (HorizontalAlignment.Stretch, new(7, 6, 7, 6));
+        satir.Children.Add(d);
+        return Cerceveli(satir, new(4), new(0, 0, 8, 8));
+    }
+
+    /// <summary>Tek kartın sayfası: solda önizleme ve üç renk, sağda simgeler.</summary>
+    public void Duzenle(Kart k)
+    {
+        Goster(AyarBolumu.Kartlar);
+        baslik.Children.Clear();
+        govde.Children.Clear();
+        enCok = DuzenlemeEni;
+        Genislik();
+        var kategori = k as Kategori;
+        var sabitAd = k == A.Renkler.IndirilenlerKarti ? "İndirilenler" : "Ekran resmi";
+        Baslik(kategori?.Ad ?? sabitAd, "Her değişiklik çubukta hemen görünür.", Parca.Dugme("‹ Bütün kartlar", "DoluDugme", null, () => Goster(AyarBolumu.Kartlar)));
+        var baslikYazisi = (TextBlock)((StackPanel)baslik.Children[1]).Children[0];
+
+        var onizleme = new Border { Width = 58, Height = 58 };
+        void Yenile()
+        {
+            onizleme.Child = Simgeler.Kart(k, 58);
+            if (kategori is not null) seritYenile(); else Renkler.Uygula(A.Renkler);
+            ev.Kaydet();
+            ev.Bildir(RenkKodu.Karsitlik(k.Isaret ?? RenkKodu.SimgeCizgisi(k.Renk), k.Renk) < 1.6 ? "İşaret bu içte zor seçiliyor." : "");
+        }
+        onizleme.Child = Simgeler.Kart(k, 58);
+
+        FrameworkElement ad;
+        if (kategori is null) ad = Parca.Yazi(sabitAd, 15, kalin: true);
+        else
+        {
+            var kutu = Parca.Kutu(kategori.Ad, "Kategori adı", double.NaN);
+            kutu.MaxLength = 30;
+            kutu.TextChanged += (_, _) => { if (kutu.Text.Trim() is { Length: > 0 } y) { kategori.Ad = baslikYazisi.Text = y; Yenile(); } };
+            ad = kutu;
+        }
+        (ad.VerticalAlignment, ad.Margin) = (VerticalAlignment.Center, new(14, 0, 4, 0));
+        var ust = new DockPanel();
+        DockPanel.SetDock(onizleme, Dock.Left);
+        ust.Children.Add(onizleme);
+        ust.Children.Add(ad);
+        var sol = new StackPanel { Width = 290, Children =
+        {
+            Cerceveli(ust, new(12), new(0, 0, 0, 8)),
+            RenkSatiri("İçi", null, () => k.Renk, r => { k.Renk = r!; Yenile(); }),
+            RenkSatiri("Çerçevesi", "Yok", () => k.Cerceve, r => { k.Cerceve = r; Yenile(); }),
+            RenkSatiri("İşareti", "Kendiliğinden", () => k.Isaret, r => { k.Isaret = r; Yenile(); }),
+        } };
+        var solKayan = new ScrollViewer { Content = sol, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
+        DockPanel.SetDock(solKayan, Dock.Left);
+        var sayfa = new DockPanel();
+        sayfa.Children.Add(solKayan);
+        sayfa.Children.Add(SimgeSecimi(k, Yenile));
+        alan.Content = sayfa;
+    }
+
+    /// <summary>Gruplu, aranabilen simge listesi.</summary>
+    static DockPanel SimgeSecimi(Kart k, Action degisti)
+    {
+        var liste = new StackPanel { Margin = new(0, 0, 8, 0) };
+        var yok = Parca.Yazi("Bu adla simge yok. Başka bir söz dene: ev, müzik, bulut…", 12.5, "SonukYazi");
+        (yok.Visibility, yok.Margin) = (Visibility.Collapsed, new(4, 8, 0, 0));
+        liste.Children.Add(yok);
+        var gruplar = new List<(TextBlock Baslik, WrapPanel Alan, List<(Button D, string Ad)> Simgeler)>();
+        Button? secili = null;
+        foreach (var (grup, simgeler) in SimgeListesi.Hepsi)
+        {
+            var b = Parca.Yazi(grup, 12, "SonukYazi");
+            b.Margin = new(4, gruplar.Count == 0 ? 0 : 8, 0, 3);
+            var (w, hepsi) = (new WrapPanel(), new List<(Button, string)>());
+            var kendi = gruplar.Count == 0; // bizim çizimlerin çevresi boş, büyük gösterilir
+            foreach (var (kod, ad) in simgeler)
+            {
+                if (!Simgeler.Var(kod)) continue; // eski Windows'ta olmayan
+                Button d = null!;
+                d = Parca.Dugme(Simgeler.Duz(kod, kendi ? 30 : 22), "Dugme", ad, () =>
+                {
+                    if (secili is not null) Parca.Sec(secili, false);
+                    Parca.Sec(secili = d, true);
+                    k.Simge = kod;
+                    degisti();
+                });
+                d.Padding = new(kendi ? 4 : 8);
+                if (kod == k.Simge) Parca.Sec(secili = d, true);
+                w.Children.Add(d);
+                hepsi.Add((d, ad));
+            }
+            gruplar.Add((b, w, hepsi));
+            liste.Children.Add(b);
+            liste.Children.Add(w);
+        }
+        var ara = Parca.Kutu("", "Simge ara: ev, müzik, bulut…", double.NaN);
+        ara.Margin = new(0, 0, 8, 8);
+        ara.TextChanged += (_, _) =>
+        {
+            var toplam = 0;
+            foreach (var (b, w, hepsi) in gruplar)
+            {
+                var n = 0;
+                foreach (var (d, ad) in hepsi) { var uyar = ara.Text.Trim().Length == 0 || Cekirdek.Kategoriler.Iceriyor(ad, ara.Text) || Cekirdek.Kategoriler.Iceriyor(b.Text, ara.Text); d.Visibility = uyar ? Visibility.Visible : Visibility.Collapsed; if (uyar) n++; }
+                b.Visibility = w.Visibility = n > 0 ? Visibility.Visible : Visibility.Collapsed;
+                toplam += n;
+            }
+            yok.Visibility = toplam == 0 ? Visibility.Visible : Visibility.Collapsed;
+        };
+        var p = new DockPanel { Margin = new(18, 0, 0, 0) };
+        DockPanel.SetDock(ara, Dock.Top);
+        p.Children.Add(ara);
+        liste.Loaded += (_, _) => secili?.BringIntoView();
+        p.Children.Add(new ScrollViewer { Content = liste, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false });
+        return p;
     }
 
     void RenkListesi()
     {
-        Baslik("Renkler", "Kutucuğa bas veya renk kodunu yaz, hemen değişir.", Parca.Dugme("İlk renklere dön", "DoluDugme", "Kategori renkleri de ilk hâline döner", IlkRenkler));
+        var emin = false;
+        Button don = null!;
+        don = Parca.Dugme("İlk renklere dön", "DoluDugme", "Kartların renkleri de ilk hâline döner, simgeler kalır", () =>
+        {
+            if (emin) { IlkRenkler(); return; }
+            (emin, don.Content) = (true, "Bütün renkler sıfırlansın mı? Evet");
+        });
+        Baslik("Renkler", "Panelin kendi renkleri. Kutucuğa bas veya renk kodunu yaz.", don);
         var r = A.Renkler;
         var liste = IkiSutun();
-        void Ekle(string ad, Func<string> oku, Action<string> yaz)
+        void Ekle(string ad, string? bos, Func<string?> oku, Action<string?> yaz)
         {
-            var y = Parca.Yazi(ad, 13.5);
-            y.Margin = new(8, 0, 6, 0);
-            liste.Children.Add(RenkSatiri(y, null, oku, x => { yaz(x); Renkler.Uygula(A.Renkler); Degisti(); OkunurMu(); }));
+            var s = RenkSatiri(ad, bos, oku, x => { yaz(x); Renkler.Uygula(A.Renkler); Degisti(); OkunurMu(); });
+            s.Margin = new(0, 0, 8, 8);
+            liste.Children.Add(s);
         }
-        Ekle("Zemin", () => r.Zemin, x => r.Zemin = x);
-        Ekle("Vurgu", () => r.Vurgu, x => r.Vurgu = x);
-        Ekle("Uyarı (%65 üstü)", () => r.Uyari, x => r.Uyari = x);
-        Ekle("Çok yüksek (%85 üstü)", () => r.CokYuksek, x => r.CokYuksek = x);
-        Ekle("İndirilenler kartı", () => r.Indirilenler, x => r.Indirilenler = x);
-        Ekle("Ekran resmi kartı", () => r.EkranResimleri, x => r.EkranResimleri = x);
+        Ekle("Panelin içi", null, () => r.Zemin, x => r.Zemin = x!);
+        Ekle("Panelin çerçevesi", "Kendiliğinden", () => r.Cerceve, x => r.Cerceve = x);
+        Ekle("Vurgu", null, () => r.Vurgu, x => r.Vurgu = x!);
+        Ekle("Uyarı (%65 üstü)", null, () => r.Uyari, x => r.Uyari = x!);
+        Ekle("Çok yüksek (%85 üstü)", null, () => r.CokYuksek, x => r.CokYuksek = x!);
         govde.Children.Add(liste);
+        var not = Aciklama("Kartların renkleri için soldan Kartlar'a, sonra istediğin karta bas.");
+        not.Margin = new(4, 4, 0, 0);
+        govde.Children.Add(not);
     }
 
     // ---- Parçalar ----
@@ -262,35 +411,54 @@ internal sealed class AyarSayfasi
         return g;
     }
 
-    Border RenkSatiri(FrameworkElement ad, UIElement? simge, Func<string> oku, Action<string> yaz, params UIElement[] sag)
+    static Border Cerceveli(UIElement ic, Thickness bosluk, Thickness dis)
     {
-        var kod = Parca.Kutu(oku(), "#3A86F0", 80);
-        (kod.MaxLength, kod.FontFamily) = (7, new("Consolas"));
-        var renk = new Border { Width = 26, Height = 26, CornerRadius = new(8), Background = Renkler.Firca(oku()), BorderThickness = new(1) };
+        var b = new Border { CornerRadius = new(12), Padding = bosluk, Margin = dis, Child = ic };
+        b.SetResourceReference(Border.BackgroundProperty, "Kutu");
+        return b;
+    }
+
+    /// <summary>Kutucuk, ad ve renk kodu. bos verilirse renk kaldırılabilir; boşken o yazı görünür.</summary>
+    Border RenkSatiri(string ad, string? bos, Func<string?> oku, Action<string?> yaz)
+    {
+        var kod = Parca.Kutu(oku() ?? "", bos ?? "#3A86F0", bos is null ? 84 : 112);
+        AutomationProperties.SetName(kod, ad);
+        kod.MaxLength = 7;
+        var renk = new Border { Width = 26, Height = 26, CornerRadius = new(8), BorderThickness = new(1) };
         renk.SetResourceReference(Border.BorderBrushProperty, "Kenar");
-        void Ver(string r) { renk.Background = Renkler.Firca(r); if (r != oku()) yaz(r); }
-        kod.TextChanged += (_, _) => { ev.Bildir(""); if (RenkKodu.Duzelt(kod.Text) is { } r) Ver(r); };
+        var kaldir = Dugmecik("carpi", $"{ad}: rengi kaldır", () => kod.Text = "", true);
+        void Boya() { renk.Background = oku() is { } r ? Renkler.Firca(r) : Brushes.Transparent; kaldir.Visibility = bos is null || oku() is null ? Visibility.Hidden : Visibility.Visible; }
+        Boya();
+        kod.TextChanged += (_, _) =>
+        {
+            ev.Bildir("");
+            var r = RenkKodu.Duzelt(kod.Text);
+            if (r is null && (bos is null || kod.Text.Trim().Length > 0)) return;
+            if (r != oku()) yaz(r);
+            Boya();
+        };
         kod.LostKeyboardFocus += (_, _) =>
         {
-            if (RenkKodu.Duzelt(kod.Text) is null) ev.Bildir($"\"{kod.Text}\" bir renk kodu değil. Örneğin #3A86F0 yaz. Renk değişmedi.");
-            kod.Text = oku();
+            if (RenkKodu.Duzelt(kod.Text) is null && (bos is null || kod.Text.Trim().Length > 0)) ev.Bildir($"\"{kod.Text}\" bir renk kodu değil. Örneğin #3A86F0 yaz. Renk değişmedi.");
+            kod.Text = oku() ?? "";
         };
-        var sec = Parca.Dugme(renk, "Dugme", "Renk seç", () =>
+        var sec = Parca.Dugme(renk, "Dugme", ad + ": renk seç", () =>
         {
             using (ev.Tut())
-                if (Win.RenkSec(new WindowInteropHelper(Window.GetWindow(kod)!).Handle, oku()) is { } r) kod.Text = r;
+                if (Win.RenkSec(new WindowInteropHelper(Window.GetWindow(kod)!).Handle, oku() ?? "#FFFFFF") is { } r) kod.Text = r;
         });
         sec.Padding = new(3);
-        var satir = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
+        var y = Parca.Yazi(ad, 13.5);
+        y.Margin = new(8, 0, 6, 0);
+        var satir = new DockPanel();
         var sagda = new StackPanel { Orientation = Orientation.Horizontal, Children = { kod } };
-        foreach (var x in sag) sagda.Children.Add(x);
+        if (bos is not null) sagda.Children.Add(kaldir);
         DockPanel.SetDock(sagda, Dock.Right);
+        DockPanel.SetDock(sec, Dock.Left);
         satir.Children.Add(sagda);
-        foreach (var x in new[] { sec, simge }) if (x is not null) { DockPanel.SetDock(x, Dock.Left); satir.Children.Add(x); }
-        satir.Children.Add(ad);
-        var kart = new Border { CornerRadius = new(12), Padding = new(8, 6, 8, 6), Margin = new(0, 0, 8, 8), Child = satir };
-        kart.SetResourceReference(Border.BackgroundProperty, "Kutu");
-        return kart;
+        satir.Children.Add(sec);
+        satir.Children.Add(y);
+        return Cerceveli(satir, new(8, 6, bos is null ? 8 : 2, 6), new(0, 0, 0, 8));
     }
 
     static Button Dugmecik(string simge, string ad, Action tikla, bool acik)
@@ -300,24 +468,6 @@ internal sealed class AyarSayfasi
         return d;
     }
 
-    void SimgeMenusu(Kategori k, Button d)
-    {
-        var w = new WrapPanel { Width = 216 };
-        var p = new Popup { PlacementTarget = d, StaysOpen = false, AllowsTransparency = true };
-        foreach (var s in Simgeler.Secilebilir)
-        {
-            var ad = s;
-            w.Children.Add(Parca.Dugme(Simgeler.Renkli(ad, k.Renk, 26), "Dugme", ad, () => { k.Simge = ad; d.Content = Simgeler.Duz(ad, 20); p.IsOpen = false; Degisti(); }));
-        }
-        var z = new Border { CornerRadius = new(12), BorderThickness = new(1), Padding = new(6), Child = w };
-        z.SetResourceReference(Border.BackgroundProperty, "Zemin");
-        z.SetResourceReference(Border.BorderBrushProperty, "Kenar");
-        p.Child = z;
-        var tut = ev.Tut();
-        p.Closed += (_, _) => tut.Dispose();
-        p.IsOpen = true;
-    }
-
     // ---- Değiştirme ----
 
     void Kaydir(int i, int yon)
@@ -325,14 +475,17 @@ internal sealed class AyarSayfasi
         var l = A.Kategoriler;
         (l[i], l[i + yon]) = (l[i + yon], l[i]);
         Degisti();
-        Goster(AyarBolumu.Kategoriler);
+        Goster(AyarBolumu.Kartlar);
     }
 
     void IlkRenkler()
     {
         var l = A.Kategoriler;
-        for (var i = 0; i < l.Count; i++) l[i].Renk = Kategori.IlkRenk(l[i].Ad, i);
-        A.Renkler = new PanelRenkleri();
+        for (var i = 0; i < l.Count; i++) l[i].IlkRengeDon(Kategori.IlkRenk(l[i].Ad, i));
+        var (ind, ekr) = (A.Renkler.IndirilenlerKarti, A.Renkler.EkranKarti);
+        ind.IlkRengeDon(PanelRenkleri.IndirilenlerIlk);
+        ekr.IlkRengeDon(PanelRenkleri.EkranIlk);
+        A.Renkler = new PanelRenkleri { IndirilenlerKarti = ind, EkranKarti = ekr };
         Renkler.Uygula(A.Renkler);
         Degisti();
         Goster(AyarBolumu.Renkler);

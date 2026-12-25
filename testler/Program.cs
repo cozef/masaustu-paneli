@@ -88,6 +88,14 @@ var t = new Thread(() =>
     var g = Path.Combine(klasor, "gecis"); Directory.CreateDirectory(g);
     var gy = Path.Combine(g, "ayarlar.json");
     File.WriteAllText(gy, """{"Surum":1,"Ekran":"E","OranX":0.3,"OranY":0.4,"HepUstte":false}""");
+    var ek = Path.Combine(g, "eski-renk"); Directory.CreateDirectory(ek);
+    File.WriteAllText(Path.Combine(ek, "ayarlar.json"), """{"Surum":2,"Kategoriler":[{"Ad":"A","Renk":"#112233","Simge":"kod","Ogeler":[]}],"Renkler":{"Zemin":"#010203","Indirilenler":"#AABBCC","EkranResimleri":"bozuk"}}""");
+    var eskiR = Ayarlar.Oku(ek);
+    Bak("eski sürümün kart renkleri korunur", eskiR.Renkler is { Zemin: "#010203", Cerceve: null, IndirilenlerKarti: { Renk: "#AABBCC", Simge: "indir", Cerceve: null }, EkranKarti.Renk: "#B85CD6" } && eskiR.Kategoriler[0] is { Renk: "#112233", Simge: "kod", Cerceve: null });
+    eskiR.Renkler.IndirilenlerKarti.Cerceve = "#FFFFFF"; eskiR.Yaz(ek); var yeniR = Ayarlar.Oku(ek);
+    Bak("yeni biçim saklanır", yeniR.Renkler.IndirilenlerKarti is { Renk: "#AABBCC", Cerceve: "#FFFFFF" } && !File.ReadAllText(Path.Combine(ek, "ayarlar.json")).Contains("\"Indirilenler\""));
+    var simgeler = MasaustuPaneli.Ekran.SimgeListesi.Hepsi.SelectMany(x => x.Simgeler).ToList();
+    Bak($"bütün simgeler var ({simgeler.Count})", simgeler.All(x => MasaustuPaneli.Ekran.Simgeler.Var(x.Kod)) && simgeler.Select(x => x.Kod).Distinct().Count() == simgeler.Count);
     var y1 = Ayarlar.Oku(g);
     Bak("0.1 ayarı korunur", y1 is { OranX: .3, HepUstte: false, Surum: 2 } && y1.Kategoriler.Count == 8);
     y1.Kategoriler[0].Ogeler.Add(new Oge { Ad = "Çığ ş", Yol = @"E:\boşluklu klasör\ığüşöç" }); y1.Kategoriler.RemoveAt(7); y1.Yaz(g);

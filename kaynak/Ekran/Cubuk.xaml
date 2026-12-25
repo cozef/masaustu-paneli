@@ -4,6 +4,7 @@
         Title="Masaüstü Paneli" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" SizeToContent="WidthAndHeight" ShowInTaskbar="False" ShowActivated="False" Opacity="0" AllowDrop="True"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" UseLayoutRounding="True" Foreground="{DynamicResource Yazi}">
+  <Grid>
   <Border x:Name="Govde" CornerRadius="18" Background="{DynamicResource Zemin}" BorderBrush="{DynamicResource Kenar}" BorderThickness="1">
     <DockPanel>
       <StackPanel x:Name="Sira" DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Center" Margin="12,5">
@@ -24,6 +25,9 @@
       </Border>
     </DockPanel>
   </Border>
+  <!-- Seçilen çerçeve rengi üste çizilir, çubuğun boyunu değiştirmez -->
+  <Border CornerRadius="{Binding CornerRadius, ElementName=Govde}" LayoutTransform="{Binding LayoutTransform, ElementName=Govde}" BorderBrush="{DynamicResource PanelKenari}" BorderThickness="{DynamicResource PanelKenarKalinligi}" IsHitTestVisible="False"/>
+  </Grid>
   <Window.ContextMenu>
     <ContextMenu>
       <MenuItem Header="Ayarlar…" Click="AyarAc"/>

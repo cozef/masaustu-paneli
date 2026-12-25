@@ -63,8 +63,7 @@ internal sealed class Ayarlar
         {
             var k = Kategoriler[i];
             k.Ad ??= "Adsız";
-            k.Simge ??= "kare";
-            k.Renk = RenkKodu.Duzelt(k.Renk) ?? Kategori.IlkRenk(k.Ad, i);
+            k.Duzelt(Kategori.IlkRenk(k.Ad, i), "kare");
             k.Ogeler ??= [];
             k.Ogeler.RemoveAll(o => string.IsNullOrWhiteSpace(o?.Yol));
             foreach (var o in k.Ogeler) if (string.IsNullOrWhiteSpace(o.Ad)) o.Ad = Kabuk.AdBul(o.Yol);
@@ -74,8 +73,10 @@ internal sealed class Ayarlar
         r.Vurgu = RenkKodu.Duzelt(r.Vurgu) ?? ilk.Vurgu;
         r.Uyari = RenkKodu.Duzelt(r.Uyari) ?? ilk.Uyari;
         r.CokYuksek = RenkKodu.Duzelt(r.CokYuksek) ?? ilk.CokYuksek;
-        r.Indirilenler = RenkKodu.Duzelt(r.Indirilenler) ?? ilk.Indirilenler;
-        r.EkranResimleri = RenkKodu.Duzelt(r.EkranResimleri) ?? ilk.EkranResimleri;
+        r.Cerceve = RenkKodu.Duzelt(r.Cerceve);
+        (r.IndirilenlerKarti ??= new() { Renk = r.Indirilenler!, Simge = "indir" }).Duzelt(PanelRenkleri.IndirilenlerIlk, "indir");
+        (r.EkranKarti ??= new() { Renk = r.EkranResimleri!, Simge = "resim" }).Duzelt(PanelRenkleri.EkranIlk, "resim");
+        r.Indirilenler = r.EkranResimleri = null;
         if (hazir is not null) // bir kez alınır, kısayolların kopyası da saklanır
         {
             foreach (var o in Kategoriler.SelectMany(k => k.Ogeler)) if (o.Kopya is null) Kabuk.KopyaAl(o, klasor);
