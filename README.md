@@ -20,11 +20,10 @@ Dosyalarını taşımaz, silmez, adını değiştirmez; yalnız yerlerini bilir 
 
 ## Kurma
 
-1. [Son sürüm sayfasından](https://github.com/cozef/masaustu-paneli/releases/latest) `MasaustuPaneli-…-win-x64.zip` dosyasını indir.
-2. Zip'i kalıcı bir klasöre çıkar (örneğin Belgeler).
-3. `MasaustuPaneli.exe` dosyasına çift tıkla.
+1. [Son sürüm sayfasından](https://github.com/cozef/masaustu-paneli/releases/latest) `MasaustuPaneli-…-Kurulum.exe` dosyasını indir.
+2. Çift tıkla, adımları izle. Yönetici izni istemez.
 
-Başka bir şey kurman gerekmez, .NET paketin içindedir. Windows 11 (64 bit) içindir; Windows 10'da denenmedi. Arayüz Türkçedir.
+Başka bir şey kurman gerekmez, .NET içindedir. Kurmadan kullanmak istersen aynı sayfadaki `…-win-x64.zip` dosyasını kalıcı bir klasöre çıkarıp `MasaustuPaneli.exe` dosyasını aç. Windows 11 (64 bit) içindir; Windows 10'da denenmedi. Arayüz Türkçedir.
 
 > **"Windows bilgisayarınızı korudu" yazısı çıkarsa:** Program ücretli bir imza taşımadığı için çıkar. Dosyayı bu sayfadan indirdiysen *Ek bilgi* > *Yine de çalıştır* de. İstersen önce antivirüsünle tara veya kaynak koddan kendin derle.
 
@@ -85,9 +84,9 @@ Başta yalnız **Alt + E** atanmıştır. Ötekileri **Ayarlar > Kısayollar**'d
 
 **Alt + E çalışmıyor.** Başka bir program o tuşu kullanıyor olabilir. Ayarlar > Emoji ve mesaj'dan başka tuş seç.
 
-**Nasıl kaldırırım?** Bilgisayarla başlamayı kapat, çubuğa sağ tıklayıp *Kapat* de, klasörü sil. Ayarların da gitsin istersen `%APPDATA%\MasaustuPaneli` klasörünü sil.
+**Nasıl kaldırırım?** Windows Ayarları > Uygulamalar > Yüklü uygulamalar > Masaüstü Paneli > *Kaldır*. Zip'ten kullanıyorsan bilgisayarla başlamayı kapat, çubuğa sağ tıklayıp *Kapat* de, klasörü sil. İkisinde de ayarların kalır; onlar da gitsin istersen `%APPDATA%\MasaustuPaneli` klasörünü sil.
 
-**Yeni sürüme nasıl geçerim?** Paneli kapat, yeni zip'i eskisinin yerine çıkar. Ayarların ayrı yerde durduğu için kalır.
+**Yeni sürüme nasıl geçerim?** Yeni kurulum dosyasını çalıştır, eskisinin üstüne kurar. Zip'ten kullanıyorsan paneli kapat, yenisini eskisinin yerine çıkar. Ayarların kalır.
 
 ## Kaynak koddan derleme
 

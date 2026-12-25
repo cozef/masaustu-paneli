@@ -35,9 +35,9 @@ Bitti, 1.0 ile çıkar: her karta ve programa kısayol tuşu, tuşla panelde ara
 - Dene: birkaç gün Nexus ile yan yana kullanım. Eksik yoksa ve kullanıcı isterse Nexus kaldırılır.
 
 ## 1.0 Günlük kullanım
-İlk sürüm: ayar ekranı, simge, .NET istemeyen indirme paketi.
+İlk sürüm: ayar ekranı, simge, .NET istemeyen kurulum dosyası ve zip.
 
 ## 2.0 için bekleyenler
 - Kartların arası adın uzunluğuna göre değil, eşit olsun.
 - Dosyayı bir programın simgesine bırakıp onunla açma.
-- Yedek alma ve geri yükleme, kurulum dosyası.
+- Yedek alma ve geri yükleme.

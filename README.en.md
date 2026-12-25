@@ -22,11 +22,10 @@ It never moves, deletes or renames your files; it only remembers where they are.
 
 ## Install
 
-1. Download `MasaustuPaneli-…-win-x64.zip` from the [latest release](https://github.com/cozef/masaustu-paneli/releases/latest).
-2. Extract it to a permanent folder.
-3. Run `MasaustuPaneli.exe`.
+1. Download `MasaustuPaneli-…-Kurulum.exe` (the installer) from the [latest release](https://github.com/cozef/masaustu-paneli/releases/latest).
+2. Run it and follow the steps. No administrator rights needed.
 
-Nothing else to install; .NET is included. For Windows 11 (64-bit); not tested on Windows 10.
+Nothing else to install; .NET is included. Prefer a portable copy? Extract the `…-win-x64.zip` from the same page to a permanent folder and run `MasaustuPaneli.exe`. For Windows 11 (64-bit); not tested on Windows 10.
 
 > **If Windows says it "protected your PC":** the program is not code-signed. If you downloaded it from this page, choose *More info* > *Run anyway*. You can also scan it first or build it yourself.
 
@@ -46,7 +45,7 @@ Nothing else to install; .NET is included. For Windows 11 (64-bit); not tested o
 
 Right-click the bar for settings (*Ayarlar*) and exit (*Kapat*). Settings are stored in `%APPDATA%\MasaustuPaneli`.
 
-**Uninstall:** turn off *Ayarlar > Davranış > Bilgisayarla birlikte başlasın* if you enabled it, close the panel, delete its folder, and optionally delete the settings folder.
+**Uninstall:** Windows Settings > Apps > Installed apps > Masaüstü Paneli. For the portable copy, turn off *Ayarlar > Davranış > Bilgisayarla birlikte başlasın* if you enabled it, close the panel and delete its folder. Your settings stay until you delete the settings folder.
 
 ## Build
 

@@ -1,4 +1,5 @@
-﻿# İndirilecek paketi yapar: .NET içindedir, kullanan ayrıca bir şey kurmaz.
+﻿# İndirilecekleri yapar: kurulum dosyası ve zip. .NET ikisinin de içindedir, kullanan ayrıca bir şey kurmaz.
+# Kurulum dosyası için Inno Setup 7 gerekir (jrsoftware.org); yoksa yalnız zip yapılır.
 # Çalıştır: powershell -ExecutionPolicy Bypass -File araclar\paketle.ps1 -Cikti <klasör>
 param([Parameter(Mandatory)][string]$Cikti)
 $ErrorActionPreference = 'Stop'
@@ -22,5 +23,11 @@ foreach ($p in 'microsoft.netcore.app.runtime.win-x64', 'microsoft.windowsdeskto
 }
 $zip = Join-Path $Cikti "$ad.zip"
 Compress-Archive $ic $zip
-(Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() + "  $ad.zip" | Set-Content "$zip.sha256" -Encoding ascii
-Get-Item $zip, "$zip.sha256" | Select-Object Name, Length
+$iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 7\ISCC.exe", "$env:ProgramFiles\Inno Setup 7\ISCC.exe" | Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($iscc) {
+    & $iscc /Q "/DSurum=$surum" "/DPaket=$ic" "/DCikti=$Cikti" (Join-Path $PSScriptRoot 'kurulum.iss')
+    if ($LASTEXITCODE) { throw 'kurulum dosyasi yapilamadi' }
+} else { Write-Warning 'Inno Setup 7 bulunamadi, yalniz zip yapildi' }
+$cikanlar = Get-ChildItem $Cikti -File | Where-Object Name -match "^MasaustuPaneli-$([regex]::Escape($surum))-.*\.(zip|exe)$"
+foreach ($d in $cikanlar) { (Get-FileHash $d.FullName -Algorithm SHA256).Hash.ToLower() + "  $($d.Name)" | Set-Content "$($d.FullName).sha256" -Encoding ascii }
+$cikanlar | Select-Object Name, Length

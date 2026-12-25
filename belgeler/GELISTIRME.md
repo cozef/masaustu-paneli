@@ -18,7 +18,7 @@
 | Fare testi (15 sn dokunulmamışsa çalışır) | `dotnet run --project testler -c Release -- fare` |
 | Bellek ölçümü (panel açıkken) | `powershell -ExecutionPolicy Bypass -File araclar\olc.ps1` |
 | Tanıtım resimlerini çek (örnek kartlarla) | `dotnet run --project testler -c Release -- tanitim <klasör>` |
-| İndirme paketini yap | `powershell -ExecutionPolicy Bypass -File araclar\paketle.ps1 -Cikti <klasör>` |
+| Kurulum dosyasını ve zip'i yap (Inno Setup 7 ile) | `powershell -ExecutionPolicy Bypass -File araclar\paketle.ps1 -Cikti <klasör>` |
 
 Ekran testleri gerçek pencere açar. `arkada`, `tuslar` ve `emoji` tek başına, klavyeye dokunmadan çalıştırılmalıdır.
 
