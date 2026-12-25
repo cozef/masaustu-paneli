@@ -81,15 +81,19 @@ static partial class EkranDenemesi
         Araclar.TusGonder([0x86]); Bekle(900); Araclar.TusGonder([0x86]); Bekle(300); Bak("aynı tuş kapatır", c.EmojiKarti is null);
         One(yazan); kutu.Focus(); Araclar.TusGonder([0x86]); Bekle(900); Araclar.TusGonder([0x1B]); Bekle(400); Bak("Esc kapatır, yazıya döner", c.EmojiKarti is null && yazan.IsActive);
         Araclar.TusGonder([0x86]); Bekle(900); var baska = new Window { Width = 200, Height = 120, Left = 1200, Top = 600, ShowInTaskbar = false }; baska.Show(); baska.Activate(); Bekle(500); Bak("başka pencereye geçince kapanır", c.EmojiKarti is null); baska.Close();
-        One(yazan); kutu.Focus(); Bekle(300); Araclar.TusGonder([0x86]); Bekle(900); Iz()[0].Sec(0); Bekle(1300); Araclar.TusGonder([0x41]); Bekle(400); Bak("yazmaya devam edince kapanır", c.EmojiKarti is null);
+        One(yazan); kutu.Focus(); Bekle(300); Araclar.TusGonder([0x86]); Bekle(900); Iz()[0].Sec(0); Bekle(1300);
+        // Gerçek fare nerede durursa dursun sonuç değişmesin
+        var (gercek, ustu) = (c.FareYeri, Yer(K())); Console.WriteLine($"  gerçek fare {gercek()}, kart {ustu.Sol},{ustu.Ust}-{ustu.Sag},{ustu.Alt}");
+        c.FareYeri = () => (ustu.Sol + 20, ustu.Ust + 20); Bekle(200); Araclar.TusGonder([0x41]); Bekle(400); Bak("fare kartın üstündeyken yazmak kapatmaz", c.EmojiKarti is not null);
+        c.FareYeri = () => (ustu.Sag + 50, ustu.Ust); Bekle(700); Araclar.TusGonder([0x41]); Bekle(400); Bak("yazmaya devam edince kapanır", c.EmojiKarti is null); c.FareYeri = gercek;
 
         // Yer: üstte yer yoksa altta, hep ekranın içinde
         foreach (var e in Win.Ekranlar())
-            foreach (var (x, y, ad) in new[] { (e.Calisma.Sol + 20, e.Calisma.Ust + 20, "sol üst"), (e.Calisma.Sag - 640, e.Calisma.Alt - 260, "sağ alt") })
+            foreach (var (x, y, ad) in new[] { (e.Calisma.Sol + 20, e.Calisma.Ust + 20, "sol üst"), (e.Calisma.Sag - 640, e.Calisma.Alt - 260, "sağ alt"), (e.Calisma.Sol + 200, (e.Calisma.Ust + e.Calisma.Alt) / 2 - 60, "orta") })
             {
                 Win.SetWindowPos(new WindowInteropHelper(yazan).Handle, 0, x, y, 0, 0, Win.BoyDegistirme | Win.SiraDegistirme); One(yazan); kutu.Focus(); Bekle(400);
-                c.EmojiAc(); Bekle(1000); var k = Yer(K()); var im = kutu.PointToScreen(kutu.GetRectFromCharacterIndex(kutu.CaretIndex).TopLeft);
-                Bak($"{Win.EkranAdi(Win.Ekranlar(), e)} {ad}: ekranda, yazıyı örtmez ({k.Sol},{k.Ust},{k.Sag},{k.Alt}; imleç {im})", k.Sol >= e.Calisma.Sol && k.Ust >= e.Calisma.Ust && k.Sag <= e.Calisma.Sag && k.Alt <= e.Calisma.Alt && (k.Alt <= im.Y || k.Ust >= im.Y + 15));
+                c.EmojiAc(); Bekle(1000); var k = Yer(K()); if (ad == "orta") { Resim($"yer-{e.Tamami.Sol}"); Console.WriteLine($"  {e.Calisma.Alt - e.Calisma.Ust} boyunda ekranın ortasında kart {k.Ust}-{k.Alt}"); } var im = kutu.PointToScreen(kutu.GetRectFromCharacterIndex(kutu.CaretIndex).TopLeft);
+                Bak($"{Win.EkranAdi(Win.Ekranlar(), e)} {ad}: ekranda, yazıyla arasında boşluk var ({k.Sol},{k.Ust},{k.Sag},{k.Alt}; imleç {im})", k.Sol >= e.Calisma.Sol && k.Ust >= e.Calisma.Ust && k.Sag <= e.Calisma.Sag && k.Alt <= e.Calisma.Alt && (k.Alt <= im.Y - 25 || k.Ust >= im.Y + 40));
                 K().Close(); Bekle(400);
             }
         // Fareyle çekerken dışarı taşmak kapatmaz, dışarı basmak kapatır
@@ -143,6 +147,7 @@ static partial class EkranDenemesi
             var imlec = Yazici.ImlecYeri(w); Win.GetWindowRect(w, out var tw); Console.WriteLine(imlec is { } q ? $"  tarayıcı imleci: {q.Sol},{q.Ust} boy {q.Boy}; pencere {tw.Sol},{tw.Ust},{tw.Sag},{tw.Alt}" : "  tarayıcı imlecin yerini söylemedi");
             Bak("tarayıcıda imleç bulunur", imlec is { } q2 && q2.Sol >= tw.Sol && q2.Sag <= tw.Sag && q2.Ust > tw.Ust + 300 && q2.Alt < tw.Alt);
             Araclar.TusGonder([0x86]); Bekle(1500); Bak("tarayıcının üstünde açılır", c.EmojiKarti is not null);
+            var ty = Yer(K()); Bak($"tarayıcıda yazıyla arasında boşluk var ({ty.Ust}-{ty.Alt}; imleç {imlec?.Ust}-{imlec?.Alt})", imlec is { } ti && (ty.Alt <= ti.Ust - 25 || ty.Ust >= ti.Alt + 25));
             Iz()[0].Sec(0); Bekle(900); var family = "❤️‍🔥"; K().Activate(); Ara().Focus(); Ara().Text = "yanan kalp"; Bekle(500); Bas(Key.Enter); Bekle(1000);
             Bak($"tarayıcıya yazılır: {Baslik(w)}", Baslik(w).StartsWith($"[{ayar.SonEmojiler[1]}{family}]#"));
             Araclar.TusGonder([0x86]); Bekle(1000); K().Goster(11); Bekle(200); Tikla(Altlar<Button>(K()).First(b => System.Windows.Automation.AutomationProperties.GetName(b).Contains("ilk satır"))); Bekle(1200);

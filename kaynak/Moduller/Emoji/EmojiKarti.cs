@@ -21,7 +21,7 @@ namespace MasaustuPaneli.Moduller.Emoji;
 internal sealed class EmojiKarti : Window
 {
     const int Sutun = 9;
-    const double Kare = 40, SayfaBoyu = 292;
+    const double Kare = 40, SayfaBoyu = 292, EnAzSayfa = 130;
     static readonly string[] SekmeSimgeleri = ["🕘", .. Emojiler.Gruplar.Select(g => g.Simge), "🖼️", "💬"];
     static readonly string[] SekmeAdlari = ["Son kullandıkların", .. Emojiler.Gruplar.Select(g => g.Ad), "Resim ve GIF'lerin", "Hazır mesajların"];
     static int ResimSekmesi => SekmeAdlari.Length - 2;
@@ -110,7 +110,7 @@ internal sealed class EmojiKarti : Window
 
     // ---- Yer ve kapanma ----
 
-    /// <summary>İmlecin hemen üstünde, sığmazsa altında; imleç bilinmiyorsa farenin yanında.</summary>
+    /// <summary>İmlecin üstünde, sığmazsa altında; imleç bilinmiyorsa farenin yanında.</summary>
     void Yerlestir()
     {
         var (fx, fy) = FareYeri();
@@ -120,8 +120,17 @@ internal sealed class EmojiKarti : Window
         var e = ekranlar.MinBy(x => Uzak(i.Sol, x.Tamami.Sol, x.Tamami.Sag - 1) + Uzak(i.Ust, x.Tamami.Ust, x.Tamami.Alt - 1)).Calisma;
         static int Uzak(int d, int az, int cok) => d < az ? az - d : d > cok ? d - cok : 0;
         Win.GetWindowRect(pencere, out var p);
-        const int Ara = 10;
-        var y = i.Ust - Ara - p.Boy >= e.Ust ? i.Ust - Ara - p.Boy : i.Alt + Ara + p.Boy <= e.Alt ? i.Alt + Ara : Math.Clamp(i.Ust - Ara - p.Boy, e.Ust, Math.Max(e.Ust, e.Alt - p.Boy));
+        // Program yalnız harfin yerini söyler; boşluk yazı kutusunun kenarını da geçsin
+        var bosluk = (int)(30 * VisualTreeHelper.GetDpi(this).DpiScaleX);
+        var (ust, altta) = (i.Ust - bosluk - e.Ust, e.Alt - i.Alt - bosluk);
+        // İki yana da sığmıyorsa geniş yanda kısalır, yazının üstüne binmez
+        var kalan = p.Boy - kayan.Height * Yogunluk;
+        var tam = kalan + SayfaBoyu * Yogunluk;
+        var yukari = ust >= tam || (altta < tam && ust >= altta);
+        kayan.Height = Math.Clamp(((yukari ? ust : altta) - kalan) / Yogunluk, EnAzSayfa, SayfaBoyu);
+        UpdateLayout();
+        Win.GetWindowRect(pencere, out p);
+        var y = Math.Clamp(yukari ? i.Ust - bosluk - p.Boy : i.Alt + bosluk, e.Ust, Math.Max(e.Ust, e.Alt - p.Boy));
         var x = Math.Clamp(i.Sol - 40, e.Sol, Math.Max(e.Sol, e.Sag - p.En));
         Win.SetWindowPos(pencere, 0, x, y, 0, 0, Win.BoyDegistirme | Win.SiraDegistirme | Win.Etkinlestirme);
     }

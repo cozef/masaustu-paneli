@@ -2,6 +2,7 @@
 
 ## 0.5.0 (deneniyor)
 - Çubuğun başında kullanıcının seçtiği kurt var: kutusuz, her zemin renginde durur, üstüne gelince gözlerinden bakana doğru alev çıkar. Kategorilerden çizgiyle ayrılır.
+- Emoji kartı yazı kutusunun üstünde, arada boşlukla açılır; yer darsa yazının üstüne binmez, kısalır.
 - Dosya rafa yalnız klasör simgesinin üstüne bırakılınca girer; çubuğun başka yeri almaz. Hızlı not çubukta, karta girmeden açılır. Pano geçmişi panelin yanında açılır, seçilen yazdığın pencereye gider.
 - Büyük bakım: ekran resimleri sayfası her açılışta 11 MB kadar biriktirmez (denemede 12 açılış: 167 MB yerine 40-48 MB); emoji kartı kapanınca belleği geri verir; kaydırırken kapanmaz, basılı Enter bir kez koyar, bozuk resim öbürlerini gizlemez. Hızlı nota da emoji konur. Hazır mesaj ve sesli yazı hep yazılan pencereye gider.
 - Aslı silinmiş kısayolun son kopyası panelden çıkarılınca Geri Dönüşüm Kutusu'na gider. Kaydedilemeyen hızlı not kaybolmaz, yeniden denenir. Ayar ve not dosyası diske indiğinden emin olunarak yazılır.
