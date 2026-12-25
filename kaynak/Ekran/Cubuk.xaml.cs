@@ -367,6 +367,17 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         daralt.Start();
     }
 
+    /// <summary>Kullanıcı kısayola bastı: çubuk pencerelerin önüne gelir ve görülsün diye kısa süre açık durur.</summary>
+    public void OneGel()
+    {
+        if (!IsVisible) return; // tam ekran oyun veya video varken rahatsız etmesin
+        const uint YerindeKal = Win.YerDegistirme | Win.BoyDegistirme | Win.Etkinlestirme;
+        Win.SetWindowPos(pencere, -1, 0, 0, 0, 0, YerindeKal);
+        if (!ayarlar.HepUstte) Win.SetWindowPos(pencere, -2, 0, 0, 0, 0, YerindeKal);
+        Genislet();
+        sonIceride = Simdi + 2000;
+    }
+
     void Daralt() { daralt.Stop(); Gizli.Visibility = Visibility.Collapsed; }
 
     public object? AcikSahip => sahip;

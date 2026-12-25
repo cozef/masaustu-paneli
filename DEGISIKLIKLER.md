@@ -1,6 +1,7 @@
 # Değişiklikler
 
 ## 0.4.0 (deneniyor)
+- Uygulamanın simgesi var. Kısayola basınca çubuk pencerelerin önüne gelir ve kısa süre açılır; panel zaten açıksa da böyledir.
 - Çubuk üste, alta, sola veya sağa yapışır (sağ tık menüsü ve Ayarlar). Solda ve sağda dikey durur, sayfalar yana açılır. Kenar boyunca kaydırınca yapışık kalır, uzağa bırakınca serbest olur.
 - Ayarlar'da kartların arası: Bitişik, Dar, Orta, Geniş. İstenirse kartların adları gizlenir. Kart genişliği artık adı kadardır, uzun adlar kesilmez.
 - Sığmayan çubuk sırayla aralığı kısar, küçülür, adları gizler.

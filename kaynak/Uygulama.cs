@@ -12,8 +12,10 @@ internal static class Uygulama
     [STAThread]
     static void Main()
     {
-        using var tek = new Mutex(true, @"Local\MasaustuPaneli-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Ayarlar.Klasor.ToLowerInvariant()))), out var ilk);
-        if (!ilk) return; // zaten açık
+        var ad = @"Local\MasaustuPaneli-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Ayarlar.Klasor.ToLowerInvariant())));
+        using var tek = new Mutex(true, ad, out var ilk);
+        using var cagri = new EventWaitHandle(false, EventResetMode.AutoReset, ad + "-goster");
+        if (!ilk) { cagri.Set(); return; } // zaten açık: açık olan öne gelsin
 
         // Küçük bir çubuk için ekran kartı kullanılmaz: daha az bellek, uyuyan kart uyanmaz.
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
@@ -23,8 +25,12 @@ internal static class Uygulama
         var ayarlar = Ayarlar.Oku(Ayarlar.Klasor);
         Renkler.Uygula(ayarlar.Renkler);
         using var moduller = new ModulListesi(ModulListesi.Hepsi());
-        u.MainWindow = new Cubuk(ayarlar, moduller);
-        u.MainWindow.Show();
+        var cubuk = new Cubuk(ayarlar, moduller);
+        u.MainWindow = cubuk;
+        cubuk.ContentRendered += (_, _) => cubuk.OneGel();
+        cubuk.Show();
+        var bekleyen = ThreadPool.RegisterWaitForSingleObject(cagri, (_, _) => u.Dispatcher.BeginInvoke(cubuk.OneGel), null, -1, false);
         u.Run();
+        bekleyen.Unregister(null);
     }
 }
