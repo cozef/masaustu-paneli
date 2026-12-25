@@ -63,10 +63,20 @@ internal static class Parca
         return m;
     }
 
+    /// <summary>Sağ tık menüsü. İçi ancak açılırken kurulur; onlarca öğeli sayfa beklemeden gelsin.</summary>
+    public static void Menu(FrameworkElement d, Func<object[]> icerik)
+    {
+        var m = new ContextMenu();
+        void Kur() { m.Items.Clear(); foreach (var x in icerik()) m.Items.Add(x); }
+        m.Tag = (Action)Kur; // testler menüyü fare olmadan kurabilsin
+        d.ContextMenu = m;
+        d.ContextMenuOpening += (_, _) => Kur();
+    }
+
     /// <summary>Üstte başlık ve arama, altta kayan alan.</summary>
     public static DockPanel Sayfa(UIElement baslik, UIElement icerik)
     {
-        var p = new DockPanel { LastChildFill = true };
+        var p = new DockPanel();
         DockPanel.SetDock(baslik, Dock.Top);
         p.Children.Add(baslik);
         p.Children.Add(new ScrollViewer { Content = icerik, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, Margin = new Thickness(0, 10, 0, 0) });

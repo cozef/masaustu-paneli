@@ -103,7 +103,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         // Menünün açık olup olmadığı kendisine sorulur. "Kapandı" haberi beklenmez: menüden bir şey açılınca
         // sayfa o an kapanır, haber çubuğa hiç ulaşmaz ve çubuk açık kalırdı.
         EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler((m, _) => acikMenu = (ContextMenu)m));
-        Deactivated += (_, _) => Dispatcher.BeginInvoke(() => { if (Tutuluyor || IsActive) return; MenuKapat(); PanelKapat(); if (Genis && !FareIceride(0)) Daralt(); });
+        Deactivated += (_, _) => ArkadaKaldiysa();
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && kare.Acik) { MenuKapat(true); e.Handled = true; } else if (e.Key == Key.Escape && sahip is not null && !TusDinleniyor) { GeriDon(); e.Handled = true; } };
 
         // Dışarıdan bir şey sürüklenince kategoriler çıkar; kategori dışına bırakılan rafa konur.
@@ -124,10 +124,12 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         Sira.SizeChanged += (_, _) => PanelEni();
         kenar.Tick += (_, _) => KenaraBak();
         // Pencere ancak ilk çizimden sonra yerleştirilebilir; o ana kadar görünmez durur.
-        ContentRendered += (_, _) => { yerlesti = true; CubuguKur(); Yerlestir(); Opacity = 1; Yenile(); zaman.Start(); SirayaGec(); masaustu.Izle(); };
+        ContentRendered += (_, _) => { yerlesti = true; CubuguKur(); Yerlestir(); Opacity = 1; Yenile(); zaman.Start(); SirayaGec(); masaustu.Izle(); bosalt.Start(); };
         SizeChanged += (_, _) => Yerlestir();
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(() => { CubuguKur(); Yerlestir(); });
     }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool HeapSetInformation(nint yigin, int ne, ref long bilgi, nint boy);
 
     /// <summary>Resimlerin asıl belleği .NET'in dışındadır ve ancak ikinci geçişte bırakılır.</summary>
     static void BellegiBosalt()
@@ -135,6 +137,9 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         GC.Collect();
         GC.WaitForPendingFinalizers();
         GC.Collect(2, GCCollectionMode.Aggressive, true, true);
+        // Windows'un çizim ve yazı tipi için ayırdığı, artık boş duran bellek de geri verilsin
+        var bilgi = 1L; // sürüm 1, bayrak yok
+        HeapSetInformation(0, 3, ref bilgi, 8);
     }
 
     const int KapanmaSuresi = 700, KenarPayi = 14;
@@ -250,7 +255,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     {
         var hedef = onceki;
         Cekil();
-        if (hedef != 0 && hedef != pencere) Win.SetForegroundWindow(hedef);
+        if (hedef != 0) Win.SetForegroundWindow(hedef);
     }
 
     void TarayiciAc(string aranan)
@@ -276,25 +281,34 @@ internal sealed partial class Cubuk : Window, IPanelEvi
 
     // ---- Emoji ve mesaj kartı ----
 
+    void ArkadaKaldiysa() => Dispatcher.BeginInvoke(() => { if (Tutuluyor || IsActive) return; MenuKapat(); PanelKapat(); if (Genis && !FareIceride(0)) Daralt(); });
+
+    /// <summary>Yazının gideceği pencere. Panel öndeyse ve not gibi yazı yazılan bir kutusunda değilse önceki pencere.</summary>
+    nint YaziHedefi() => Win.GetForegroundWindow() is var o && o != pencere ? o : Keyboard.FocusedElement is TextBox { AcceptsReturn: true } ? pencere : onceki;
+
     EmojiKarti? emoji;
     long emojiKapandi;
     public EmojiKarti? EmojiKarti => emoji;
 
     public void EmojiAc()
     {
-        if (emoji is not null) { emoji.Close(); return; }
+        if (emoji is not null) { emoji.GeriDon(); return; }
         if (!IsVisible || Simdi - emojiKapandi < 300) return; // açıkken düğmeye basınca kapanır, aynı tıklamayla yeniden açılmaz
-        var hedef = Win.GetForegroundWindow() is var o && o != pencere ? o : onceki;
-        if (Genis) Cekil(); else MenuKapat();
+        var hedef = YaziHedefi();
+        var tut = hedef == pencere ? Tut() : null; // not veya ayar kutusuna yazılıyor: sayfa açık kalsın
+        if (tut is null) if (Genis) Cekil(); else MenuKapat();
         emoji = new(this, hedef, Buyukluk) { FareYeri = () => FareYeri(), FareBasili = () => FareBasili() };
-        emoji.Closed += (_, _) => { emoji = null; emojiKapandi = Simdi; bosalt.Stop(); bosalt.Start(); };
+        emoji.Closed += (_, _) => { emoji = null; emojiKapandi = Simdi; if (tut is not null) { tut.Dispose(); ArkadaKaldiysa(); } bosalt.Stop(); bosalt.Start(); };
         emoji.AyarIstendi += () => { OneGel(); serit.AyarAc(AyarBolumu.Emoji); };
         emoji.Show();
     }
 
     async void MesajYaz(Mesaj m)
     {
-        try { await Yazici.Yaz(Win.GetForegroundWindow(), m.Metin); }
+        if (emoji is { Mesgul: true }) return;
+        var hedef = emoji?.Hedef ?? YaziHedefi();
+        emoji?.Close();
+        try { await Yazici.Yaz(hedef, m.Metin); }
         catch (Exception h) { Kayit.Yaz("mesaj yazılamadı", h); }
     }
 
@@ -483,6 +497,13 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         Kaydet();
     }
 
+    /// <summary>Yapıştığı kenarda köşesiz, öbür yanda ayardaki kadar yuvarlak.</summary>
+    public static CornerRadius Koseler(Ayarlar a)
+    {
+        var y = a.Kose;
+        return (a.KenardaYuvarlak ? null : a.Kenar) switch { "Ust" => new(0, 0, y, y), "Alt" => new(y, y, 0, 0), "Sol" => new(0, y, y, 0), "Sag" => new(y, 0, 0, y), _ => new(y) };
+    }
+
     /// <summary>
     /// Çubuğun yönünü ve boyunu kurar. Ekrana sığmazsa sırayla aralığı kısar, biraz küçültür, adları gizler, daha da küçültür.
     /// Açık ve kapalı hâl aynı ölçekte kalır; yoksa küçülen çubuk farenin altından kaçar.
@@ -494,8 +515,6 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         var yon = dik ? Orientation.Vertical : Orientation.Horizontal;
         Sira.Orientation = Gizli.Orientation = olcerler.Orientation = serit.Orientation = sonDosyalar.Orientation = araclar.Cubukta.Orientation = yon;
         Sira.Margin = dik ? new(5, 12, 5, 12) : new(12, 5, 12, 5);
-        serit.HorizontalAlignment = HorizontalAlignment.Center;
-        serit.Margin = new(0);
         Kareler.Margin = dik ? new(0, -5, 0, 0) : new(-5, 0, 0, 0);
         var kucuk = new[] { 32d, 36, 40, 42 }[ayarlar.Aralik];
         foreach (var d in serit.Children.OfType<Button>().Except(serit.Buyukler))
@@ -503,8 +522,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         foreach (var d in araclar.Cubukta.Children.OfType<Button>()) (d.Width, d.Height, d.Padding) = (dik ? 38 : kucuk - 2, dik ? kucuk - 2 : 38, new(2));
         araclar.Kutu.Margin = dik ? new(0, 8, 0, 6) : new(8, 0, 8, 0);
         foreach (var r in ayraclar) (r.Width, r.Height, r.Margin) = dik ? (44, ayarlar.CizgiKalinligi, new Thickness(0, 6, 0, 6)) : (ayarlar.CizgiKalinligi, 32, new Thickness(6, 0, 6, 0));
-        var y = ayarlar.Kose;
-        Govde.CornerRadius = (ayarlar.KenardaYuvarlak ? null : ayarlar.Kenar) switch { "Ust" => new(0, 0, y, y), "Alt" => new(y, y, 0, 0), "Sol" => new(0, y, y, 0), "Sag" => new(y, 0, 0, y), _ => new(y) };
+        Govde.CornerRadius = Koseler(ayarlar);
         Cerceve.BorderThickness = new(ayarlar.CerceveKalinligi ?? 1);
         if (sahip is null) DockPanel.SetDock(Sira, dik ? Dock.Left : Dock.Top);
 
@@ -515,7 +533,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         double Gereken(double bosluk, bool adlar)
         {
             foreach (var d in serit.Buyukler.Concat(sonDosyalar.Children.OfType<Button>())) Parca.Olcule(d, bosluk, adlar, dik);
-            raf?.Boyla(bosluk, adlar, dik);
+            raf.Boyla(bosluk, adlar, dik);
             Olculsun(Sira);
             Sira.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             return (dik ? Sira.DesiredSize.Height : Sira.DesiredSize.Width) + 2;
@@ -671,19 +689,21 @@ internal sealed partial class Cubuk : Window, IPanelEvi
 
     public async void OncekineGec(Action sonra)
     {
-        var hedef = sahip is null ? 0 : onceki; // panel kapalıysa öndeki pencere zaten yerinde
+        var hedef = Win.GetForegroundWindow() == pencere ? onceki : 0; // panel önde değilse kullanıcının penceresi zaten yerinde
         Cekil(); // ekran resminde yer kaplamasın
-        if (hedef != 0 && hedef != pencere) Win.SetForegroundWindow(hedef);
+        if (hedef != 0) Win.SetForegroundWindow(hedef);
         await Task.Delay(220);
         sonra();
     }
 
     public event Action? Kaydedildi;
-    public void Kaydet()
+    public bool Kaydet()
     {
         KisayollariKur(); // kart veya program silinmiş olabilir
-        if (!ayarlar.Yaz(Ayarlar.Klasor)) Bildir("Değişiklik kaydedilemedi. Disk dolu veya dosya kilitli olabilir.");
+        var oldu = ayarlar.Yaz(Ayarlar.Klasor);
+        if (!oldu) Bildir("Değişiklik kaydedilemedi. Disk dolu veya dosya kilitli olabilir.");
         Kaydedildi?.Invoke();
+        return oldu;
     }
 
     public void Bildir(string yazi)
@@ -702,7 +722,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         public void Dispose() { if (birakildi) return; birakildi = true; c.tutan = Math.Max(0, c.tutan - 1); c.sonIceride = Simdi; }
     }
 
-    // ---- Dört karenin menüsü ----
+    // ---- Kurdun menüsü ----
 
     readonly DispatcherTimer menuBak = new() { Interval = TimeSpan.FromMilliseconds(60) };
     public KareMenu KareMenu => kare;
@@ -724,7 +744,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
             Kareler.ReleaseMouseCapture();
             Tasi(DragMove);
         };
-        serit.BirakmaYeri(Kareler, ayarlar.Menu, null, () => Kareler);
+        serit.BirakmaYeri(Kareler, ayarlar.Menu, null, Kareler);
         serit.MenuDegisti += MenuAc;
         kare.Secildi += is_ => { if (Genis) Cekil(); else MenuKapat(); is_(); };
         PreviewMouseDown += (_, _) => { if (kare.Acik && !Tutuluyor && !Kareler.IsMouseOver && !kare.Gorunus.IsMouseOver) MenuKapat(); };

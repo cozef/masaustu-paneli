@@ -18,7 +18,7 @@ internal static class TamEkran
         var ekran = Win.MonitorFromWindow(cubuk, 2);
         if (Win.MonitorFromWindow(on, 2) != ekran || Win.Ekran(ekran) is not { } b) return false;
         if (!Win.GetWindowRect(on, out var p)) return false;
-        return Kapliyor(p, b.Tamami, (long)Win.GetWindowLongPtr(on, -16)) && !WindowsunKendisi.Contains(Win.SinifAdi(on));
+        return Kapliyor(p, b.Tamami, Win.GetWindowLongPtr(on, -16)) && !WindowsunKendisi.Contains(Win.SinifAdi(on));
     }
 
     /// <summary>Başlık çubuğu olan büyütülmüş pencere tam ekran sayılmaz.</summary>

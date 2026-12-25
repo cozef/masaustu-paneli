@@ -1,5 +1,4 @@
 using System.IO;
-using MasaustuPaneli.Cekirdek;
 
 namespace MasaustuPaneli.Moduller.Emoji;
 

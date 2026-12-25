@@ -18,7 +18,8 @@ internal interface IPanelEvi
     void Cekil();
     /// <summary>Paneli kapatır, kullanıcının önceki penceresini öne alır, sonra işi yapar (ses ve pano oraya yazsın diye).</summary>
     void OncekineGec(Action sonra);
-    void Kaydet();
+    /// <summary>Diske yazılamazsa hayır döner ve kullanıcıya söyler.</summary>
+    bool Kaydet();
     event Action? Kaydedildi;
     /// <summary>Emoji ve mesaj kartını, yazı yazılan yerin üstünde açar; açıksa kapatır.</summary>
     void EmojiAc();

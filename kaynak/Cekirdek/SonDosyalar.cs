@@ -16,8 +16,6 @@ internal static class SonDosyalar
     /// <summary>Tarayıcıların inmekte olan dosyaya koyduğu uzantılar.</summary>
     static readonly HashSet<string> Yarim = [".crdownload", ".part", ".partial", ".download", ".opdownload"];
 
-    [DllImport("shell32.dll")] static extern int SHGetKnownFolderPath([MarshalAs(UnmanagedType.LPStruct)] Guid kimlik, uint bayrak, nint kullanici, out nint yol);
-
     /// <summary>Testler gerçek klasörler yerine kendi klasörünü verir.</summary>
     public static readonly Dictionary<DosyaYeri, string> DenemeYeri = [];
 
@@ -26,12 +24,7 @@ internal static class SonDosyalar
     {
         if (DenemeYeri.TryGetValue(y, out var d)) return d;
         var kimlik = new Guid(y == DosyaYeri.Indirilenler ? "374DE290-123F-4565-9164-39C4925E467B" : "b7bede81-df94-4682-a7d8-57a52620b86f");
-        var sonuc = SHGetKnownFolderPath(kimlik, 0x4000, 0, out var p); // klasör henüz yoksa da yolunu ver
-        try
-        {
-            if (sonuc == 0 && Marshal.PtrToStringUni(p) is { Length: > 0 } yol) return yol;
-        }
-        finally { Marshal.FreeCoTaskMem(p); }
+        if (Win.BilinenKlasor(kimlik, 0x4000) is { Length: > 0 } yol) return yol; // klasör henüz yoksa da yolunu ver
         return y == DosyaYeri.Indirilenler
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Screenshots");
@@ -70,7 +63,7 @@ internal static class SonDosyalar
             var (boyut, zaman, adet) = (0L, liste[i].Zaman, 0);
             try
             {
-                foreach (var f in new DirectoryInfo(liste[i].Yol).EnumerateFileSystemInfos("*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint }))
+                foreach (var f in new DirectoryInfo(liste[i].Yol).EnumerateFileSystemInfos("*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = false, AttributesToSkip = FileAttributes.ReparsePoint }))
                 {
                     if (++adet > 200_000) { zaman = DateTime.Now; break; }
                     if (f is FileInfo d) boyut += d.Length;

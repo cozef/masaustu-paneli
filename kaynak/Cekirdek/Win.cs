@@ -3,7 +3,7 @@ using System.Text;
 
 namespace MasaustuPaneli.Cekirdek;
 
-/// <summary>Windows'un kendi işlevleri. Hepsi burada toplanır.</summary>
+/// <summary>Windows'un kendi işlevleri. Birden çok yerde kullanılanlar burada toplanır.</summary>
 internal static class Win
 {
     [StructLayout(LayoutKind.Sequential)]
@@ -73,6 +73,17 @@ internal static class Win
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(nint pencere, StringBuilder ad, int uzunluk);
     [DllImport("user32.dll")] public static extern nint SetWinEventHook(uint ilk, uint son, nint modul, OlayIsleyici i, uint surec, uint is_, uint bayrak);
     [DllImport("user32.dll")] public static extern bool UnhookWinEvent(nint kanca);
+
+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(nint pencere, out int surec);
+    [DllImport("shell32.dll")] static extern int SHGetKnownFolderPath(in Guid kimlik, uint bayrak, nint kullanici, out nint yol);
+
+    /// <summary>Windows'un bildiği klasörün yeri; yoksa boş.</summary>
+    public static string? BilinenKlasor(Guid kimlik, uint bayrak = 0)
+    {
+        var sonuc = SHGetKnownFolderPath(kimlik, bayrak, 0, out var p);
+        try { return sonuc == 0 ? Marshal.PtrToStringUni(p) : null; }
+        finally { Marshal.FreeCoTaskMem(p); }
+    }
 
     public const uint YerDegistirme = 0x0002, BoyDegistirme = 0x0001, SiraDegistirme = 0x0004, Etkinlestirme = 0x0010;
 

@@ -55,7 +55,7 @@ internal sealed class Kategori : Kart
         new() { Ad = "Depo", Renk = "#75839B", Simge = "kutu" },
     ];
 
-    /// <summary>Dört kareye tıklayınca açılan menünün ilk hâli.</summary>
+    /// <summary>Kurda tıklayınca açılan menünün ilk hâli.</summary>
     public static Kategori IlkMenu()
     {
         var oturum = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);

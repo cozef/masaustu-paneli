@@ -126,12 +126,13 @@ internal sealed class RafSeridi : StackPanel
 
     // ---- Raftan alma ----
 
-    static DataObject Veri(List<Oge> ogeler)
+    /// <param name="pano">Panoya konacak: başka programların okuyamayacağı, yalnız panelin anladığı parçalar eklenmez.</param>
+    internal static DataObject Veri(List<Oge> ogeler, bool pano = false)
     {
         var v = new DataObject();
-        v.SetData(RafVeri, true);
-        if (ogeler.Count == 1) v.SetData(KategoriSeridi.IcVeri, new Oge { Ad = ogeler[0].Ad, Yol = ogeler[0].Yol }); // kategoriye bırakılırsa oraya eklenir
-        var dosyalar = ogeler.Where(o => !Kabuk.Internet(o.Yol) && (File.Exists(o.Yol) || Directory.Exists(o.Yol))).Select(o => o.Yol).ToArray();
+        if (!pano) v.SetData(RafVeri, true);
+        if (!pano && ogeler.Count == 1) v.SetData(KategoriSeridi.IcVeri, new Oge { Ad = ogeler[0].Ad, Yol = ogeler[0].Yol }); // kategoriye bırakılırsa oraya eklenir
+        var dosyalar = ogeler.Where(o => !Kabuk.Internet(o.Yol) && Path.Exists(o.Yol)).Select(o => o.Yol).ToArray();
         if (dosyalar.Length > 0) v.SetData(DataFormats.FileDrop, dosyalar);
         var adresler = ogeler.Where(o => Kabuk.Internet(o.Yol)).Select(o => o.Yol).ToArray();
         if (dosyalar.Length == 0 && adresler.Length > 0) v.SetData(DataFormats.UnicodeText, string.Join(Environment.NewLine, adresler));
@@ -159,12 +160,12 @@ internal sealed class RafSeridi : StackPanel
         if (Raf.Count == 0 && Acik) ev.Cekil();
     }
 
-    static bool Var(Oge o) => Kabuk.Internet(o.Yol) || File.Exists(o.Yol) || Directory.Exists(o.Yol);
+    static bool Var(Oge o) => Kabuk.Internet(o.Yol) || Path.Exists(o.Yol);
 
     /// <param name="kes">Yapıştırılan yere taşınır, eski yerinde kalmaz.</param>
     void Panoya(List<Oge> ogeler, bool kes)
     {
-        var v = Veri(ogeler);
+        var v = Veri(ogeler, true);
         if (kes) v.SetData("Preferred DropEffect", new MemoryStream([2, 0, 0, 0]));
         try { Clipboard.SetDataObject(v, true); }
         catch (Exception h) when (SonDosyalarSeridi.Beklenen(h)) { Kayit.Yaz("raftan kopyalanamadı", h); ev.Bildir("Pano o an meşgul, bir daha dene."); return; }

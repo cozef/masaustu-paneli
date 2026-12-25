@@ -92,6 +92,22 @@ internal static class Araclar
     public static bool CopuBosalt() => SHEmptyRecycleBinW(0, null, 1) == 0;
 }
 
+internal static class GuvenliDosya
+{
+    /// <summary>Önce yanına yazar, diske indiğinden emin olur, sonra yer değiştirir: yarıda elektrik gitse de eskisi durur. Bir önceki hâli .onceki olarak kalır.</summary>
+    public static bool Yaz(string yol, byte[] veri)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(yol)!);
+            using (var d = File.Create(yol + ".gecici")) { d.Write(veri); d.Flush(true); }
+            if (File.Exists(yol)) File.Replace(yol + ".gecici", yol, yol + ".onceki"); else File.Move(yol + ".gecici", yol);
+            return true;
+        }
+        catch (Exception h) when (h is IOException or UnauthorizedAccessException) { Kayit.Yaz($"{Path.GetFileName(yol)} yazılamadı", h); return false; }
+    }
+}
+
 /// <summary>Hızlı not: tek bir düz yazı dosyası, kişisel klasörde durur.</summary>
 internal static class HizliNot
 {
@@ -104,16 +120,5 @@ internal static class HizliNot
         catch (Exception h) when (h is IOException or UnauthorizedAccessException) { Kayit.Yaz("not okunamadı", h); return null; }
     }
 
-    public static bool Yaz(string klasor, string metin)
-    {
-        try
-        {
-            Directory.CreateDirectory(klasor);
-            var yol = Dosya(klasor);
-            File.WriteAllText(yol + ".gecici", metin);
-            if (File.Exists(yol)) File.Replace(yol + ".gecici", yol, yol + ".onceki"); else File.Move(yol + ".gecici", yol);
-            return true;
-        }
-        catch (Exception h) when (h is IOException or UnauthorizedAccessException) { Kayit.Yaz("not yazılamadı", h); return false; }
-    }
+    public static bool Yaz(string klasor, string metin) => GuvenliDosya.Yaz(Dosya(klasor), System.Text.Encoding.UTF8.GetBytes(metin));
 }

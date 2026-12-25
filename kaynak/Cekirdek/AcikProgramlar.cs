@@ -24,7 +24,6 @@ internal static class AcikProgramlar
     [DllImport("user32.dll")] static extern bool EnumWindows(Gezici g, nint veri);
     [DllImport("user32.dll")] static extern nint GetWindow(nint p, uint yon);
     [DllImport("user32.dll")] static extern int GetWindowTextLengthW(nint p);
-    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(nint p, out int surec);
     [DllImport("user32.dll")] static extern bool IsIconic(nint p);
     [DllImport("user32.dll")] static extern bool ShowWindowAsync(nint p, int nasil);
     [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(nint p, int ne, out int deger, int boy);
@@ -34,7 +33,6 @@ internal static class AcikProgramlar
     [DllImport("kernel32.dll")] static extern bool CloseHandle(nint n);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageNameW(nint surec, int bicim, StringBuilder yol, ref int boy);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern int GetApplicationUserModelId(nint surec, ref int boy, StringBuilder ad);
-    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHGetKnownFolderPath(ref Guid k, uint b, nint kim, out nint yol);
 
     static readonly ConcurrentDictionary<string, ProgramHedefi?> hedefler = new(StringComparer.OrdinalIgnoreCase);
 
@@ -51,7 +49,7 @@ internal static class AcikProgramlar
             var ek = (long)Win.GetWindowLongPtr(p, -20);
             if (!Win.IsWindowVisible(p) || (ek & 0x80) != 0 || GetWindow(p, 4) != 0 && (ek & 0x40000) == 0 || GetWindowTextLengthW(p) == 0) return true;
             if (DwmGetWindowAttribute(p, 14, out var gizli, 4) == 0 && gizli != 0) return true; // uyuyan mağaza uygulaması veya başka masaüstü
-            GetWindowThreadProcessId(p, out var surec);
+            Win.GetWindowThreadProcessId(p, out var surec);
             if (surec == Environment.ProcessId) return true;
             var (exe, kimlik) = Surec(surec);
             liste.Add(new(p, exe, Kimlik(p) ?? kimlik));
@@ -111,9 +109,7 @@ internal static class AcikProgramlar
     /// <summary>"{6D80…}\7-Zip\7zFM.exe" → "C:\Program Files\7-Zip\7zFM.exe"</summary>
     static string? KlasorKodunuCoz(string? yol)
     {
-        if (yol is not ['{', ..] || yol.IndexOf('}') is not (> 0 and var son) || !Guid.TryParse(yol[..(son + 1)], out var k) || SHGetKnownFolderPath(ref k, 0, 0, out var p) != 0) return yol;
-        var kok = Marshal.PtrToStringUni(p);
-        Marshal.FreeCoTaskMem(p);
+        if (yol is not ['{', ..] || yol.IndexOf('}') is not (> 0 and var son) || !Guid.TryParse(yol[..(son + 1)], out var k) || Win.BilinenKlasor(k) is not { } kok) return yol;
         return kok + yol[(son + 1)..];
     }
 

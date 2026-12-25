@@ -55,7 +55,7 @@ internal sealed class Ayarlar
     public PanelRenkleri Renkler { get; set; } = new();
     public List<Kategori> Kategoriler { get; set; } = null!; // Tamamla() doldurur
 
-    /// <summary>Dört kareye tıklayınca açılan menü. Kategorilerden ayrıdır: aynı program ikisinde de durabilir.</summary>
+    /// <summary>Kurda tıklayınca açılan menü. Kategorilerden ayrıdır: aynı program ikisinde de durabilir.</summary>
     public Kategori Menu { get; set; } = null!;
 
     /// <summary>Kişisel veriler repoda değil, burada durur. Denemelerde başka klasör verilebilir.</summary>
@@ -148,19 +148,7 @@ internal sealed class Ayarlar
     }
 
     /// <summary>Kaydedilemezse hayır döner; kullanıcıya söylenmelidir.</summary>
-    public bool Yaz(string klasor)
-    {
-        try
-        {
-            Directory.CreateDirectory(klasor);
-            var yol = Dosya(klasor);
-            File.WriteAllBytes(yol + ".gecici", JsonSerializer.SerializeToUtf8Bytes(this, AyarJson.Default.Ayarlar));
-            if (File.Exists(yol)) File.Replace(yol + ".gecici", yol, yol + ".onceki");
-            else File.Move(yol + ".gecici", yol);
-            return true;
-        }
-        catch (Exception h) when (h is IOException or UnauthorizedAccessException) { Kayit.Yaz("ayarlar yazılamadı", h); return false; }
-    }
+    public bool Yaz(string klasor) => GuvenliDosya.Yaz(Dosya(klasor), JsonSerializer.SerializeToUtf8Bytes(this, AyarJson.Default.Ayarlar));
 }
 
 [JsonSourceGenerationOptions(WriteIndented = true, PropertyNameCaseInsensitive = true)]

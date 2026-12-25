@@ -102,7 +102,7 @@ internal sealed class SonDosyalarSeridi : StackPanel
 
         ara.TextChanged += (_, _) => { sinir = Parti; Doldur(); };
         var sayfa = Parca.Sayfa(ust, alan);
-        sayfa.Unloaded += (_, _) => { kapandi = true; bekle.Stop(); izleyici?.Dispose(); simgeler.Birak(); };
+        sayfa.Unloaded += (_, _) => { kapandi = true; bekle.Stop(); izleyici?.Dispose(); simgeler.Kapat(); };
         Doldur();
         ev.PanelAc(yer, sayfa);
         Dispatcher.BeginInvoke(DispatcherPriority.Input, () => ara.Focus());

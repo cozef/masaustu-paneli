@@ -2,6 +2,8 @@
 
 ## 0.5.0 (deneniyor)
 - Çubuğun başında kullanıcının seçtiği kurt var: kutusuz, her zemin renginde durur, üstüne gelince gözlerinden bakana doğru alev çıkar. Kategorilerden çizgiyle ayrılır.
+- Büyük bakım: ekran resimleri sayfası her açılışta 11 MB kadar biriktirmez (denemede 12 açılış: 167 MB yerine 40-48 MB); emoji kartı kapanınca belleği geri verir; kaydırırken kapanmaz, basılı Enter bir kez koyar, bozuk resim öbürlerini gizlemez. Hızlı nota da emoji konur. Hazır mesaj ve sesli yazı hep yazılan pencereye gider.
+- Aslı silinmiş kısayolun son kopyası panelden çıkarılınca Geri Dönüşüm Kutusu'na gider. Kaydedilemeyen hızlı not kaybolmaz, yeniden denenir. Ayar ve not dosyası diske indiğinden emin olunarak yazılır.
 - Kurdun menüsünde Masaüstü: masaüstüne yeni düşen her şey kendiliğinden görünür, sayısı kurdun üstünde yazar; tutup kategorisine bırakılır. Dosyalar yerinden oynamaz.
 - Emoji ve mesaj kartı (Alt + E veya çubuktaki gülen yüz): yazı yazılan yerin üstünde açılır. 845 renkli emoji Türkçe aranır, son kullanılanlar üstte durur; kullanıcı kendi resim ve GIF'lerini yükler; hazır mesajlara ayrı kısayol verilebilir.
 - Ayarlar > Kutu: çubuğun köşeleri (kareden tam yuvarlağa), çerçevesinin ve ara çizgilerinin kalınlığı ve rengi. Canlı örnek ve altı hazır tasarım var.

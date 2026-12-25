@@ -23,7 +23,9 @@ internal sealed class MasaustuSayfasi : IDisposable
     readonly DispatcherTimer bekle = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(400) };
     List<Oge>? hepsi;
     Action? doldur; // yalnız sayfa açıkken dolu
-    bool digerleri;
+    readonly DispatcherTimer yeniden = new() { Interval = TimeSpan.FromSeconds(30) };
+    bool digerleri, bastan;
+    int okuma, enCok;
 
     /// <summary>Kategorisi olmayanların sayısı.</summary>
     public event Action<int>? YeniSayisi;
@@ -31,13 +33,16 @@ internal sealed class MasaustuSayfasi : IDisposable
     public MasaustuSayfasi(IPanelEvi ev, KategoriSeridi serit)
     {
         (this.ev, this.serit) = (ev, serit);
-        bekle.Tick += (_, _) => { bekle.Stop(); Oku(); };
+        bekle.Tick += (_, _) => { bekle.Stop(); if (bastan) Izle(); else Oku(); };
+        yeniden.Tick += (_, _) => Izle();
         ev.Kaydedildi += Goster; // kategoriye konmuş veya oradan çıkarılmış olabilir
     }
 
     /// <summary>Pencere göründükten sonra çağrılır: daha önce, arka plandan ekranın iş parçacığına dönülemez.</summary>
     public void Izle()
     {
+        bastan = false;
+        yeniden.Stop();
         Birak();
         foreach (var yol in Kabuk.MasaustuYerleri())
             try
@@ -47,23 +52,28 @@ internal sealed class MasaustuSayfasi : IDisposable
                 i.Created += Degisti;
                 i.Deleted += Degisti;
                 i.Renamed += Degisti;
-                i.Error += (_, _) => bekle.Dispatcher.BeginInvoke(bekle.Start); // çok değişiklik birden geldi: baştan oku
+                i.Error += (_, _) => bekle.Dispatcher.BeginInvoke(() => { bastan = true; bekle.Start(); }); // çok değişiklik birden geldi veya klasör bir an gitti
                 i.EnableRaisingEvents = true;
                 izleyiciler.Add(i);
             }
             catch (Exception h) when (h is IOException or ArgumentException or UnauthorizedAccessException) { Kayit.Yaz("masaüstü izlenemedi", h); }
+        enCok = Math.Max(enCok, izleyiciler.Count);
+        if (izleyiciler.Count < enCok) yeniden.Start(); // klasör şu an yok: dönünce yine izlensin
         Oku();
     }
 
     void Birak() { foreach (var i in izleyiciler) i.Dispose(); izleyiciler.Clear(); }
-    public void Dispose() { bekle.Stop(); Birak(); simgeler.Birak(); }
+    public void Dispose() { bekle.Stop(); yeniden.Stop(); Birak(); simgeler.Birak(); }
 
     async void Oku()
     {
+        var bu = ++okuma;
         try
         {
             // Panelin kendi kısayolu listede durmaz
-            hepsi = await Task.Run(() => Kabuk.Masaustundekiler().FindAll(o => !(o.Yol.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) && string.Equals(AcikProgramlar.Hedef(o)?.Exe, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))));
+            var liste = await Task.Run(() => Kabuk.Masaustundekiler().FindAll(o => !(o.Yol.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) && string.Equals(AcikProgramlar.Hedef(o)?.Exe, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase))));
+            if (bu != okuma) return; // sonradan başlayan okuma daha yenidir
+            hepsi = liste;
             Goster();
         }
         catch (Exception h) { Kayit.Yaz("masaüstü okunamadı", h); }
@@ -131,9 +141,12 @@ internal sealed class MasaustuSayfasi : IDisposable
         var d = Parca.Dugme(kutu, "Karo", o.Ad, Calistir);
         d.ToolTip = o.Yol;
         istek.Add((o, (_, klasor, resim) => yer.Child = klasor ? Simgeler.Klasor(renk, 42) : resim is not null ? new Image { Source = resim, Width = 42, Height = 42 } : Simgeler.Duz("belge", 36)));
-        var koy = new MenuItem { Header = kategori is null || kategori == ev.Ayarlar.Menu ? "Kategoriye koy" : "Kategoriye taşı" };
-        foreach (var h in ev.Ayarlar.Kategoriler) if (h != kategori) koy.Items.Add(Parca.Secenek(h.Ad.Replace("_", "__"), () => serit.Koy([o], h)));
-        d.ContextMenu = new ContextMenu { Items = { Parca.Secenek("Aç", Calistir), Parca.Secenek("Bulunduğu klasörü göster", () => { Kabuk.KlasordeGoster(o); ev.Cekil(); }), koy } };
+        Parca.Menu(d, () =>
+        {
+            var koy = new MenuItem { Header = kategori is null || kategori == ev.Ayarlar.Menu ? "Kategoriye koy" : "Kategoriye taşı" };
+            foreach (var h in ev.Ayarlar.Kategoriler) if (h != kategori) koy.Items.Add(Parca.Secenek(h.Ad.Replace("_", "__"), () => serit.Koy([o], h)));
+            return [Parca.Secenek("Aç", Calistir), Parca.Secenek("Bulunduğu klasörü göster", () => { Kabuk.KlasordeGoster(o); ev.Cekil(); }), koy];
+        });
         Parca.Surukle(d, () => new DataObject(KategoriSeridi.IcVeri, o)); // yalnız panelin içine: asıl dosya taşınmaz
         return d;
     }

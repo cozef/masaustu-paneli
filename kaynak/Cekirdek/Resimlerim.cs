@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace MasaustuPaneli.Cekirdek;
@@ -37,15 +38,28 @@ internal static class Resimlerim
     {
         const string Bos = "Panoda resim yok. Önce bir resme sağ tıklayıp kopyala.";
         if (await Pano.Dene(() => Clipboard.ContainsFileDropList() ? Clipboard.GetFileDropList().Cast<string>().ToArray() : null) is { Length: > 0 } dosyalar) return Ekle(klasor, dosyalar);
+        if (await Pano.Dene(() => Clipboard.ContainsData("PNG") && Clipboard.GetData("PNG") is MemoryStream m ? m.ToArray() : null) is { Length: > 0 } png)
+            try { File.WriteAllBytes(YeniYol(klasor, "kopyalanan", ".png"), png); return null; } // saydamlığı da korunur
+            catch (Exception h) when (h is IOException or UnauthorizedAccessException) { Kayit.Yaz("resim eklenemedi", h); return "Resim eklenemedi."; }
         if (await Pano.Dene(() => Clipboard.ContainsImage() ? Clipboard.GetImage() : null) is not { } resim) return Bos;
         try
         {
-            var e = new PngBitmapEncoder { Frames = { BitmapFrame.Create(resim) } };
+            var e = new PngBitmapEncoder { Frames = { BitmapFrame.Create(Gorunur(resim)) } };
             using var d = File.Create(YeniYol(klasor, "kopyalanan", ".png"));
             e.Save(d);
             return null;
         }
         catch (Exception h) when (h is IOException or UnauthorizedAccessException or NotSupportedException) { Kayit.Yaz("resim eklenemedi", h); return "Resim eklenemedi."; }
+    }
+
+    /// <summary>Bazı programlar saydamlık bilgisini boş bırakır, resim görünmez olur; o zaman saydamlık atılır.</summary>
+    internal static BitmapSource Gorunur(BitmapSource r)
+    {
+        if (r.Format != PixelFormats.Bgra32 && r.Format != PixelFormats.Pbgra32) return r;
+        var bit = new byte[r.PixelWidth * r.PixelHeight * 4];
+        r.CopyPixels(bit, r.PixelWidth * 4, 0);
+        for (var i = 3; i < bit.Length; i += 4) if (bit[i] != 0) return r;
+        return BitmapSource.Create(r.PixelWidth, r.PixelHeight, r.DpiX, r.DpiY, PixelFormats.Bgr32, null, bit, r.PixelWidth * 4);
     }
 
     static string YeniYol(string klasor, string ad, string uzanti)

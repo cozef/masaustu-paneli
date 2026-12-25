@@ -11,6 +11,7 @@ internal sealed class SimgeYukleyici
     readonly Dictionary<string, ImageSource> bellek = new(StringComparer.OrdinalIgnoreCase);
     readonly Dispatcher ekran = Dispatcher.CurrentDispatcher;
     CancellationTokenSource sonuncu = new();
+    bool kapali;
 
     /// <summary>Önceki istek bırakılır. Her öğe için: yerinde mi, klasör mü, simgesi.</summary>
     public void Yukle(IEnumerable<(Oge Oge, Action<bool, bool, ImageSource?> Bitti)> istekler, bool sakla, bool kucukResim = false, int boyut = 96)
@@ -41,7 +42,7 @@ internal sealed class SimgeYukleyici
                 catch (Exception h) { Kayit.Yaz("simge okunamadı", h); }
                 ekran.BeginInvoke(DispatcherPriority.Background, () =>
                 {
-                    if (sakla && resim is not null) bellek[o.Yol] = resim;
+                    if (sakla && !kapali && resim is not null) bellek[o.Yol] = resim;
                     if (!iptal.IsCancellationRequested) bitti(var_, klasor, resim);
                 });
             }
@@ -52,6 +53,12 @@ internal sealed class SimgeYukleyici
 
     /// <summary>Dosya değişti; simgesi yeniden okunsun.</summary>
     public void Unut(string yol) => bellek.Remove(yol);
+
+    /// <summary>
+    /// Sayfa kapandı: okunan resimler de bırakılır. Windows, içine imleç konmuş arama kutusunu elinde tutar;
+    /// kutu sayfaya, sayfa buraya bağlı olduğundan resimler her açılışta birikirdi.
+    /// </summary>
+    public void Kapat() { kapali = true; Birak(); bellek.Clear(); }
 
     public void Birak() { sonuncu.Cancel(); sonuncu = new(); }
 }

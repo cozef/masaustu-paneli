@@ -7,21 +7,23 @@ namespace MasaustuPaneli.Cekirdek;
 /// <summary>Panoyu kısa süre kullanıp eski hâline getirmek için.</summary>
 internal static class Pano
 {
-    static readonly string[] Turler = [DataFormats.UnicodeText, DataFormats.Html, DataFormats.Rtf, DataFormats.FileDrop, "Preferred DropEffect", "PNG", DataFormats.Dib];
+    static readonly string[] Turler = [DataFormats.UnicodeText, DataFormats.Html, DataFormats.Rtf, "XML Spreadsheet", DataFormats.FileDrop, "Preferred DropEffect", "PNG", DataFormats.Dib];
 
     [DllImport("user32.dll", EntryPoint = "GetClipboardSequenceNumber")] public static extern uint Sira();
 
-    /// <summary>Panodakinin kopyası; pano boşsa boş.</summary>
-    public static Task<DataObject?> Sakla() => Dene(() =>
+    internal sealed record Sakli(DataObject? Veri);
+
+    /// <summary>Panodakinin kopyası; pano boşsa Veri boştur. Kopyalanamıyorsa hiç dönmez: o zaman panoya dokunulmamalıdır.</summary>
+    public static Task<Sakli?> Sakla() => Dene(() =>
     {
-        if (Clipboard.GetDataObject() is not { } simdi) return null;
+        if (Clipboard.GetDataObject() is not { } simdi || simdi.GetFormats(false).Length == 0) return new Sakli(null);
         var d = Gizli();
         var var_ = false;
         foreach (var t in Turler) if (simdi.GetDataPresent(t, false) && simdi.GetData(t, false) is { } v) { d.SetData(t, v); var_ = true; }
-        return var_ ? d : null;
+        return var_ ? new Sakli(d) : null;
     });
 
-    public static Task Koy(DataObject d) => Dene(() => { Clipboard.SetDataObject(d, true); return d; });
+    public static async Task<bool> Koy(DataObject d) => await Dene(() => { Clipboard.SetDataObject(d, true); return d; }) is not null;
 
     /// <summary>Win+V geçmişine girmeyen boş paket.</summary>
     public static DataObject Gizli()

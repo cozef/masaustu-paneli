@@ -17,6 +17,8 @@ internal sealed class AracDugmeleri
     readonly Button simge, cop, not;
     readonly TextBlock simgeYazi, copYazi;
     Action? notKaydet;
+    string? kaydedilmeyenNot; // diske yazılamadı; yazılana kadar burada durur
+    readonly DispatcherTimer notYeniden = new() { Interval = TimeSpan.FromSeconds(5) };
 
     public StackPanel Cubukta { get; } = new() { Orientation = Orientation.Horizontal };
     public Border Kutu { get; } = new() { CornerRadius = new(12), Padding = new(2), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -27,11 +29,14 @@ internal sealed class AracDugmeleri
         this.ev = ev;
         Kutu.SetResourceReference(Border.BackgroundProperty, "Ustunde");
         Kutu.Child = Cubukta;
+        notYeniden.Tick += (_, _) => { if (kaydedilmeyenNot is { } n && !HizliNot.Yaz(Ayarlar.Klasor, n)) return; kaydedilmeyenNot = null; notYeniden.Stop(); };
         Cubukta.Children.Add(Kucuk("ara", "Ara", ara));
         Cubukta.Children.Add(Kucuk("kamera", "Ekran resmi al", () => ev.OncekineGec(() => Bas(Is.Win, Is.Shift, Is.S))));
         Cubukta.Children.Add(Kucuk("mikrofon", "Sesli yaz: önce yazacağın yere tıkla, sonra buna bas", () => ev.OncekineGec(() => Bas(Is.Win, Is.H))));
 
-        Cubukta.Children.Add(Kucuk("gulen", "Emoji ve hazır mesaj", ev.EmojiAc));
+        var gulen = Kucuk("gulen", "Emoji ve hazır mesaj", ev.EmojiAc);
+        gulen.Focusable = false; // nota yazarken basılınca imleç notta kalsın
+        Cubukta.Children.Add(gulen);
 
         Alt("pano", "Pano geçmişi", () => ev.OncekineGec(() => Bas(Is.Win, Is.V)));
         (not, _) = Alt("kalem", "Hızlı not", NotAc);
@@ -109,21 +114,23 @@ internal sealed class AracDugmeleri
 
     // ---- Hızlı not ----
 
+    const string Kaydedilemedi = "Not şu an kaydedilemiyor. Disk dolu veya dosya kilitli olabilir; panel çalıştıkça yeniden denenecek.";
+
     void NotAc()
     {
         if (ev.AcikSahip == NotSahibi) { ev.PanelKapat(); return; }
-        var metin = HizliNot.Oku(Ayarlar.Klasor);
+        var metin = kaydedilmeyenNot ?? HizliNot.Oku(Ayarlar.Klasor);
         var kutu = Parca.Kutu(metin ?? "", "Aklındakini yaz, kendiliğinden kaydedilir…", double.NaN);
         (kutu.AcceptsReturn, kutu.TextWrapping, kutu.VerticalScrollBarVisibility, kutu.FontSize) = (true, TextWrapping.Wrap, ScrollBarVisibility.Auto, 14);
         (kutu.VerticalContentAlignment, kutu.IsReadOnly) = (VerticalAlignment.Top, metin is null);
-        var (son, durum) = (metin, Parca.Yazi("", 12.5, "SonukYazi"));
+        var (son, durum) = (kaydedilmeyenNot is null ? metin : null, Parca.Yazi("", 12.5, "SonukYazi"));
         durum.Margin = new(10, 2, 0, 0);
 
         void Kaydet()
         {
-            if (metin is null || kutu.Text == son) return;
-            if (HizliNot.Yaz(Ayarlar.Klasor, kutu.Text)) { son = kutu.Text; durum.Text = "Kaydedildi"; }
-            else ev.Bildir("Not kaydedilemedi. Disk dolu veya dosya kilitli olabilir. Yazdığını kopyala.");
+            if (metin is null || kutu.Text == son && kaydedilmeyenNot is null) return;
+            if (HizliNot.Yaz(Ayarlar.Klasor, kutu.Text)) { (son, kaydedilmeyenNot) = (kutu.Text, null); durum.Text = "Kaydedildi"; }
+            else { (son, kaydedilmeyenNot) = (null, kutu.Text); notYeniden.Start(); ev.Bildir(Kaydedilemedi); }
         }
         var bekle = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
         bekle.Tick += (_, _) => { bekle.Stop(); Kaydet(); };
@@ -136,6 +143,7 @@ internal sealed class AracDugmeleri
         sayfa.Children.Add(kutu);
         notKaydet = () => { bekle.Stop(); Kaydet(); };
         ev.PanelAc(NotSahibi, sayfa);
+        if (kaydedilmeyenNot is not null) ev.Bildir(Kaydedilemedi);
         if (metin is null) ev.Bildir("Not dosyası şu an okunamıyor, bu yüzden yazmaya kapalı. Eski notun silinmedi.");
         kutu.Dispatcher.BeginInvoke(DispatcherPriority.Input, () => { kutu.Focus(); kutu.CaretIndex = kutu.Text.Length; });
     }

@@ -29,7 +29,7 @@ internal static class Renkler
         (Vurgu, Uyari, CokYuksek) = (Firca(r.Vurgu), Firca(r.Uyari), Firca(r.CokYuksek));
         if (Application.Current?.Resources is { } k)
         {
-            (k["Yazi"], k["SonukYazi"], k["Iz"], k["Vurgu"]) = (Yazi, SonukYazi, Iz, Vurgu);
+            (k["Yazi"], k["SonukYazi"], k["Vurgu"]) = (Yazi, SonukYazi, Vurgu);
             k["Zemin"] = Firca(r.Zemin, .98);
             k["Kenar"] = Firca(yazi, .22);
             k["PanelKenari"] = r.Cerceve is { } c ? Firca(c) : k["Kenar"];

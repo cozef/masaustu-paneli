@@ -61,7 +61,7 @@ internal sealed class EskiSayfasi(IPanelEvi ev, Action geri)
         ust.Children.Add(don);
         ust.Children.Add(baslik);
         var sayfa = Parca.Sayfa(ust, alan);
-        sayfa.Unloaded += (_, _) => { kapandi = true; simgeler.Birak(); };
+        sayfa.Unloaded += (_, _) => { kapandi = true; simgeler.Kapat(); };
         Doldur();
         ev.PanelAc(DosyaYeri.Indirilenler, sayfa);
         Oku();
@@ -135,7 +135,7 @@ internal sealed class EskiSayfasi(IPanelEvi ev, Action geri)
 
     void Gonder()
     {
-        var giden = Eskiler.FindAll(d => secili.Contains(d.Yol) && (File.Exists(d.Yol) || Directory.Exists(d.Yol)));
+        var giden = Eskiler.FindAll(d => secili.Contains(d.Yol) && Path.Exists(d.Yol));
         if (giden.Count == 0) { Oku(); return; }
         using (ev.Tut())
         {
@@ -145,7 +145,7 @@ internal sealed class EskiSayfasi(IPanelEvi ev, Action geri)
             catch (Exception h) { Kayit.Yaz("çöpe gönderilemedi", h); }
         }
         // Sonuç Windows'un yanıtından değil, diske bakılarak söylenir.
-        var kalan = giden.Count(d => File.Exists(d.Yol) || Directory.Exists(d.Yol));
+        var kalan = giden.Count(d => Path.Exists(d.Yol));
         ev.Bildir(kalan == 0 ? $"{giden.Count} öğe çöp kutusuna gönderildi. Geri almak istersen orada duruyor." : $"{giden.Count - kalan} öğe gönderildi, {kalan} öğe yerinde kaldı. Açık veya kullanımda olabilir.");
         Oku();
     }

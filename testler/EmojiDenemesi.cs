@@ -18,6 +18,7 @@ using MasaustuPaneli.Moduller.Kategoriler;
 static partial class EkranDenemesi
 {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(nint p, StringBuilder s, int n);
+    [DllImport("user32.dll")] static extern void keybd_event(byte tus, byte tara, uint bayrak, nint ek);
     static string Baslik(nint p) { var s = new StringBuilder(2000); GetWindowTextW(p, s, s.Capacity); return s.ToString(); }
 
     public static int Emoji(string klasor, string cikti)
@@ -69,7 +70,7 @@ static partial class EkranDenemesi
         Iz()[0].Sec(8); Bekle(700); Bak($"tıklanan yazılır, kart açık kalır ({kutu.Text})", kutu.Text == "merhaba 🙂" && c.EmojiKarti is not null);
         Iz()[0].Sec(0); Iz()[0].Sec(1); Bekle(600); Bak($"peş peşe sırayla ({kutu.Text})", kutu.Text == "merhaba 🙂😀😃");
         K().Activate(); Ara().Focus(); Ara().Text = "ates"; Bekle(700); Resim("2-arama"); Bak("Türkçe harfsiz arama", Iz()[0].Liste[0] == "🔥");
-        Bas(Key.Enter); Bekle(800); Bak($"Enter koyar ve kapatır ({kutu.Text})", kutu.Text == "merhaba 🙂😀😃🔥" && c.EmojiKarti is null);
+        Bas(Key.Enter); Bekle(800); Bak($"Enter koyar ve kapatır ({kutu.Text}; {string.Join(' ', kutu.Text.Skip(8).Select(h => ((int)h).ToString("X4")))}; kart {c.EmojiKarti is not null})", kutu.Text == "merhaba 🙂😀😃🔥" && c.EmojiKarti is null);
         Bak("son kullanılanlar saklanır", Ayarlar.Oku(klasor).SonEmojiler is ["🔥", "😃", "😀", "🙂"]);
         kutu.Clear(); Araclar.TusGonder([0x86]); Bekle(1500); Resim("3-son"); Bak("sonra son kullanılanlar üstte", Iz()[0].Liste[0] == "🔥");
         K().Goster(11); Bekle(300); Resim("4-mesajlar"); Tikla(Altlar<Button>(K()).First(b => System.Windows.Automation.AutomationProperties.GetName(b).Contains("ilk satır"))); Bekle(900);
@@ -91,11 +92,39 @@ static partial class EkranDenemesi
                 Bak($"{Win.EkranAdi(Win.Ekranlar(), e)} {ad}: ekranda, yazıyı örtmez ({k.Sol},{k.Ust},{k.Sag},{k.Alt}; imleç {im})", k.Sol >= e.Calisma.Sol && k.Ust >= e.Calisma.Ust && k.Sag <= e.Calisma.Sag && k.Alt <= e.Calisma.Alt && (k.Alt <= im.Y || k.Ust >= im.Y + 15));
                 K().Close(); Bekle(400);
             }
-        yazan.Close();
+        // Fareyle çekerken dışarı taşmak kapatmaz, dışarı basmak kapatır
+        One(yazan); kutu.Focus(); Bekle(300); c.EmojiAc(); Bekle(1100); var kart = K(); var ky = Yer(kart); var (gf, gb) = (c.FareYeri, c.FareBasili);
+        var (sf, sb) = ((X: ky.Sol + 30, Y: ky.Ust + 200), false); (c.FareYeri, c.FareBasili) = (() => sf, () => sb);
+        Bekle(300); sb = true; Bekle(300); sf = (ky.Sag + 80, ky.Alt + 60); Bekle(400); Bak("içeride basıp dışarı taşınca kapanmaz", c.EmojiKarti is not null);
+        sb = false; Bekle(300); sb = true; Bekle(400); Bak("dışarı basınca kapanır", c.EmojiKarti is null); (c.FareYeri, c.FareBasili) = (gf, gb);
+
+        // Kart açıkken hazır mesaj tuşu: arama kutusuna değil, yazılan yere
+        One(yazan); kutu.Clear(); kutu.Focus(); Bekle(300); Araclar.TusGonder([0x86]); Bekle(1100); Araclar.TusGonder([0x87]); Bekle(900);
+        Bak($"kart açıkken mesaj tuşu doğru yere yazar ({kutu.Text})", kutu.Text == ayar.Mesajlar[1].Metin && c.EmojiKarti is null);
+
+        // Basılı tutulan Enter'ın tekrarları yeni emoji koymaz
+        One(yazan); kutu.Clear(); kutu.Focus(); Bekle(300); Araclar.TusGonder([0x86]); Bekle(1100); Ara().Text = "ates"; Bekle(500);
+        for (var n = 0; n < 12; n++) { keybd_event(0x0D, 0, 0, 0); Bekle(40); } keybd_event(0x0D, 0, 2, 0); Bekle(900); Bak($"basılı Enter bir kez koyar ({kutu.Text})", kutu.Text == "🔥" && c.EmojiKarti is null);
+
+        // Panelin kendi not kutusu: sayfa kapanmaz, emoji oraya yazılır
+        var ph = new WindowInteropHelper(c).Handle; izinli.Add(ph); File.WriteAllText(Path.Combine(klasor, "not.txt"), ""); c.OneGel(); Bekle(300);
+        Tikla(Altlar<Button>(c).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == "Hızlı not")); Bekle(700);
+        var notu = Keyboard.FocusedElement as TextBox; Bak("not kutusu odakta", notu is not null && Win.GetForegroundWindow() == ph);
+        if (notu is not null)
+        {
+            Araclar.TusGonder([0x86]); Bekle(1200); Bak("nota yazarken kart açılır, not kapanmaz", c.EmojiKarti is not null && c.AcikSahip is not null);
+            Iz()[0].Sec(0); Bekle(900); Bak($"emoji nota yazılır ({notu.Text})", notu.Text.Length > 0);
+            Araclar.TusGonder([0x86]); Bekle(600); Bak("kart kapanınca not açık kalır", c.EmojiKarti is null && c.AcikSahip is not null); c.PanelKapat(); Bekle(300);
+        }
+        izinli.Remove(ph); yazan.Close();
 
         // Resimler
         var gif = Path.Combine(klasor, "deneme hareketli.gif"); File.WriteAllBytes(gif, Convert.FromBase64String("R0lGODlhAQABAIAAAP///wAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw=="));
         Bak("resim eklenir, yazı dosyası eklenmez", Resimlerim.Ekle(klasor, [gif, Path.GetFullPath("kaynak/Resimler/kurt.png")]) is null && Resimlerim.Ekle(klasor, [Path.GetFullPath("LICENSE"), Path.Combine(klasor, "ayarlar.json")]) is not null && Resimlerim.Liste(klasor).Count == 2);
+
+        File.WriteAllText(Path.Combine(klasor, "resimler", "bozuk.png"), "resim değil"); yazan = new Window { Width = 300, Height = 120, Left = 300, Top = 520, ShowInTaskbar = false }; yazan.Show(); One(yazan);
+        c.EmojiAc(); Bekle(1000); K().Goster(10); Bekle(1200); var kucukler = Altlar<Button>(K()).Where(b => System.Windows.Automation.AutomationProperties.GetName(b).StartsWith("Resim: ")).ToList();
+        Bak($"bozuk resim öbürlerini gizlemez ({kucukler.Count})", kucukler.Count == 3 && kucukler.Count(b => Altlar<Image>(b).Any(x => x.Source is BitmapSource)) >= 2); K().Close(); yazan.Close(); File.Delete(Path.Combine(klasor, "resimler", "bozuk.png")); Bekle(400);
 
         // 2) Gerçek tarayıcı, boş profil
         if (Tarayicilar.Kurulu().FirstOrDefault(x => x.Yol.Contains("msedge", StringComparison.OrdinalIgnoreCase)) is not { } edge) { Console.WriteLine("Edge yok, tarayıcıda denenmedi"); return; }

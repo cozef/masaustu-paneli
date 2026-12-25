@@ -1,7 +1,6 @@
 using System.Collections.Specialized;
 using System.IO;
 using System.Runtime.InteropServices;
-using System.Windows;
 using Accessibility;
 
 namespace MasaustuPaneli.Cekirdek;
@@ -11,7 +10,6 @@ internal static class Yazici
 {
     [StructLayout(LayoutKind.Sequential)] struct IsBilgisi { public int Boyut, Bayrak; public nint Etkin, Odak, Fare, Menu, Tasinan, Imlec; public Win.Dikdortgen Yer; }
     [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint is_, ref IsBilgisi b);
-    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(nint p, nint bos);
     [DllImport("user32.dll")] static extern bool ClientToScreen(nint p, ref Win.Nokta n);
     [DllImport("user32.dll")] static extern bool IsHungAppWindow(nint p);
     [DllImport("oleacc.dll")] static extern int AccessibleObjectFromWindow(nint p, uint nesne, in Guid arayuz, [MarshalAs(UnmanagedType.Interface)] out IAccessible? a);
@@ -23,7 +21,7 @@ internal static class Yazici
     {
         if (pencere == 0 || IsHungAppWindow(pencere)) return null;
         var b = new IsBilgisi { Boyut = Marshal.SizeOf<IsBilgisi>() };
-        if (!GetGUIThreadInfo(GetWindowThreadProcessId(pencere, 0), ref b)) return null;
+        if (!GetGUIThreadInfo(Win.GetWindowThreadProcessId(pencere, out _), ref b)) return null;
         if (b.Imlec != 0 && b.Yer.Boy > 0)
         {
             var (n, y) = (new Win.Nokta { X = b.Yer.Sol, Y = b.Yer.Ust }, b.Yer);
@@ -53,6 +51,8 @@ internal static class Yazici
     /// <summary>Hedef pencereyi öne alır. Geçilemezse hayır: yazı yanlış yere gitmesin.</summary>
     static async Task<bool> OneGec(nint hedef)
     {
+        // Enter hâlâ basılıysa tekrarı mesajı yarım göndermesin
+        for (var n = 0; Win.GetAsyncKeyState(0x0D) < 0; n++) { if (n > 130) return false; await Task.Delay(15); }
         if (Win.GetForegroundWindow() != hedef)
         {
             Win.SetForegroundWindow(hedef);
@@ -74,19 +74,19 @@ internal static class Yazici
     public static Func<nint, string, Task<bool>> Yapistir { get; set; } = async (hedef, dosya) =>
     {
         if (!File.Exists(dosya)) return false;
-        var eski = await Pano.Sakla();
+        if (await Pano.Sakla() is not { Veri: var eski }) return false;
         var d = Pano.Gizli();
         d.SetFileDropList(new StringCollection { dosya });
         d.SetData("Preferred DropEffect", new MemoryStream([1, 0, 0, 0])); // kopyala
-        await Pano.Koy(d);
+        if (!await Pano.Koy(d)) return false; // yoksa panodaki eski şey yapışırdı
         var sira = Pano.Sira();
-        var oldu = await OneGec(hedef);
-        if (oldu)
+        try
         {
+            if (!await OneGec(hedef)) return false;
             Araclar.TusGonder([Ctrl, Araclar.V]);
             await Task.Delay(1500); // karşı program dosyayı alsın
+            return true;
         }
-        if (eski is not null && Pano.Sira() == sira) await Pano.Koy(eski); // bu arada yeni bir şey kopyalandıysa ona dokunma
-        return oldu;
+        finally { if (eski is not null && Pano.Sira() == sira) await Pano.Koy(eski); } // bu arada yeni bir şey kopyalandıysa ona dokunma
     };
 }

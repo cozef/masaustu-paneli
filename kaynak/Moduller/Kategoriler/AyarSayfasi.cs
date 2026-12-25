@@ -21,7 +21,7 @@ internal sealed class AyarSayfasi
 
     readonly IPanelEvi ev;
     readonly Action seritYenile, tazele, yeni;
-    readonly Func<Kategori, bool> sil;
+    readonly Action<Kategori> sil;
     readonly DockPanel baslik = new() { Margin = new(0, 0, 6, 0), MinHeight = 32 };
     readonly StackPanel govde = new() { Margin = new(0, 0, 8, 0) };
     readonly ScrollViewer kayan;
@@ -35,7 +35,7 @@ internal sealed class AyarSayfasi
     public FrameworkElement Gorunus { get; }
     Ayarlar A => ev.Ayarlar;
 
-    public AyarSayfasi(IPanelEvi ev, Action seritYenile, Action tazele, Action yeni, Func<Kategori, bool> sil)
+    public AyarSayfasi(IPanelEvi ev, Action seritYenile, Action tazele, Action yeni, Action<Kategori> sil)
     {
         (this.ev, this.seritYenile, this.tazele, this.yeni, this.sil) = (ev, seritYenile, tazele, yeni, sil);
         var sol = new StackPanel { Width = 158 };
@@ -198,8 +198,7 @@ internal sealed class AyarSayfasi
         var kurt = new Image { Width = 50, Height = 50, Source = new System.Windows.Media.Imaging.BitmapImage(new("pack://application:,,,/MasaustuPaneli;component/Resimler/kurt.png")) };
         RenderOptions.SetBitmapScalingMode(kurt, BitmapScalingMode.HighQuality);
         var ic = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(8, 5, 12, 5), Children = { kurt, Cizgi(), Yazili("12", "CPU", 14), Yazili("48", "RAM", 14), Yazili("5", "GPU", 14), Cizgi(), Yazili(DateTime.Now.ToString("HH:mm"), "Saat", 17) } };
-        var y = A.Kose;
-        CornerRadius kose = (A.KenardaYuvarlak ? null : A.Kenar) switch { "Ust" => new(0, 0, y, y), "Alt" => new(y, y, 0, 0), "Sol" => new(0, y, y, 0), "Sag" => new(y, 0, 0, y), _ => new(y) };
+        var kose = Cubuk.Koseler(A);
         var cerceve = new Border { CornerRadius = kose, BorderThickness = new(A.CerceveKalinligi ?? 1) };
         cerceve.SetResourceReference(Border.BorderBrushProperty, "PanelKenari");
         var kutu = new Border { CornerRadius = kose, Child = new Grid { Children = { ic, cerceve } } };
@@ -296,7 +295,7 @@ internal sealed class AyarSayfasi
         Baslik("Kısayollar", "Hangi programda olursan ol çalışır. Kutuya bas, sonra tuşlara bas. Aynı tuş açık kartı kapatır.");
         Grup(
             Satir("Panelde ara", "Panel arama kutusu hazır açılır. İki harf yaz, Enter'a bas.", TusKutusu(Bul(Kisayol.Ara))),
-            Satir("Seçili yazıyı ara", "Seçtiğin yazıyı tarayıcıda arar. Seçili bir şey yoksa boş arama açılır.", TusKutusu(Bul(Kisayol.Secili))),
+            Satir("Seçili yazıyı ara", "Seçtiğin yazıyı tarayıcıda arar. Seçili bir şey yoksa boş arama açılır. Aranan yazı Win + V geçmişinde görünebilir.", TusKutusu(Bul(Kisayol.Secili))),
             Satir("Tarayıcıyı aç", "İmleç arama çubuğunda hazır bekler.", TusKutusu(Bul(Kisayol.Tarayici))),
             Satir("Emoji ve mesaj kartı", "Yazdığın yerin üstünde açılır.", TusKutusu(Bul(Kisayol.Emoji))));
         AltBaslik("Kartlar");
@@ -336,7 +335,7 @@ internal sealed class AyarSayfasi
     Button ProgramSatiri(Oge o)
     {
         var yer = new Border { Width = 28, Height = 28 };
-        simgeler.Yukle([(o, (_, klasor, r) => yer.Child = OgeSimgesi.Ciz(o, 28) ?? (FrameworkElement)(klasor ? Simgeler.Klasor("#5B9DFF", 28) : r is not null ? new Image { Source = r } : Simgeler.Duz("belge", 26)))], sakla: false, boyut: 48);
+        new SimgeYukleyici().Yukle([(o, (_, klasor, r) => yer.Child = OgeSimgesi.Ciz(o, 28) ?? (FrameworkElement)(klasor ? Simgeler.Klasor("#5B9DFF", 28) : r is not null ? new Image { Source = r } : Simgeler.Duz("belge", 26)))], sakla: false, boyut: 48);
         var satir = TusSatiri(Bul(o), yer);
         satir.Tag = o;
         programlar.Children.Add(satir);

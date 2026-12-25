@@ -43,12 +43,17 @@ internal sealed class EmojiKarti : Window
     EmojiIzgarasi? sekmeler, ilkIzgara;
     nint pencere;
     int sekme, tutan;
-    bool kapaniyor, sonDegisti;
+    bool kapaniyor, sonDegisti, basiliydi, escBasildi;
+    readonly DispatcherTimer araBekle = new() { Interval = TimeSpan.FromMilliseconds(120) };
+    readonly SimgeYukleyici simgeler = new();
     long acildi, yazildi;
     (int X, int Y) sonFare;
     uint sonGirdi;
     Task is_ = Task.CompletedTask;
 
+    public nint Hedef => hedef;
+    /// <summary>Dosya seçiliyor veya yazılıyor; şu an kapatılmaz.</summary>
+    public bool Mesgul => tutan > 0;
     /// <summary>Ayarlar'daki emoji ve mesaj bölümü istendi.</summary>
     public event Action? AyarIstendi;
     public Func<(int X, int Y)> FareYeri { get; init; } = null!;
@@ -76,8 +81,11 @@ internal sealed class EmojiKarti : Window
         SetResourceReference(ForegroundProperty, "Yazi");
         Content = govde;
 
-        ara.TextChanged += (_, _) => { if (ara.Text.Trim().Length == 0) Goster(sekme); else Sonuclar(); };
+        // Hızlı yazarken her harfte yeniden çizilmesin
+        ara.TextChanged += (_, _) => { araBekle.Stop(); if (ara.Text.Trim().Length == 0) Goster(sekme); else araBekle.Start(); };
+        araBekle.Tick += (_, _) => { araBekle.Stop(); Sonuclar(); };
         PreviewKeyDown += Tus;
+        PreviewKeyUp += (_, e) => { if (e.Key == Key.Escape && escBasildi) { e.Handled = true; GeriDon(); } }; // basılı Esc'nin tekrarı öbür programa gitmesin
         SourceInitialized += (_, _) =>
         {
             pencere = new WindowInteropHelper(this).Handle;
@@ -92,13 +100,12 @@ internal sealed class EmojiKarti : Window
         ContentRendered += (_, _) => { Yerlestir(); Opacity = 1; Activate(); ara.Focus(); };
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(Yerlestir);
         bak.Tick += (_, _) => Bak();
-        Closing += (_, _) => { kapaniyor = true; bak.Stop(); if (sonDegisti) ev.Kaydet(); };
-        (acildi, sonFare, sonGirdi) = (Environment.TickCount64, Fare(), Girdi());
+        Closing += (_, _) => { kapaniyor = true; bak.Stop(); araBekle.Stop(); simgeler.Kapat(); Bosalt(); sekmeler?.Birak(); if (sonDegisti) ev.Kaydet(); };
+        acildi = Environment.TickCount64;
         bak.Start();
     }
 
     double Yogunluk => VisualTreeHelper.GetDpi(this).DpiScaleX * olcek;
-    (int, int) Fare() { Win.GetCursorPos(out var n); return (n.X, n.Y); }
     static uint Girdi() { var g = new SonGirdi { Boyut = 8 }; GetLastInputInfo(ref g); return g.Zaman; }
 
     // ---- Yer ve kapanma ----
@@ -125,16 +132,25 @@ internal sealed class EmojiKarti : Window
     {
         var (fare, girdi, basili) = (FareYeri(), Girdi(), FareBasili());
         var (klavye, simdi) = (girdi != sonGirdi && fare == sonFare && !basili, Environment.TickCount64);
-        (sonFare, sonGirdi) = (fare, girdi);
+        var yeniBasildi = basili && !basiliydi; // kaydırma çubuğunu çekerken fare karttan taşabilir
+        (sonFare, sonGirdi, basiliydi) = (fare, girdi, basili);
         if (tutan > 0 || simdi - acildi < 400) return;
         var onde = Win.GetForegroundWindow();
         if (onde != 0 && onde != pencere && onde != hedef) Kapat();
-        else if (basili && !Ustumde(fare)) Kapat();
+        else if (yeniBasildi && !Ustumde(fare)) Kapat();
         // Hedefte yazmaya devam ediliyor: kart araya girmesin (bizim yazdıklarımız sayılmaz)
         else if (klavye && onde == hedef && !Ustumde(fare) && simdi - yazildi > 500) Kapat();
     }
 
     void Kapat() { if (!kapaniyor) Close(); }
+
+    /// <summary>Kapanır, yazılan pencere yeniden öne gelir. Dosya seçme gibi bir pencere açıkken bir şey yapmaz.</summary>
+    public void GeriDon()
+    {
+        if (Mesgul) return;
+        if (IsActive) Win.SetForegroundWindow(hedef);
+        Kapat();
+    }
 
     /// <summary>Düğmelere tıklamak yazı yazılan pencereyi arkaya atmasın; yalnız arama kutusu öne geçirir.</summary>
     nint Mesaj(nint p, int m, nint w, nint l, ref bool bitti)
@@ -146,7 +162,9 @@ internal sealed class EmojiKarti : Window
 
     void Tus(object s, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape) { Win.SetForegroundWindow(hedef); Kapat(); e.Handled = true; return; }
+        if (e.Key == Key.Enter && e.IsRepeat) { e.Handled = true; return; } // basılı tutunca peş peşe konmasın
+        if (e.Key == Key.Escape) { escBasildi = e.Handled = true; return; }
+        if (araBekle.IsEnabled && e.Key is (Key.Enter or Key.Down)) { araBekle.Stop(); Sonuclar(); }
         if (ilkIzgara is not { } g || g.Liste.Count == 0) return;
         var adim = e.Key switch { Key.Down => Sutun, Key.Up => -Sutun, Key.Right when Gezer => 1, Key.Left when Gezer => -1, _ => 0 };
         if (adim != 0)
@@ -164,7 +182,7 @@ internal sealed class EmojiKarti : Window
 
     void AltYazi(string? yazi) => alt.Text = yazi ?? "";
 
-    void Bosalt() { sayfa.Children.Clear(); ilkIzgara = null; kayan.ScrollToTop(); AltYazi(null); }
+    void Bosalt() { foreach (var g in sayfa.Children.OfType<EmojiIzgarasi>()) g.Birak(); sayfa.Children.Clear(); ilkIzgara = null; kayan.ScrollToTop(); AltYazi(null); }
 
     internal void Goster(int s)
     {
@@ -244,33 +262,23 @@ internal sealed class EmojiKarti : Window
         (not.TextWrapping, not.Margin) = (TextWrapping.Wrap, new(4, 0, 4, 8));
         sayfa.Children.Add(not);
         var dizi = new WrapPanel();
+        var istek = new List<(Oge, Action<bool, bool, ImageSource?>)>();
         foreach (var yol in liste)
         {
-            var d = Parca.Dugme(new Border { Width = 74, Height = 74, Child = Kucuk(yol) }, "DoluDugme", null, () => Sirala(() => Yazici.Yapistir(hedef, yol), true));
+            var yer = new Border { Width = 74, Height = 74 };
+            istek.Add((new Oge { Yol = yol }, (_, _, r) => yer.Child = r is null ? Simgeler.Duz("resim", 30) : new Image { Source = r }));
+            var d = Parca.Dugme(yer, "DoluDugme", null, () => Sirala(() => Yazici.Yapistir(hedef, yol), true));
             AutomationProperties.SetName(d, "Resim: " + Path.GetFileName(yol));
             (d.Padding, d.Margin) = (new(4), new(0, 0, 7, 7));
             d.MouseEnter += (_, _) => AltYazi(Path.GetFileName(yol));
             d.MouseLeave += (_, _) => AltYazi(null);
-            d.ContextMenu = new ContextMenu { Items = { Parca.Secenek("Karttan çıkar", () => { Cekirdek.Araclar.CopeAt([yol], pencere); Goster(ResimSekmesi); if (File.Exists(yol)) AltYazi("Çıkarılamadı."); }) } };
+            d.ContextMenu = new ContextMenu { Items = { Parca.Secenek("Karttan çıkar", () => { tutan++; try { Cekirdek.Araclar.CopeAt([yol], pencere); } finally { tutan--; } simgeler.Unut(yol); Goster(ResimSekmesi); if (File.Exists(yol)) AltYazi("Çıkarılamadı."); }) } };
             d.ContextMenu.Opened += (_, _) => tutan++;
             d.ContextMenu.Closed += (_, _) => Dispatcher.BeginInvoke(() => tutan--, DispatcherPriority.Background);
             dizi.Children.Add(d);
         }
         sayfa.Children.Add(dizi);
-    }
-
-    static FrameworkElement Kucuk(string yol)
-    {
-        try
-        {
-            var r = new BitmapImage();
-            r.BeginInit();
-            (r.CacheOption, r.CreateOptions, r.DecodePixelHeight, r.UriSource) = (BitmapCacheOption.OnLoad, BitmapCreateOptions.IgnoreImageCache, 148, new Uri(yol));
-            r.EndInit();
-            r.Freeze();
-            return new Image { Source = r, Stretch = Stretch.Uniform };
-        }
-        catch (Exception h) when (h is IOException or NotSupportedException or COMException or UnauthorizedAccessException or ArgumentException or OverflowException) { return Simgeler.Duz("resim", 30); }
+        simgeler.Yukle(istek, true, kucukResim: true);
     }
 
     void DosyadanEkle()
@@ -314,7 +322,7 @@ internal sealed class EmojiKarti : Window
             tutan--;
             yazildi = Environment.TickCount64;
             if (kapaniyor) return;
-            if (!oldu) AltYazi("Yazı yerine dönemedim. Oraya bir kez tıkla, kartı yeniden aç.");
+            if (!oldu) AltYazi("Koyamadım. Yazacağın yere bir kez tıkla, kartı yeniden aç. Yine olmazsa önce herhangi bir yazı kopyala.");
             else if (kapat) Kapat();
         }
     }

@@ -39,11 +39,12 @@ sealed class GozAtesi : FrameworkElement
         var simdi = Environment.TickCount64;
         var gecen = Math.Min(.1, (simdi - onceki) / 1000d);
         onceki = simdi;
+        var eski = (guc, an);
         guc = Math.Clamp(guc + (Sursun() ? gecen / .22 : -gecen / .3), 0, 1);
         if (guc <= 0) saat.Stop();
         // Windows'ta hareketler kapalıysa alev durur hâlde görünür
         if (SystemParameters.ClientAreaAnimation) an += gecen;
-        InvalidateVisual();
+        if (eski != (guc, an)) InvalidateVisual();
     }
 
     protected override void OnRender(DrawingContext c) => Ciz(c, Math.Min(ActualWidth, ActualHeight), an, guc);

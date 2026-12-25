@@ -21,6 +21,9 @@ static partial class EkranDenemesi
     // Windows'un bırakma arayüzü (IDropTarget), sürükleyen programın çağırdığı gibi çağrılır.
     delegate int GirdiCagri(nint bu, nint veri, int tus, long yer, ref int etki);
     delegate int UstundeCagri(nint bu, int tus, long yer, ref int etki);
+    /// <summary>Karonun sağ tık menüsü; fare olmadan da içi kurulur.</summary>
+    static ContextMenu MenuKur(FrameworkElement d) { (d.ContextMenu!.Tag as Action)?.Invoke(); return d.ContextMenu; }
+
     static T Cagri<T>(nint nesne, int sira) where T : Delegate => Marshal.GetDelegateForFunctionPointer<T>(Marshal.ReadIntPtr(Marshal.ReadIntPtr(nesne), sira * nint.Size));
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern nint GetPropW(nint p, string ad);
 
@@ -196,7 +199,7 @@ static partial class EkranDenemesi
             foreach (var sira in new[] { 0, 1 }) // sağ tık menüsünden: Aç, Yerini göster
             {
                 sr.KategoriAc(ayar.Kategoriler[0]); Bekle(300);
-                var menu = Karo().ContextMenu!; menu.PlacementTarget = Karo(); var acildi = Environment.TickCount; menu.IsOpen = true; Bekle(1100);
+                var menu = MenuKur(Karo()); menu.PlacementTarget = Karo(); var acildi = Environment.TickCount; menu.IsOpen = true; Bekle(1100);
                 // Kullanıcı o sırada bir yere tıklar veya yazarsa Windows menüyü kapatır; bu panelin hatası değildir.
                 var sg = new SonGirdi { Boyut = 8 }; GetLastInputInfo(ref sg); var dokunuldu = (int)(sg.Zaman - (uint)acildi) > 0;
                 if (!c.Genis || !menu.IsOpen) Console.WriteLine($"  {hal}: menü {menu.IsOpen}, çubuk {c.Genis}, kullanıcı dokundu {dokunuldu}, etkin {c.IsActive}");
@@ -516,6 +519,15 @@ static partial class EkranDenemesi
             Console.WriteLine($"  {ad,-18} görev yöneticisi {b.OzelCalisma >> 20,4} MB, ayrılan {b.Ozel >> 20,4} MB, .NET {GC.GetTotalMemory(false) >> 20,3} MB");
         }
         Yaz("açılış");
+        if (int.TryParse(Environment.GetEnvironmentVariable("TEKRAR"), out var kez)) // yalnız yineleme: bellek büyüyor mu
+        {
+            var izlenen = new List<WeakReference>();
+            for (var n = 1; n <= kez; n++) { son.Ac(DosyaYeri.EkranResimleri); Bekle(1500); foreach (var x in Altlar<Image>(c)) if (x.Source is BitmapSource) izlenen.Add(new(x.Source));
+                foreach (var x in Altlar<Border>(c)) if (x.Background is ImageBrush { ImageSource: { } k }) izlenen.Add(new(k));
+                s.KategoriAc(ayar.Kategoriler[2]); Bekle(500); s.AyarAc(); Bekle(300); c.PanelKapat(); Bekle(4600); Yaz($"tekrar {n}");
+                Console.WriteLine($"    duran resim {izlenen.Count(w => w.Target is BitmapSource)} / {izlenen.Count}, önde {Win.GetForegroundWindow() == new WindowInteropHelper(c).Handle}"); }
+            Bak("kapanan sayfaların resimleri birikmez", izlenen.Count(w => w.IsAlive) <= 2 * kez + 2); c.Close(); return;
+        }
         s.KategoriAc(ayar.Kategoriler[2]); Bekle(1200); Yaz("kategori açık"); c.PanelKapat(); Bekle(5500); Yaz("kategori kapandı");
         s.AyarAc(); Bekle(600); c.PanelKapat(); Bekle(5500); Yaz("renkler kapandı");
         for (var n = 1; n <= 4; n++) { s.KartDuzenle(ayar.Kategoriler[n]); Bekle(500); c.PanelKapat(); Bekle(5200); Yaz($"simge sayfası {n}"); }
@@ -527,6 +539,12 @@ static partial class EkranDenemesi
         for (var n = 1; n <= 3; n++) // aynı şeyler yinelenince bellek artmamalı
         {
             son.Ac(DosyaYeri.EkranResimleri); Bekle(1800); s.KategoriAc(ayar.Kategoriler[2]); Bekle(500); s.AyarAc(); Bekle(300); c.PanelKapat(); Bekle(5000); Yaz($"tekrar {n}");
+        }
+        for (var n = 1; n <= 2; n++)
+        {
+            c.EmojiAc(); Bekle(900); var gezilen = 0;
+            for (var i = 1; i <= 9 && c.EmojiKarti is { } k; i++) { k.Goster(i); Bekle(900); gezilen++; }
+            Yaz($"emoji açık ({gezilen}/9)"); c.EmojiKarti?.Close(); Bekle(5500); Yaz("emoji kapandı");
         }
         c.Close();
     }
@@ -588,12 +606,12 @@ static partial class EkranDenemesi
         Tikla(Karo(program)); Bekle(150); Bak("açık program öne gelir, ikinci kez açılmaz", gelen is [111] && acilan.Count == 0 && !c.Genis);
         KisayolBas(program); Bak("kısayolu da öne getirir", gelen.Count == 2 && acilan.Count == 0);
         Bekle(1600); sr.KategoriAc(kart); Bekle(500);
-        ((MenuItem)Karo(program).ContextMenu!.Items.OfType<MenuItem>().First(m => (string)m.Header == "Yeni pencere aç")).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Bekle(150); Bak("istenirse yeni pencere", gelen.Count == 2 && acilan.Count == 1);
+        ((MenuItem)MenuKur(Karo(program)).Items.OfType<MenuItem>().First(m => (string)m.Header == "Yeni pencere aç")).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Bekle(150); Bak("istenirse yeni pencere", gelen.Count == 2 && acilan.Count == 1);
         ayar.AcigiOneGetir = false; KisayolBas(program); Bak("ayar kapalıysa yeniden açar", gelen.Count == 2 && acilan.Count == 2); ayar.AcigiOneGetir = true;
 
         // Simge değiştirme
         Bekle(1600); sr.KategoriAc(kart); Bekle(300);
-        Karo(program).ContextMenu!.Items.OfType<MenuItem>().First(m => (string)m.Header == "Simgesini değiştir…").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Bekle(700);
+        MenuKur(Karo(program)).Items.OfType<MenuItem>().First(m => (string)m.Header == "Simgesini değiştir…").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Bekle(700);
         Bak("açmak simgeyi değiştirmez", program.Gorunus is null && program.Resim is null); Tikla(Altlar<Button>(c).First(b => b.IsVisible && b.ToolTip as string == "kalp" || b.ToolTip as string == "müzik")); Bekle(200); Cek("oge-simge");
         Bak("hazır simge saklanır", Ayarlar.Oku(klasor).Kategoriler[1].Ogeler.First(x => x.Ad == program.Ad).Gorunus is { Simge.Length: > 0 });
         var buyuk = Path.Combine(cikti, "acik.png"); Bak("kendi resmi alınır", OgeSimgesi.ResimKoy(program, buyuk, klasor) && program.Gorunus is null && File.Exists(program.Resim) && new FileInfo(program.Resim).Length < 60000 && OgeSimgesi.Ciz(program, 42) is Image);
@@ -687,7 +705,7 @@ static partial class EkranDenemesi
         Bak("raf saklanır, asıl dosya yerinde", Ayarlar.Oku(klasor).Raf.Count == 3 && File.Exists(dosya));
         ayar.Raf.Add(new Oge { Ad = "silinmiş.txt", Yol = @"C:\yok\silinmiş.txt" }); ayar.Raf.Add(new Oge { Ad = "Örnek site", Yol = "https://example.com" });
         raf.Ac(); Bekle(900); Bak("raf açılır, resmin küçüğü görünür", raf.Acik && Altlar<Border>(c).Any(b => b.IsVisible && b.Background is ImageBrush)); Resim("raf");
-        var rveri = (DataObject)(typeof(RafSeridi).GetMethod("Veri", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.Invoke(null, [ayar.Raf])!);
+        var rveri = RafSeridi.Veri(ayar.Raf);
         Bak("hepsi birden: yalnız yerinde olan dosyalar gider", ((string[])rveri.GetData(DataFormats.FileDrop)).SequenceEqual([dosya, @"C:\Windows", rresim]));
         Bak("çubuktan sürüklenince giden kadarı raftan çıkar", raf.Gidecek().Select(o => o.Yol).SequenceEqual([dosya, @"C:\Windows", rresim]));
         Bak("raftaki yeniden rafa konmaz", Birak(rveri, saat, 5) == 0 && ayar.Raf.Count == 5);

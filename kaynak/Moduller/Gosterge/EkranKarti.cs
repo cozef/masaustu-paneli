@@ -23,6 +23,7 @@ internal sealed class EkranKarti() : YuzdeModulu("Ekran kartı", "GPU")
 
     nint sorgu, sayac, tampon;
     uint tamponBoyu;
+    int deneme;
     bool ilk = true;
     readonly Lock kilit = new(); // kapanırken süren okuma bitmeden bellek bırakılmasın
 
@@ -32,7 +33,14 @@ internal sealed class EkranKarti() : YuzdeModulu("Ekran kartı", "GPU")
         if (sorgu == 0)
         {
             Bak(PdhOpenQueryW(null, 0, out sorgu));
-            Bak(PdhAddEnglishCounterW(sorgu, @"\GPU Engine(*)\Utilization Percentage", 0, out sayac));
+            var ekleme = PdhAddEnglishCounterW(sorgu, @"\GPU Engine(*)\Utilization Percentage", 0, out sayac);
+            if (ekleme != 0)
+            {
+                PdhCloseQuery(sorgu);
+                sorgu = 0;
+                if (++deneme < 150) return (null, "Ekran kartı bekleniyor"); // bilgisayar yeni açıldı, sayaç birazdan gelir
+                Bak(ekleme);
+            }
         }
         var toplama = PdhCollectQueryData(sorgu);
         if (toplama == VeriYok) { ilk = true; return (null, "Ekran kartı bekleniyor"); }

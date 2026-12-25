@@ -7,7 +7,7 @@ kaynak/
   Cekirdek/    ayarlar, kategoriler, öğeleri açma (ekrandan bağımsız)
   Moduller/    her özellik kendi klasöründe
   Ekran/       çubuk, panel, renkler, simgeler
-testler/       Cekirdek için otomatik testler
+testler/       otomatik testler: kurallar, ekran, kenarlar, tuşlar, emoji kartı, bellek
 belgeler/
 ```
 

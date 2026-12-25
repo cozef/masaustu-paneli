@@ -39,7 +39,7 @@ if (args is ["emojiler", var emojiYolu]) // bütün emojiler tek resimde
     using var o = new StreamReader(typeof(MasaustuPaneli.Ekran.EmojiCizer).Assembly.GetManifestResourceStream("emojiler.txt")!);
     var liste = o.ReadToEnd().Split('\n').Where(x => x.Length > 0 && !x.StartsWith("# ")).Select(x => x.Split(' ')[0]).ToList();
     var sw = System.Diagnostics.Stopwatch.StartNew();
-    var r = MasaustuPaneli.Ekran.EmojiCizer.Izgara(liste, 36, 46, 32); Console.WriteLine($"{liste.Count} emoji, {sw.ElapsedMilliseconds} ms");
+    using var cizer = new MasaustuPaneli.Ekran.EmojiCizer(); var r = cizer.Izgara(liste, 36, 46, 32); Console.WriteLine($"{liste.Count} emoji, {sw.ElapsedMilliseconds} ms");
     var e = new System.Windows.Media.Imaging.PngBitmapEncoder(); e.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(r)); using var d = File.Create(emojiYolu); e.Save(d); return 0;
 }
 if (args is ["ates", var atesYolu]) // kurdun alevi: ardışık kareler tek resimde
@@ -208,7 +208,17 @@ var t = new Thread(() =>
     Bak("kendisi varken o açılır", Kabuk.AcilacakYol(ok) == kis);
     File.Delete(kis);
     Bak("silinince kopyası açılır", Kabuk.AcilacakYol(ok) == ok.Kopya && ok.Kopya is not null);
+    string? cope = null; Kabuk.KopyaCope = y => { cope = y; File.Delete(y); };
     Kabuk.KopyaSil(ok, klasor);
+    Bak("aslı olmayan son kopya çöpe kendi adıyla gider", Path.GetFileName(cope) == "Not Defterim.url" && ok.Kopya is null);
+    File.WriteAllText(kis, "[InternetShortcut]\nURL=https://example.com/"); var ok2 = Kabuk.Yap(kis); cope = null;
+    Bak("kopya alınınca evet döner", Kabuk.KopyaAl(ok2, klasor) && File.Exists(ok2.Kopya)); var k2 = ok2.Kopya!; Kabuk.KopyaSil(ok2, klasor);
+    Bak("aslı duruyorsa çöp kirlenmez, aslına dokunulmaz", cope is null && !File.Exists(k2) && File.Exists(kis)); File.Delete(kis);
+    using (new FileStream(Path.Combine(klasor, "kilit.txt"), FileMode.Create, FileAccess.Write, FileShare.None)) Bak("kilitli dosyaya yazılamayınca hayır döner", !GuvenliDosya.Yaz(Path.Combine(klasor, "kilit.txt"), [1]));
+    Bak("yazınca bir önceki kalır", GuvenliDosya.Yaz(Path.Combine(klasor, "kilit.txt"), [1]) && GuvenliDosya.Yaz(Path.Combine(klasor, "kilit.txt"), [2]) && File.ReadAllBytes(Path.Combine(klasor, "kilit.txt.onceki")) is [1]);
+    var saydam = System.Windows.Media.Imaging.BitmapSource.Create(1, 1, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, new byte[] { 9, 8, 7, 0 }, 4);
+    Bak("saydamlığı boş resim görünür olur", Resimlerim.Gorunur(saydam).Format == System.Windows.Media.PixelFormats.Bgr32);
+    Bak("raftan panoya yalnız herkesin okuyacağı konur", !MasaustuPaneli.Moduller.Raf.RafSeridi.Veri([Kabuk.Yap(@"C:\Windows\notepad.exe")], true).GetFormats().Any(x => x.StartsWith("MasaustuPaneli")));
     Bak("ikisi de yoksa söyler", Kabuk.AcilacakYol(ok) is null && Kabuk.Ac(ok)!.Contains("yerinde yok"));
     var baska = Path.Combine(dis, "dokunma.txt"); File.WriteAllText(baska, "x");
     Kabuk.KopyaSil(new Oge { Kopya = baska }, klasor);

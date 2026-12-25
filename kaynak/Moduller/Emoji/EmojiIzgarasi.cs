@@ -21,6 +21,7 @@ internal sealed class EmojiIzgarasi : FrameworkElement
     readonly double kare;
     readonly ImageSource?[] resimler;
     int ustunde = -1, secili = -1;
+    volatile bool birakildi; // sayfa değişti: kalanı çizilmez
 
     public event Action<string>? Secildi;
     public event Action<string?>? UstundeDegisti;
@@ -32,16 +33,25 @@ internal sealed class EmojiIzgarasi : FrameworkElement
         (Cursor, HorizontalAlignment, VerticalAlignment) = (Cursors.Hand, HorizontalAlignment.Left, VerticalAlignment.Top);
         resimler = new ImageSource?[(Satir + Dilim - 1) / Dilim];
         var px = (int)Math.Round(kare * yogunluk);
-        Task.Run(() => Parallel.For(0, resimler.Length, i =>
+        Unloaded += (_, _) => Birak();
+        Task.Run(() =>
         {
             try
             {
-                var r = EmojiCizer.Izgara([.. liste.Skip(i * Dilim * sutun).Take(Dilim * sutun).Select(e => e == TurkBayragi ? " " : e)], sutun, px, px * .62f);
-                Dispatcher.BeginInvoke(() => { resimler[i] = r; InvalidateVisual(); });
+                using var cizer = new EmojiCizer();
+                for (var n = 0; n < resimler.Length && !birakildi; n++)
+                {
+                    var i = n;
+                    var r = cizer.Izgara([.. liste.Skip(i * Dilim * sutun).Take(Dilim * sutun).Select(e => e == TurkBayragi ? " " : e)], sutun, px, px * .62f);
+                    Dispatcher.BeginInvoke(() => { if (birakildi) return; resimler[i] = r; InvalidateVisual(); });
+                }
             }
             catch (Exception h) { Cekirdek.Kayit.Yaz("emoji çizilemedi", h); }
-        }));
+        });
     }
+
+    /// <summary>Artık gösterilmeyecek; kalanı çizilmez.</summary>
+    public void Birak() { birakildi = true; Array.Clear(resimler); }
 
     int Satir => (liste.Count + sutun - 1) / sutun;
     public bool Hazir => resimler.All(r => r is not null);

@@ -195,7 +195,7 @@ internal static class Kabuk
             Marshal.ReleaseComObject(u);
             return o.Yol;
         }
-        if (File.Exists(o.Yol) || Directory.Exists(o.Yol)) return o.Yol;
+        if (Path.Exists(o.Yol)) return o.Yol;
         return o.Kopya is { Length: > 0 } k && File.Exists(k) ? k : null;
     }
 
@@ -232,42 +232,65 @@ internal static class Kabuk
         if (AcilacakYol(o) is { } yol) Baslat(new ProcessStartInfo("explorer.exe", $"/select,\"{yol}\""));
     }
 
-    /// <summary>Kısayolun küçük bir kopyasını panelin kendi klasörüne koyar; asıl dosyaya dokunmaz.</summary>
-    public static void KopyaAl(Oge o, string klasor)
+    /// <summary>Kısayolun küçük bir kopyasını panelin kendi klasörüne koyar; asıl dosyaya dokunmaz. Kısayol olup da kopyalanamadıysa hayır döner.</summary>
+    public static bool KopyaAl(Oge o, string klasor)
     {
-        if (Path.GetExtension(o.Yol).ToLowerInvariant() is not (".lnk" or ".url") || !File.Exists(o.Yol)) return;
+        if (Path.GetExtension(o.Yol).ToLowerInvariant() is not (".lnk" or ".url") || !File.Exists(o.Yol)) return true;
         try
         {
             var k = Path.Combine(klasor, "kisayollar", Guid.NewGuid().ToString("N") + Path.GetExtension(o.Yol));
             Directory.CreateDirectory(Path.GetDirectoryName(k)!);
             File.Copy(o.Yol, k);
             o.Kopya = k;
+            return true;
         }
-        catch (Exception h) when (h is IOException or UnauthorizedAccessException) { Kayit.Yaz("kısayol kopyalanamadı", h); }
+        catch (Exception h) when (h is IOException or UnauthorizedAccessException) { Kayit.Yaz("kısayol kopyalanamadı", h); return false; }
     }
 
     /// <summary>Aynı şey hem kategoride hem menüde durabilsin diye ayrı bir öğe; kısayol kopyası da ayrıdır.</summary>
-    public static Oge Ikizi(Oge o, string klasor)
+    public static (Oge Ikiz, bool Kopyalandi) Ikizi(Oge o, string klasor)
     {
         var yeni = new Oge { Ad = o.Ad, Yol = o.Yol };
-        if (o.Kopya is { Length: > 0 } k && File.Exists(k)) { var gecici = new Oge { Yol = k }; KopyaAl(gecici, klasor); yeni.Kopya = gecici.Kopya; }
-        else KopyaAl(yeni, klasor);
-        return yeni;
+        if (o.Kopya is { Length: > 0 } k && File.Exists(k)) 
+        {
+            var gecici = new Oge { Yol = k };
+            var oldu = KopyaAl(gecici, klasor);
+            yeni.Kopya = gecici.Kopya;
+            return (yeni, oldu);
+        }
+        return (yeni, KopyaAl(yeni, klasor));
     }
 
-    /// <summary>Yalnız panelin kendi kopyasını siler. Kendi klasörü dışındaki hiçbir şeye dokunmaz.</summary>
+    /// <summary>Testler gerçek çöp kutusuna dokunmasın diye değiştirilebilir.</summary>
+    public static Action<string> KopyaCope { get; set; } = y => Araclar.CopeAt([y], 0);
+
+    /// <summary>
+    /// Yalnız panelin kendi kopyasını siler. Kendi klasörü dışındaki hiçbir şeye dokunmaz.
+    /// Aslı artık yoksa bu kopya sonuncudur: silinmez, kendi adıyla Geri Dönüşüm Kutusu'na gider.
+    /// </summary>
     public static void KopyaSil(Oge o, string klasor)
     {
-        if (Sil(o.Kopya, Path.Combine(klasor, "kisayollar"))) o.Kopya = null;
+        if (o.Kopya is { Length: > 0 } k && !File.Exists(o.Yol) && File.Exists(k) && AyniKlasor(k, Path.Combine(klasor, "kisayollar")))
+            try
+            {
+                var adli = Path.Combine(klasor, "kisayollar", string.Concat(o.Ad.Split(Path.GetInvalidFileNameChars())) + Path.GetExtension(k));
+                File.Move(k, adli, true);
+                KopyaCope(adli);
+                o.Kopya = null;
+            }
+            catch (Exception h) when (h is IOException or UnauthorizedAccessException) { Kayit.Yaz("kısayol çöpe gönderilemedi", h); }
+        else if (Sil(o.Kopya, Path.Combine(klasor, "kisayollar"))) o.Kopya = null;
         ResimSil(o, klasor);
     }
 
     /// <summary>Seçilmiş simge resminin paneldeki kopyasını siler.</summary>
     public static void ResimSil(Oge o, string klasor) { if (Sil(o.Resim, Path.Combine(klasor, "simgeler"))) o.Resim = null; }
 
+    static bool AyniKlasor(string yol, string klasor) => string.Equals(Path.GetDirectoryName(yol), klasor, StringComparison.OrdinalIgnoreCase);
+
     static bool Sil(string? k, string yer)
     {
-        if (k is not { Length: > 0 } || !string.Equals(Path.GetDirectoryName(k), yer, StringComparison.OrdinalIgnoreCase)) return false;
+        if (k is not { Length: > 0 } || !AyniKlasor(k, yer)) return false;
         try { File.Delete(k); } catch (Exception h) when (h is IOException or UnauthorizedAccessException) { Kayit.Yaz("panelin kopyası silinemedi", h); }
         return true;
     }

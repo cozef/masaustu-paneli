@@ -44,7 +44,7 @@ internal static class Acilis
         try
         {
             using var k = Registry.CurrentUser.OpenSubKey(Liste, true);
-            if (k?.GetValue(Ad) is string eski && eski != Komut) k.SetValue(Ad, Komut);
+            if (k?.GetValue(Ad) is string eski && eski != Komut && !File.Exists(eski.Trim('"'))) k.SetValue(Ad, Komut);
         }
         catch (Exception h) when (h is IOException or UnauthorizedAccessException or SecurityException) { Kayit.Yaz("açılış ayarı tazelenemedi", h); }
     }

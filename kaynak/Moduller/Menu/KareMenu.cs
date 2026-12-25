@@ -13,7 +13,7 @@ using MasaustuPaneli.Moduller.Masaustu;
 namespace MasaustuPaneli.Moduller.Menu;
 
 /// <summary>
-/// Dört kareye tıklayınca açılan küçük menü: bilgisayar, oturum klasörü, ayarlar gibi hep el altında duracaklar.
+/// Kurda tıklayınca açılan küçük menü: bilgisayar, oturum klasörü, ayarlar gibi hep el altında duracaklar.
 /// Ayrı bir pencerede açılır, çubuk büyümez.
 /// </summary>
 internal sealed class KareMenu
@@ -38,8 +38,8 @@ internal sealed class KareMenu
         Gorunus.SetResourceReference(Border.BorderBrushProperty, "Kenar");
         Gorunus.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "Yazi");
         KeyboardNavigation.SetDirectionalNavigation(Gorunus, KeyboardNavigationMode.Cycle);
-        serit.BirakmaYeri(Gorunus, Menu, null, () => null);
-        pencere = new Popup { Child = Gorunus, PlacementTarget = cubuk, StaysOpen = true, AllowsTransparency = true, PopupAnimation = PopupAnimation.None };
+        serit.BirakmaYeri(Gorunus, Menu, null);
+        pencere = new Popup { Child = Gorunus, PlacementTarget = cubuk, AllowsTransparency = true };
     }
 
     Kategori Menu => ev.Ayarlar.Menu;
@@ -140,10 +140,10 @@ internal sealed class KareMenu
         {
             Parca.Secenek("Aç", () => Calistir(o)),
             Parca.Secenek("Simgesini değiştir…", () => Secildi?.Invoke(() => serit.OgeDuzenle(o, Menu))),
-            Parca.Secenek("Menüden çıkar (dosya silinmez)", () => { Menu.Ogeler.Remove(o); Kabuk.KopyaSil(o, Ayarlar.Klasor); ev.Kaydet(); Doldur(); }),
+            Parca.Secenek("Menüden çıkar (dosya silinmez)", () => { Menu.Ogeler.Remove(o); if (ev.Kaydet()) Kabuk.KopyaSil(o, Ayarlar.Klasor); Doldur(); }),
         } };
         Parca.Surukle(d, () => { Surukleniyor = true; return new DataObject(KategoriSeridi.IcVeri, o); }, bitti: _ => Surukleniyor = false);
-        serit.BirakmaYeri(d, Menu, o, () => d);
+        serit.BirakmaYeri(d, Menu, o, d);
         return d;
     }
 }
