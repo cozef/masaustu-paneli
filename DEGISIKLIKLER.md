@@ -1,6 +1,9 @@
 # Değişiklikler
 
 ## 0.5.0 (deneniyor)
+- Açık programın simgesinin altında çizgi durur. Basınca ikinci kez açılmaz, penceresi öne gelir; yenisi için sağ tık > Yeni pencere aç (Ayarlar > Davranış'tan kapatılabilir).
+- Programın veya klasörün simgesi değiştirilebilir (sağ tık > Simgesini değiştir): hazır simgeler, renkler veya kendi resmin. Dosyanın kendisi değişmez.
+- Bilgisayarla birlikte başlama (Ayarlar > Davranış). Kapalı gelir.
 - Ayarlar > Kısayollar: her karta, programa ve klasöre her yerden çalışan tuş verilir. Aynı tuş açık kartı kapatır. Bir tuş iki işe verilmez; başka programın kullandığı tuş alınmaz.
 - Tuşla panelde arama: panel arama kutusu hazır açılır, Enter ilk sonucu açar, aşağı ok sonuçlara geçer.
 - Seçili yazıyı arama: hangi programda olursan ol seçtiğin yazı tarayıcının kendi arama motorunda aranır. Yazı kopyalanarak okunur, panodaki eski yazı, resim veya dosya geri konur.

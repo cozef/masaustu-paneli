@@ -10,6 +10,10 @@ internal sealed class Oge
     public string Yol { get; set; } = "";
     /// <summary>Kısayolun panelde saklanan kopyası. Masaüstündeki silinirse bu açılır.</summary>
     public string? Kopya { get; set; }
+    /// <summary>Kullanıcının seçtiği simge: hazır çizim. Boşsa Resim, o da boşsa kendi simgesi.</summary>
+    public Kart? Gorunus { get; set; }
+    /// <summary>Kullanıcının seçtiği resmin panelde saklanan küçük kopyası.</summary>
+    public string? Resim { get; set; }
     public KisayolTusu? Kisayol { get; set; }
 }
 

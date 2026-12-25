@@ -24,6 +24,42 @@ static class EkranDenemesi
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern nint GetPropW(nint p, string ad);
 
     static int kalan, gecen;
+
+    /// <summary>Gerçek bir programı (Karakter Eşlem) simge durumunda açar, öne getirir, sonra kapatır. Klavye boşta kalınca başlar.</summary>
+    public static int GercekOneGetir()
+    {
+        var t = new Thread(() =>
+        {
+            var son = new SonGirdi { Boyut = 8 }; var bas = Environment.TickCount64;
+            while (true) { GetLastInputInfo(ref son); if ((uint)Environment.TickCount - son.Zaman > 3000) break; if (Environment.TickCount64 - bas > 40000) { Console.WriteLine("kullanıcı çalışıyor, denenmedi"); return; } Thread.Sleep(300); }
+            const string exe = @"C:\Windows\System32\charmap.exe"; var o = new Oge { Ad = "Karakter Eşlem", Yol = exe };
+            if (AcikProgramlar.Bul(o).Count > 0) { Console.WriteLine("zaten açık, denenmedi"); return; }
+            using var s = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true, WindowStyle = System.Diagnostics.ProcessWindowStyle.Minimized })!;
+            try
+            {
+                for (var i = 0; i < 40 && AcikProgramlar.Bul(o).Count == 0; i++) Bekle(100);
+                Bak("simge durumundaki program açık sayılır", AcikProgramlar.Bul(o).Count == 1);
+                var w = new Window { Width = 200, Height = 100 }; w.Show(); w.Activate(); Bekle(400);
+                var oldu = AcikProgramlar.OneAl(o); Bekle(700);
+                Win.GetWindowRect(s.MainWindowHandle, out var r); Bak("öne gelir ve büyür", oldu && Win.GetForegroundWindow() == s.MainWindowHandle && r.Sol > -30000); w.Close();
+            }
+            finally { s.Kill(); }
+        });
+        t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join(); Console.WriteLine($"öne getirme: {gecen} geçti, {kalan} kaldı"); return kalan;
+    }
+
+    /// <summary>Verilen ayar dosyasındaki programların gerçekte neyi açtığını ve şu an açık olup olmadığını yazar. Hiçbir şeyi değiştirmez.</summary>
+    public static int Programlar(string dosya)
+    {
+        var liste = System.Text.Json.JsonSerializer.Deserialize(File.ReadAllBytes(dosya), AyarJson.Default.Ayarlar)!.Kategoriler;
+        var t = new Thread(() =>
+        {
+            var bas = System.Diagnostics.Stopwatch.StartNew(); var p = AcikProgramlar.Pencereler(); Console.WriteLine($"{p.Count} pencere, {bas.ElapsedMilliseconds} ms");
+            foreach (var w in p) Console.WriteLine($"  {w.Exe} | {w.Kimlik}");
+            foreach (var o in liste.SelectMany(k => k.Ogeler)) { bas.Restart(); var h = AcikProgramlar.Hedef(o); if (h is not null) Console.WriteLine($"{(AcikProgramlar.Bul(o, p).Count is var n and > 0 ? "AÇIK " + n : "-")} {o.Ad}: {h} {bas.ElapsedMilliseconds} ms"); }
+        });
+        t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join(); return 0;
+    }
     public static bool TusDenemesi;
     static void Bak(string ad, bool d) { if (d) gecen++; else { kalan++; Console.WriteLine("KALDI: " + ad); } }
     static void Bekle(int ms) { var f = new DispatcherFrame(); var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) }; t.Tick += (_, _) => { t.Stop(); f.Continue = false; }; t.Start(); Dispatcher.PushFrame(f); }
@@ -530,12 +566,38 @@ static class EkranDenemesi
         KisayolBas(Kisayol.Secili); Bak("seçili yazı aranır", baslayan is [{ } s0] && s0.FileName == sec.Yol && s0.ArgumentList.SequenceEqual(Tarayicilar.AramaSozu(sec.Yol, "köy evi nedir")));
         secili = "https://example.com/a"; KisayolBas(Kisayol.Secili); Bak("seçili adres açılır", baslayan[^1].ArgumentList is ["https://example.com/a"]);
         secili = null; KisayolBas(Kisayol.Secili); Bak("seçili yoksa boş arama", baslayan[^1].ArgumentList[^1].Contains("newtab"));
+        // Açık program: işaret, öne getirme, yeni pencere. Sahte pencerelerle.
+        Bekle(1600); var ikinci = kart.Ogeler.First(x => x != program);
+        AcikProgramlar.Pencereler = () => [new Pencere(111, AcikProgramlar.Hedef(program)!.Exe!, null), new Pencere(222, AcikProgramlar.Hedef(program)!.Exe!, null)];
+        var gelen = new List<nint>(); AcikProgramlar.OneGetir = gelen.Add; acilan.Clear();
+        sr.KategoriAc(kart); Bekle(700);
+        Button Karo(Oge x) => Altlar<Button>(c).First(b => b.IsVisible && System.Windows.Automation.AutomationProperties.GetName(b) == x.Ad);
+        Border Isaret(Oge x) => Altlar<Border>(Karo(x)).First(b => b.Height == 3);
+        Bak("açık programın altında işaret var, öbüründe yok", Isaret(program).IsVisible && !Isaret(ikinci).IsVisible); Cek("acik");
+        Tikla(Karo(program)); Bekle(150); Bak("açık program öne gelir, ikinci kez açılmaz", gelen is [111] && acilan.Count == 0 && !c.Genis);
+        KisayolBas(program); Bak("kısayolu da öne getirir", gelen.Count == 2 && acilan.Count == 0);
+        Bekle(1600); sr.KategoriAc(kart); Bekle(500);
+        ((MenuItem)Karo(program).ContextMenu!.Items.OfType<MenuItem>().First(m => (string)m.Header == "Yeni pencere aç")).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Bekle(150); Bak("istenirse yeni pencere", gelen.Count == 2 && acilan.Count == 1);
+        ayar.AcigiOneGetir = false; KisayolBas(program); Bak("ayar kapalıysa yeniden açar", gelen.Count == 2 && acilan.Count == 2); ayar.AcigiOneGetir = true;
+
+        // Simge değiştirme
+        Bekle(1600); sr.KategoriAc(kart); Bekle(300);
+        Karo(program).ContextMenu!.Items.OfType<MenuItem>().First(m => (string)m.Header == "Simgesini değiştir…").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Bekle(700);
+        Bak("açmak simgeyi değiştirmez", program.Gorunus is null && program.Resim is null); Tikla(Altlar<Button>(c).First(b => b.IsVisible && b.ToolTip as string == "kalp" || b.ToolTip as string == "müzik")); Bekle(200); Cek("oge-simge");
+        Bak("hazır simge saklanır", Ayarlar.Oku(klasor).Kategoriler[1].Ogeler.First(x => x.Ad == program.Ad).Gorunus is { Simge.Length: > 0 });
+        var buyuk = Path.Combine(cikti, "acik.png"); Bak("kendi resmi alınır", OgeSimgesi.ResimKoy(program, buyuk, klasor) && program.Gorunus is null && File.Exists(program.Resim) && new FileInfo(program.Resim).Length < 60000 && OgeSimgesi.Ciz(program, 42) is Image);
+        var ilkResim = program.Resim!; Bak("programdan simge alınır, eskisi silinir", OgeSimgesi.ResimKoy(program, @"C:\Windows\System32\notepad.exe", klasor) && !File.Exists(ilkResim) && File.Exists(program.Resim));
+        File.WriteAllText(Path.Combine(klasor, "bozuk.png"), "x"); var onceki = program.Resim; Bak("bozuk resim alınmaz, eskisi durur", !OgeSimgesi.ResimKoy(program, Path.Combine(klasor, "bozuk.png"), klasor) && program.Resim == onceki && File.Exists(onceki)); File.Delete(Path.Combine(klasor, "hata.log"));
+        c.Kaydet(); sr.KategoriAc(kart); Bekle(500); Bak("karoda seçilen resim", Altlar<Image>(Karo(program)).Any(i => i.Source is BitmapImage)); Cek("resimli");
+        sr.AyarAc(); sr.AyarSayfasi!.OgeDuzenle(program, kart, () => { }); Bekle(300); Tikla(Altlar<Button>(c).First(b => b.IsVisible && b.Content as string == "Kendi simgesi")); Bekle(200); Bak("kendi simgesine döner", program is { Gorunus: null, Resim: null } && !File.Exists(onceki));
+        sr.AyarAc(AyarBolumu.Davranis); Bekle(300); Cek("davranis"); c.Cekil();
         kart.Ogeler.Remove(program); c.Kaydet(); Bak("panelden çıkan programın tuşu boşa çıkar", new KisayolTusu(0, KeyInterop.VirtualKeyFromKey(tuslar[3])).Kur(o, 9)); KisayolTusu.Kaldir(o, 9);
         ortu.Close(); c.Close(); Bak("kapanınca bütün tuşlar bırakılır", tx.Kur(0, 9)); KisayolTusu.Kaldir(0, 9);
     }
 
     static void Dene(string klasor, string cikti, bool fare, bool kenar)
     {
+        Acilis.Kok = @"Software\MasaustuPaneliTestYok"; AcikProgramlar.Pencereler = () => []; // kullanıcının açık programları sonucu değiştirmesin
         var u = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         u.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/MasaustuPaneli;component/Ekran/Stiller.xaml", UriKind.Relative) });
         TamEkran.Bakilsin = false;

@@ -29,6 +29,7 @@ internal static class Uygulama
         u.MainWindow = cubuk;
         cubuk.ContentRendered += (_, _) => cubuk.OneGel();
         cubuk.Show();
+        Acilis.Tazele();
         var bekleyen = ThreadPool.RegisterWaitForSingleObject(cagri, (_, _) => u.Dispatcher.BeginInvoke(cubuk.OneGel), null, -1, false);
         u.Run();
         bekleyen.Unregister(null);

@@ -119,12 +119,14 @@ internal sealed class AyarSayfasi
 
     void Davranis()
     {
-        Baslik("Davranış", "Çubuk ne zaman görünsün?");
+        Baslik("Davranış", "Panel ne zaman gelsin, programlar nasıl açılsın?");
         var bekleme = Satir("Kenarda bekleme", "Çubuk çıkana kadar fare kenarda ne kadar beklesin?",
             Dilimler("Kenarda bekleme", [("0,4 sn", 400), ("0,8 sn", 800), ("1,5 sn", 1500)], () => A.KenarBekleme, ms => { A.KenarBekleme = ms; ev.Kaydet(); }));
         void Ac(bool acik) => (bekleme.IsEnabled, bekleme.Opacity) = (acik, acik ? 1 : .4);
         Ac(!A.HepUstte);
         Grup(
+            Satir("Bilgisayarla birlikte başlasın", "Windows açılınca panel kendiliğinden gelir.", Anahtar("Bilgisayarla birlikte başlasın", Acilis.Acik, x => { if (!Acilis.Ayarla(x)) ev.Bildir("Açılış ayarı değiştirilemedi."); })),
+            Satir("Açık programı öne getirsin", "Açık programa basınca ikinci kez açılmaz, penceresi gelir. Yenisi için sağ tıkla.", Anahtar("Açık programı öne getirsin", A.AcigiOneGetir, x => { A.AcigiOneGetir = x; ev.Kaydet(); })),
             Satir("Pencerelerin önünde kalsın", "Kapalıyken arkada durur, fare kenarda bekleyince öne çıkar.", Anahtar("Pencerelerin önünde kalsın", A.HepUstte, x => { ev.OndeKalsin(x); Ac(!x); })),
             bekleme);
     }
@@ -210,7 +212,7 @@ internal sealed class AyarSayfasi
     Button ProgramSatiri(Oge o)
     {
         var yer = new Border { Width = 28, Height = 28 };
-        simgeler.Yukle([(o, (_, klasor, r) => yer.Child = klasor ? Simgeler.Klasor("#5B9DFF", 28) : r is not null ? new Image { Source = r } : Simgeler.Duz("belge", 26))], sakla: false, boyut: 48);
+        simgeler.Yukle([(o, (_, klasor, r) => yer.Child = OgeSimgesi.Ciz(o, 28) ?? (FrameworkElement)(klasor ? Simgeler.Klasor("#5B9DFF", 28) : r is not null ? new Image { Source = r } : Simgeler.Duz("belge", 26)))], sakla: false, boyut: 48);
         var satir = TusSatiri(Bul(o), yer);
         satir.Tag = o;
         programlar.Children.Add(satir);
@@ -435,6 +437,66 @@ internal sealed class AyarSayfasi
         var sayfa = new DockPanel();
         sayfa.Children.Add(solKayan);
         sayfa.Children.Add(SimgeSecimi(k, Yenile));
+        alan.Content = sayfa;
+    }
+
+    /// <summary>Tek programın veya klasörün simgesi: kendi simgesi, hazır çizim veya kullanıcının resmi.</summary>
+    public void OgeDuzenle(Oge o, Kategori kat, Action geri)
+    {
+        Goster(AyarBolumu.Kartlar);
+        baslik.Children.Clear();
+        govde.Children.Clear();
+        enCok = DuzenlemeEni;
+        Genislik();
+        Baslik(o.Ad, "Sağdan bir simge seç veya kendi resmini koy. Dosyanın kendisi değişmez.", Parca.Dugme("‹ " + kat.Ad, "DoluDugme", null, geri));
+        var kart = o.Gorunus ?? new Kart { Renk = kat.Renk, Simge = "" };
+        var yer = new Border { Width = 58, Height = 58 };
+        void Kendisi() => simgeler.Yukle([(o, (_, klasor, r) => yer.Child = klasor ? Simgeler.Klasor(kat.Renk, 58) : r is not null ? new Image { Source = r } : Simgeler.Duz(Kabuk.Internet(o.Yol) ? "dunya" : "belge", 50))], sakla: false);
+        void Yenile()
+        {
+            if (OgeSimgesi.Ciz(o, 58) is { } s) { simgeler.Birak(); yer.Child = s; } else Kendisi();
+            ev.Kaydet();
+            ev.Bildir("");
+        }
+        void Cizim() // hazır simge veya renk seçildi
+        {
+            if (kart.Simge.Length == 0) kart.Simge = "kare";
+            Kabuk.ResimSil(o, Ayarlar.Klasor);
+            o.Gorunus = kart;
+            Yenile();
+        }
+        if (OgeSimgesi.Ciz(o, 58) is { } ilk) yer.Child = ilk; else Kendisi();
+
+        var ad = Parca.Yazi(o.Ad, 15, kalin: true);
+        (ad.Margin, ad.TextTrimming) = (new(14, 0, 4, 0), TextTrimming.CharacterEllipsis);
+        var ust = new DockPanel();
+        DockPanel.SetDock(yer, Dock.Left);
+        ust.Children.Add(yer);
+        ust.Children.Add(ad);
+        var resim = Parca.Dugme("Resim seç…", "DoluDugme", null, () =>
+        {
+            using (ev.Tut())
+            {
+                var p = new Microsoft.Win32.OpenFileDialog { Title = $"{o.Ad} için simge seç", Filter = "Resim, simge veya program|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico;*.webp;*.exe;*.lnk|Bütün dosyalar|*.*", DereferenceLinks = false };
+                if (p.ShowDialog(Window.GetWindow(yer)) != true) return;
+                if (OgeSimgesi.ResimKoy(o, p.FileName, Ayarlar.Klasor)) Yenile(); else ev.Bildir("Bu dosyadan simge alınamadı. PNG, JPG, ICO veya bir program seç.");
+            }
+        });
+        var don = Parca.Dugme("Kendi simgesi", "DoluDugme", null, () => { Kabuk.ResimSil(o, Ayarlar.Klasor); (o.Gorunus, o.Resim) = (null, null); Yenile(); });
+        foreach (var b in new[] { resim, don }) (b.Padding, b.Margin) = (new(4, 8, 4, 8), new(0, 0, 8, 8));
+        var dugmeler = new UniformGrid { Columns = 2, Margin = new(0, 0, -8, 0), Children = { resim, don } };
+        var sol = new StackPanel { Width = 290, Children =
+        {
+            Cerceveli(ust, new(12), new(0, 0, 0, 8)), dugmeler,
+            RenkSatiri("İçi", null, () => kart.Renk, r => { kart.Renk = r!; Cizim(); }),
+            RenkSatiri("Çerçevesi", "Yok", () => kart.Cerceve, r => { kart.Cerceve = r; Cizim(); }),
+            RenkSatiri("İşareti", "Kendiliğinden", () => kart.Isaret, r => { kart.Isaret = r; Cizim(); }),
+        } };
+        var solKayan = new ScrollViewer { Content = sol, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
+        DockPanel.SetDock(solKayan, Dock.Left);
+        var sayfa = new DockPanel();
+        sayfa.Children.Add(solKayan);
+        sayfa.Children.Add(SimgeSecimi(kart, Cizim));
         alan.Content = sayfa;
     }
 

@@ -196,7 +196,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         yield return Karttan(ayarlar.Renkler.IndirilenlerKarti, "İndirilenler", () => Equals(sahip, DosyaYeri.Indirilenler), () => sonDosyalar.Ac(DosyaYeri.Indirilenler));
         yield return Karttan(ayarlar.Renkler.EkranKarti, "Ekran resmi", () => Equals(sahip, DosyaYeri.EkranResimleri), () => sonDosyalar.Ac(DosyaYeri.EkranResimleri));
         foreach (var o in ayarlar.Kategoriler.SelectMany(k => k.Ogeler))
-            yield return new(o.Ad, o, () => o.Kisayol, t => o.Kisayol = t, () => { if (Kabuk.Ac(o, ayarlar.Tarayici) is { } hata) { OneGel(); Bildir(hata); } else if (Genis) Cekil(); });
+            yield return new(o.Ad, o, () => o.Kisayol, t => o.Kisayol = t, () => { if (serit.Calistir(o) is { } hata) { OneGel(); Bildir(hata); } else if (Genis) Cekil(); });
     }
 
     Kisayol Karttan(Kart k, string ad, Func<bool> acik, Action ac) => new(ad, k, () => k.Kisayol, t => k.Kisayol = t, () => SayfaAc(acik(), ac));

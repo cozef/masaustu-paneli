@@ -17,6 +17,8 @@ if (args is ["bellek"]) return EkranDenemesi.Calistir(klasor, "", false);
 if (args is ["kenarlar", var kc]) return EkranDenemesi.Calistir(klasor, kc, false, true);
 if (args is ["arkada", var ac]) return EkranDenemesi.Calistir(klasor, ac, true, true);
 if (args is ["tuslar", var tc]) { EkranDenemesi.TusDenemesi = true; return EkranDenemesi.Calistir(klasor, tc); }
+if (args is ["programlar", var ay]) return EkranDenemesi.Programlar(ay);
+if (args is ["onegetir"]) return EkranDenemesi.GercekOneGetir();
 if (args is ["titreme"]) return EkranDenemesi.Calistir(klasor, klasor, false, true);
 if (args is ["kenar"]) return EkranDenemesi.Calistir(klasor, klasor, true, true);
 if (args is ["tarayici", var pr]) return EkranDenemesi.GercekTarayici(klasor, pr);
@@ -93,6 +95,27 @@ var t = new Thread(() =>
     Bak("seçili yazı tek satıra iner", SeciliYazi.Duzelt("  a\r\n\t b  ") == "a b" && SeciliYazi.Duzelt(null) == "" && SeciliYazi.Duzelt(new string('x', 900)).Length == 400);
     Bak("aranan söz komut sayılmaz", Tarayicilar.AramaSozu(@"C:\firefox.exe", "--profile x") is ["-search", "profile x"] && Tarayicilar.AramaSozu(@"C:\brave.exe", "--x y") is ["? --x y"]);
     Bak("bozuk tuş yok sayılır", KisayolTusu.Duzelt(new(99, 65)) is null && KisayolTusu.Duzelt(new(1, 0)) is null && KisayolTusu.Duzelt(new(1, 65)) is not null);
+    Pencere P(string exe, string? k = null) => new(1, exe, k);
+    ProgramHedefi H(string? exe, string ek = "", string? k = null) => new(exe, ek, k);
+    Bak("aynı exe açık sayılır", AcikProgramlar.Uyar(H(@"C:\a\Vlc.exe"), P(@"c:\A\vlc.exe")) && !AcikProgramlar.Uyar(H(@"C:\a\vlc.exe"), P(@"C:\b\vlc.exe")));
+    Bak("mağaza kimliği", AcikProgramlar.Uyar(H(null, "", "X!App"), P(@"C:\x.exe", "x!app")) && !AcikProgramlar.Uyar(H(null, "", "X!App"), P(@"C:\x.exe")));
+    Bak("tarayıcı içi uygulama tarayıcı sayılmaz", !AcikProgramlar.Uyar(H(@"C:\b\brave.exe"), P(@"C:\b\brave.exe", "Brave._crx_abc")) && AcikProgramlar.Uyar(H(@"C:\b\brave.exe"), P(@"C:\b\brave.exe", "Brave")));
+    Bak("--app kısayolu tarayıcı penceresine takılmaz", !AcikProgramlar.Uyar(H(@"C:\b\brave.exe", "--app=\"file:///x\""), P(@"C:\b\brave.exe", "Brave")));
+    Bak("betik çalıştıran kısayol", !AcikProgramlar.Uyar(H(@"C:\Windows\System32\cmd.exe", "/c x.bat"), P(@"C:\Windows\System32\cmd.exe")));
+    Bak("alt klasördeki pencere", AcikProgramlar.Uyar(H(@"C:\Steam\Steam.exe"), P(@"C:\Steam\bin\cef\steamwebhelper.exe")) && !AcikProgramlar.Uyar(H(@"C:\Steam\Steam.exe"), P(@"C:\Steam\steamapps\common\steamoyun.exe")) && AcikProgramlar.Uyar(H(@"C:\C\Apps\CapCut.exe", "--src1"), P(@"C:\C\Apps\7.1\CapCut.exe")));
+    Bak("Update.exe ile açılan", AcikProgramlar.Uyar(H(@"C:\D\Update.exe", "--processStart Discord.exe"), P(@"C:\D\app-1\Discord.exe")) && !AcikProgramlar.Uyar(H(@"C:\D\Update.exe", "--processStart Discord.exe"), P(@"C:\E\Discord.exe")));
+    Bak("klasör program sayılmaz", AcikProgramlar.Hedef(new Oge { Yol = @"C:\Windows" }) is null && AcikProgramlar.Hedef(new Oge { Yol = "https://example.com" }) is null && AcikProgramlar.Hedef(new Oge { Yol = @"C:\Windows\System32\notepad.exe" })?.Exe is not null);
+    Acilis.Kok = @"Software\MasaustuPaneliTest-" + Guid.NewGuid().ToString("N");
+    try
+    {
+        using var kok = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Acilis.Kok + @"\Explorer\StartupApproved\Run"); using var run = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Acilis.Kok + @"\Run"); run.SetValue("Baska", "x");
+        Bak("açılış kapalı başlar", !Acilis.Acik); Acilis.Tazele(); Bak("tazelemek kendiliğinden açmaz", !Acilis.Acik);
+        Bak("açılış açılır", Acilis.Ayarla(true) && Acilis.Acik && (string)run.GetValue("MasaustuPaneli")! == $"\"{Environment.ProcessPath}\"");
+        kok.SetValue("MasaustuPaneli", new byte[] { 3, 0, 0, 0 }); Bak("Görev Yöneticisi'nden kapatılmışsa kapalı görünür", !Acilis.Acik); Bak("yeniden açılır", Acilis.Ayarla(true) && Acilis.Acik);
+        run.SetValue("MasaustuPaneli", "\"C:\\eski\\p.exe\""); Acilis.Tazele(); Bak("taşınınca yol yenilenir", ((string)run.GetValue("MasaustuPaneli")!).Contains(Environment.ProcessPath!));
+        Bak("açılış kapanır, başkası durur", Acilis.Ayarla(false) && !Acilis.Acik && (string)run.GetValue("Baska")! == "x");
+    }
+    finally { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(Acilis.Kok, false); }
     Bak("tarayıcı yolu tırnaklı", Tarayicilar.YolAl("\"C:\\a b\\x.exe\" -- \"%1\"") == @"C:\a b\x.exe");
     Bak("tarayıcı yolu tırnaksız", Tarayicilar.YolAl(@"C:\a b\x.exe %1") == @"C:\a b\x.exe" && Tarayicilar.YolAl("") is null && Tarayicilar.YolAl(null) is null);
     Bak("kurulu tarayıcılar", Tarayicilar.Kurulu() is { Count: > 0 } kt && kt.All(x => File.Exists(x.Yol) && !x.Yol.Contains("iexplore")) && kt.Select(x => x.Yol.ToLower()).Distinct().Count() == kt.Count && Tarayicilar.Varsayilan(kt) is not null && Tarayicilar.Secili(@"C:\yok.exe") == Tarayicilar.Varsayilan(kt));

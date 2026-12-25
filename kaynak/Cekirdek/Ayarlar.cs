@@ -21,6 +21,8 @@ internal sealed class Ayarlar
     [JsonIgnore] public bool YeriKilitli => Kilit ?? Kenar is not null;
     /// <summary>Çubuk büyüyünce CPU, RAM, GPU gizlensin.</summary>
     public bool OlcerleriGizle { get; set; } = true;
+    /// <summary>Program zaten açıksa ikinci kez açılmaz, penceresi öne gelir.</summary>
+    public bool AcigiOneGetir { get; set; } = true;
     /// <summary>Kartların arası: 0 bitişik, 1 dar, 2 orta, 3 geniş.</summary>
     public int Aralik { get; set; } = 1;
     public bool Adlar { get; set; } = true;
@@ -81,7 +83,7 @@ internal sealed class Ayarlar
             k.Duzelt(Kategori.IlkRenk(k.Ad, i), "kare");
             k.Ogeler ??= [];
             k.Ogeler.RemoveAll(o => string.IsNullOrWhiteSpace(o?.Yol));
-            foreach (var o in k.Ogeler) { if (string.IsNullOrWhiteSpace(o.Ad)) o.Ad = Kabuk.AdBul(o.Yol); o.Kisayol = KisayolTusu.Duzelt(o.Kisayol); }
+            foreach (var o in k.Ogeler) { if (string.IsNullOrWhiteSpace(o.Ad)) o.Ad = Kabuk.AdBul(o.Yol); o.Kisayol = KisayolTusu.Duzelt(o.Kisayol); o.Gorunus?.Duzelt(k.Renk, "kare"); }
         }
         var (r, ilk) = (Renkler ??= new(), new PanelRenkleri());
         r.Zemin = RenkKodu.Duzelt(r.Zemin) ?? ilk.Zemin;

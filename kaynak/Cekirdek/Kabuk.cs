@@ -19,6 +19,33 @@ internal static class Kabuk
         void GetDisplayName(uint bicim, out nint ad);
     }
 
+    [ComImport, Guid("7e9fb0d3-919f-4307-ab2e-9b1860310c93"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IShellItem2
+    {
+        void B1(); void B2(); void B3(); void B4(); void B5(); void B6(); void B7(); void B8(); void B9(); void B10(); void B11(); void B12(); void B13(); void B14(); // kullanılmayanlar, sıra bozulmasın
+        [PreserveSig] int GetString(ref OzellikAnahtari a, out nint yazi);
+    }
+    [StructLayout(LayoutKind.Sequential)] struct OzellikAnahtari { public Guid Tur; public int No; }
+
+    /// <summary>Kısayolun veya kurulu programın açtığı dosya, yanına yazdığı ekler ve görev çubuğu kimliği.</summary>
+    public static ProgramHedefi KisayolHedefi(string yol)
+    {
+        if (Bul(yol) is not { } o) return new(null, "", null);
+        try
+        {
+            string? Al(string tur, int no)
+            {
+                var a = new OzellikAnahtari { Tur = new(tur), No = no };
+                if (((IShellItem2)o).GetString(ref a, out var p) != 0 || p == 0) return null;
+                var s = Marshal.PtrToStringUni(p);
+                Marshal.FreeCoTaskMem(p);
+                return s;
+            }
+            return new(Al("B9B4B3FC-2B51-4A42-B5D8-324146AFCF25", 2), Al("436F2667-14E2-4FEB-B30A-146C53B5B674", 100) ?? "", Al("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3", 5));
+        }
+        finally { Marshal.ReleaseComObject(o); }
+    }
+
     [ComImport, Guid("70629033-e363-4a28-a567-0db78006e6d7"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     interface IEnumShellItems { [PreserveSig] int Next(uint adet, out IShellItem oge, out uint gelen); }
 
@@ -200,9 +227,18 @@ internal static class Kabuk
     /// <summary>Yalnız panelin kendi kopyasını siler. Kendi klasörü dışındaki hiçbir şeye dokunmaz.</summary>
     public static void KopyaSil(Oge o, string klasor)
     {
-        if (o.Kopya is not { Length: > 0 } k || !string.Equals(Path.GetDirectoryName(k), Path.Combine(klasor, "kisayollar"), StringComparison.OrdinalIgnoreCase)) return;
-        try { File.Delete(k); } catch (Exception h) when (h is IOException or UnauthorizedAccessException) { Kayit.Yaz("kısayol kopyası silinemedi", h); }
-        o.Kopya = null;
+        if (Sil(o.Kopya, Path.Combine(klasor, "kisayollar"))) o.Kopya = null;
+        ResimSil(o, klasor);
+    }
+
+    /// <summary>Seçilmiş simge resminin paneldeki kopyasını siler.</summary>
+    public static void ResimSil(Oge o, string klasor) { if (Sil(o.Resim, Path.Combine(klasor, "simgeler"))) o.Resim = null; }
+
+    static bool Sil(string? k, string yer)
+    {
+        if (k is not { Length: > 0 } || !string.Equals(Path.GetDirectoryName(k), yer, StringComparison.OrdinalIgnoreCase)) return false;
+        try { File.Delete(k); } catch (Exception h) when (h is IOException or UnauthorizedAccessException) { Kayit.Yaz("panelin kopyası silinemedi", h); }
+        return true;
     }
 
     /// <summary>Windows'un gösterdiği simge: 32 bit, üstten alta, saydamlığı çarpılmış.</summary>
