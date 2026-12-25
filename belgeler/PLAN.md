@@ -12,6 +12,8 @@ Her sürüm tek başına kullanılabilir. Biri denenip beğenilmeden sonrakine g
 ## 0.2 Kategoriler
 Kategori ekleme, silme, adlandırma; öğeyi sürükleyip ekleme ve taşıma; tıklayınca açma; arama.
 - Mağaza uygulamaları (`shell:AppsFolder`) da açılır.
+- **Renk ayarı:** her kategorinin ve panelin rengi kutucuktan veya renk koduyla (`#3A86F0`) değişir, panel anında yenilenir, "İlk renklere dön" vardır. Kategori eklenince kutucuğu da gelir.
+- Dene: yanlış renk kodu, çok açık ve çok koyu zeminde yazının okunması, renklerin yeniden açılışta durması.
 - Dene: Türkçe harfli ve boşluklu yollar; silinmiş klasör; bozuk ayar dosyası; bilgisayar yeniden başlayınca kategorilerin durması.
 
 ## 0.3 İndirilenler ve ekran resimleri
