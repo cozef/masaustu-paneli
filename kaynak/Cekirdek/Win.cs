@@ -65,6 +65,7 @@ internal static class Win
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern nint GetWindowLongPtr(nint pencere, int sira);
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] public static extern nint SetWindowLongPtr(nint pencere, int sira, nint deger);
     [DllImport("user32.dll")] public static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(nint pencere);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(nint pencere);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(nint pencere, StringBuilder ad, int uzunluk);
     [DllImport("user32.dll")] public static extern nint SetWinEventHook(uint ilk, uint son, nint modul, OlayIsleyici i, uint surec, uint is_, uint bayrak);

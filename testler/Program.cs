@@ -146,6 +146,17 @@ var t = new Thread(() =>
     Bak("gerçek klasörler Windows'tan", Directory.Exists(SonDosyalar.Klasor(DosyaYeri.Indirilenler)) && Directory.Exists(SonDosyalar.Klasor(DosyaYeri.EkranResimleri)));
     Console.WriteLine($"  ekran resmi: {SonDosyalar.Listele(DosyaYeri.EkranResimleri).Count}");
 
+    // Araçlar
+    var sg = Araclar.SimgelerGorunuyor;
+    Console.WriteLine($"  masaüstü simgeleri görünüyor: {sg}");
+    if (sg is not null)
+    {
+        Araclar.SimgeleriDegistir(); Thread.Sleep(400); var sg2 = Araclar.SimgelerGorunuyor;
+        Araclar.SimgeleriDegistir(); Thread.Sleep(400);
+        Bak("masaüstü simgeleri gizlenir ve geri gelir", sg2 == !sg && Araclar.SimgelerGorunuyor == sg);
+    }
+    Bak("not yokken boş", HizliNot.Oku(klasor) == "");
+
     // Gerçek okuma
     foreach (YuzdeModulu m in new YuzdeModulu[] { new Islemci(), new Bellek(), new EkranKarti() })
     {

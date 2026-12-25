@@ -28,6 +28,7 @@ Son dosyalar, küçük resimler, aç, kopyala, klasörde göster.
 ## 0.4 Hızlı araçlar
 Ekran resmi alma, sesli yazma, pano geçmişi, hızlı not, masaüstü simgelerini gizle ve göster, kilitle, çöpü boşalt (sorarak).
 - Dene: Türkçe sesli yazma; sesli yazarken yazının doğru pencereye gitmesi.
+- Denendi, 2026-12-25: gönderilen tuşlar, not, simgeleri gizleme ve gösterme, çöp sorusu (sahte çöp kutusuyla). Kullanıcı deneyecek: Türkçe sesli yazma, yazının doğru pencereye gitmesi, ekran resmi alma, kilitleme, gerçek çöp boşaltma.
 
 ## 0.5 Nexus'un yerine geçme
 Açık programın altında nokta, açık olanı öne getirme, dosyayı simgeye bırakıp açma, simge değiştirme, kısayol tuşu, bilgisayarla birlikte açılma.

@@ -61,11 +61,9 @@ internal sealed class KategoriSeridi : WrapPanel
         foreach (var (k, d) in dugmeler) Parca.Sec(d, k == ev.AcikSahip);
     }
 
-    /// <summary>Dar ekranda düğmeler önce biraz daralır, yine sığmazsa ikinci sıraya geçer.</summary>
-    public void Sigdir(double yer)
+    public void Sigdir(double dugmeEni, double enCok)
     {
-        MaxWidth = Math.Max(200, yer);
-        en = Math.Clamp(Math.Floor((yer - 48) / Math.Max(1, Hepsi.Count)), 66, Parca.DugmeEni);
+        (en, MaxWidth) = (dugmeEni, Math.Max(200, enCok));
         foreach (var d in dugmeler.Values) d.Width = en;
     }
     double en = Parca.DugmeEni;

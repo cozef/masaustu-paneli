@@ -33,6 +33,13 @@ internal static class Simgeler
         ["harf"] = "M8 17l4-10 4 10M9.500 13.500h5",
         ["belge"] = "M8 6.500h5.500L16 9v8.500H8zM10 12h4M10 14.500h4",
         ["ara"] = "M5,10.5A5.5,5.5 0 1 0 16,10.5A5.5,5.5 0 1 0 5,10.5Z M14.6,14.6L19,19",
+        ["kamera"] = "M4,9V6A2,2 0 0 1 6,4H9M15,4H18A2,2 0 0 1 20,6V9M20,15V18A2,2 0 0 1 18,20H15M9,20H6A2,2 0 0 1 4,18V15M9,12A3,3 0 1 0 15,12A3,3 0 1 0 9,12Z",
+        ["mikrofon"] = "M9,6A3,3 0 0 1 15,6V11A3,3 0 0 1 9,11ZM5.5,11.5A6.5,6.5 0 0 0 18.5,11.5M12,18V21",
+        ["pano"] = "M9,5H6.5A1.5,1.5 0 0 0 5,6.5V19.5A1.5,1.5 0 0 0 6.5,21H17.5A1.5,1.5 0 0 0 19,19.5V6.5A1.5,1.5 0 0 0 17.5,5H15M9,3H15V7H9ZM9,12H15M9,16H13",
+        ["kalem"] = "M5,19L6,15L16.5,4.5L19.5,7.5L9,18Z",
+        ["goz"] = "M3,12C3,12 6.5,6 12,6C17.5,6 21,12 21,12C21,12 17.5,18 12,18C6.5,18 3,12 3,12ZM9.5,12A2.5,2.5 0 1 0 14.5,12A2.5,2.5 0 1 0 9.5,12Z",
+        ["kilit"] = "M7,11H17A2,2 0 0 1 19,13V18A2,2 0 0 1 17,20H7A2,2 0 0 1 5,18V13A2,2 0 0 1 7,11ZM8,11V8A4,4 0 0 1 16,8V11",
+        ["cop"] = "M5,7H19M10,7V4.5H14V7M7,7L8,19.5H16L17,7M10.5,10.5V16M13.5,10.5V16",
         ["arti"] = "M12,6V18M6,12H18",
         ["sol"] = "M14,7L9,12L14,17",
         ["sag"] = "M10,7L15,12L10,17",
@@ -41,7 +48,7 @@ internal static class Simgeler
     static readonly Dictionary<string, Geometry> hazir = [];
 
     /// <summary>Kategori için seçilebilen simgeler.</summary>
-    public static IEnumerable<string> Secilebilir => Cizgiler.Keys.Except(["ara", "arti", "sol", "sag", "carpi"]);
+    public static IEnumerable<string> Secilebilir => Cizgiler.Keys.Except(["ara", "arti", "sol", "sag", "carpi", "kamera", "mikrofon", "pano", "kalem", "goz", "kilit", "cop"]);
 
     static Geometry Cizgi(string ad)
     {

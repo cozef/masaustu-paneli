@@ -30,8 +30,8 @@ internal static class Parca
     /// <summary>Çubuktaki renkli simgeli düğme.</summary>
     public static Button BuyukDugme(string simge, string renk, string ad, Action tikla)
     {
-        var y = Yazi(ad, 11.5);
-        (y.HorizontalAlignment, y.TextTrimming, y.Margin) = (HorizontalAlignment.Center, TextTrimming.CharacterEllipsis, new(0, 3, 0, 0));
+        var y = Yazi(ad, 11);
+        (y.HorizontalAlignment, y.TextTrimming, y.Margin) = (HorizontalAlignment.Center, TextTrimming.CharacterEllipsis, new(-3, 3, -3, 0));
         var d = Dugme(new StackPanel { Children = { Simgeler.Renkli(simge, renk, 30), y } }, "Dugme", ad, tikla);
         (d.Width, d.Padding, d.HorizontalContentAlignment) = (DugmeEni, new(1, 5, 1, 4), HorizontalAlignment.Stretch);
         return d;

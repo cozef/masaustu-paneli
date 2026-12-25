@@ -9,6 +9,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using MasaustuPaneli.Cekirdek;
 using MasaustuPaneli.Moduller;
+using MasaustuPaneli.Moduller.Araclar;
 using MasaustuPaneli.Moduller.Kategoriler;
 using MasaustuPaneli.Moduller.SonDosyalar;
 
@@ -18,17 +19,18 @@ namespace MasaustuPaneli.Ekran;
 internal sealed partial class Cubuk : Window, IPanelEvi
 {
     const double Buyukluk = 1.12; // her şey bu oranda büyür
-    const double PanelBoyu = 344;
+    const double PanelBoyu = 392;
 
     readonly Ayarlar ayarlar;
     readonly ModulListesi moduller;
     readonly KategoriSeridi serit;
     readonly SonDosyalarSeridi sonDosyalar;
+    readonly AracDugmeleri araclar;
     readonly DispatcherTimer zaman = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
     readonly DispatcherTimer genislet = new() { Interval = TimeSpan.FromMilliseconds(130) }, daralt = new() { Interval = TimeSpan.FromMilliseconds(700) },
         bosalt = new(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromSeconds(4) };
     readonly Win.OlayIsleyici onDegisti; // Windows bunu saklar; silinmesin diye alanda durur
-    nint pencere, kanca;
+    nint pencere, kanca, onceki;
     bool yerlesti, tasiniyor, yukari;
     int tutan;
     object? sahip;
@@ -43,6 +45,9 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         Gizli.Children.Add(serit);
         Gizli.Children.Add(Ayrac());
         Gizli.Children.Add(sonDosyalar = new SonDosyalarSeridi(this));
+        araclar = new AracDugmeleri(this);
+        Gizli.Children.Add(araclar.Cubukta);
+        AracYeri.Child = araclar.Altta;
         var sira = 0;
         foreach (var g in moduller.Gorunusler)
         {
@@ -62,7 +67,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         ContextMenuOpening += (_, _) => tutan++;
         ContextMenuClosing += (_, _) => { tutan = Math.Max(0, tutan - 1); daralt.Start(); };
         Deactivated += (_, _) => Dispatcher.BeginInvoke(() => { if (tutan == 0 && !IsActive) PanelKapat(); });
-        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && sahip is not null && e.OriginalSource is not TextBox { AcceptsReturn: true }) { PanelKapat(); e.Handled = true; } };
+        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && sahip is not null) { PanelKapat(); e.Handled = true; } };
 
         // Dışarıdan bir şey sürüklenince kategoriler çıkar; kategori dışına bırakılan alınmaz.
         PreviewDragEnter += (_, _) => { daralt.Stop(); Genislet(); };
@@ -188,9 +193,19 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     public void Genislet()
     {
         if (Genis) return;
-        if (Ekranim() is { } e) serit.Sigdir(e.Calisma.En / VisualTreeHelper.GetDpi(this).DpiScaleX / Buyukluk - Sira.ActualWidth - 60 - sonDosyalar.Children.Count * Parca.DugmeEni);
+        if (Ekranim() is { } e) Sigdir(e.Calisma.En / VisualTreeHelper.GetDpi(this).DpiScaleX / Buyukluk - Sira.ActualWidth - 40);
         Gizli.Visibility = Visibility.Visible;
         daralt.Start();
+    }
+
+    /// <summary>Dar ekranda bütün büyük düğmeler birlikte biraz daralır; yine sığmazsa kategoriler ikinci sıraya geçer.</summary>
+    void Sigdir(double yer)
+    {
+        const double Kucukler = 46 + 76 + 26; // ara, iki araç, ayraçlar
+        var sayi = Math.Max(1, ayarlar.Kategoriler.Count + sonDosyalar.Children.Count);
+        var en = Math.Clamp(Math.Floor((yer - Kucukler) / sayi), 62, Parca.DugmeEni);
+        foreach (Button d in sonDosyalar.Children) d.Width = en;
+        serit.Sigdir(en, yer - 76 - 26 - en * sonDosyalar.Children.Count);
     }
 
     void Daralt() => Gizli.Visibility = Visibility.Collapsed;
@@ -215,6 +230,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
             DockPanel.SetDock(Sira, yukari ? Dock.Bottom : Dock.Top);
             Icerik.BorderThickness = yukari ? new(0, 0, 0, 1) : new(0, 1, 0, 0);
             OneGecebilir(true);
+            onceki = Win.GetForegroundWindow();
         }
         sahip = kim;
         SayfayiBirak();
@@ -250,6 +266,17 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         bosalt.Stop(); bosalt.Start();
         OneGecebilir(false);
         daralt.Start();
+    }
+
+    public async void OncekineGec(Action sonra)
+    {
+        var hedef = sahip is null ? 0 : onceki; // panel kapalıysa öndeki pencere zaten yerinde
+        PanelKapat();
+        daralt.Stop();
+        Daralt(); // ekran resminde yer kaplamasın
+        if (hedef != 0 && hedef != pencere) Win.SetForegroundWindow(hedef);
+        await Task.Delay(220);
+        sonra();
     }
 
     public void Kaydet()
@@ -292,6 +319,14 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     }
 
     void Kapat(object s, RoutedEventArgs e) => Close();
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        PanelKapat(); // yazılmakta olan not kaydedilsin
+    }
+
+    public AracDugmeleri AracDugmeleri => araclar;
 
     protected override void OnClosed(EventArgs e)
     {

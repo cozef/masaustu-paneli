@@ -6,7 +6,7 @@ Masaüstündeki klasörleri ve programları kategorilere ayıran, Windows 11 iç
 - **Üstüne gelince:** kategoriler çıkar.
 - **Tıklayınca:** kategorinin içi açılır.
 
-Durum: 0.3 deneniyor (gösterge, kategoriler, arama, renk ayarı, indirilenler, ekran resimleri).
+Durum: 0.4 deneniyor (gösterge, kategoriler, arama, renk ayarı, indirilenler, ekran resimleri, hızlı araçlar).
 
 ## Çalıştırma
 .NET 10 SDK gerekir.

@@ -41,10 +41,11 @@
     <Setter Property="Background" Value="{DynamicResource Ustunde}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource Kenar}"/>
     <Setter Property="Padding" Value="8,5"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
       <Border x:Name="B" CornerRadius="9" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
-        <Grid><TextBlock x:Name="I" Text="{TemplateBinding Tag}" Foreground="{DynamicResource SonukYazi}" Visibility="Collapsed" Margin="10,5" VerticalAlignment="Center"/>
-          <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/></Grid>
+        <Grid><TextBlock x:Name="I" Text="{TemplateBinding Tag}" Foreground="{DynamicResource SonukYazi}" Visibility="Collapsed" Margin="10,5" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+          <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/></Grid>
       </Border>
       <ControlTemplate.Triggers>
         <Trigger Property="Text" Value=""><Setter TargetName="I" Property="Visibility" Value="Visible"/></Trigger>

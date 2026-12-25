@@ -23,7 +23,8 @@ internal static class Uygulama
         var ayarlar = Ayarlar.Oku(Ayarlar.Klasor);
         Renkler.Uygula(ayarlar.Renkler);
         using var moduller = new ModulListesi(ModulListesi.Hepsi());
-        new Cubuk(ayarlar, moduller).Show();
+        u.MainWindow = new Cubuk(ayarlar, moduller);
+        u.MainWindow.Show();
         u.Run();
     }
 }

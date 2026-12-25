@@ -1,6 +1,15 @@
 # Değişiklikler
 
-## 0.3.0 (deneniyor)
+## 0.4.0 (deneniyor)
+- Çubukta ekran resmi alma ve sesli yazma düğmeleri. Windows'un kendi araçlarını açar (Win+Shift+S, Win+H).
+- Panelin altında araç sırası: pano geçmişi (Win+V), hızlı not, masaüstü simgelerini gizle ve göster, kilitle, çöpü boşalt.
+- Araç açılırken önce kullanıcının yazdığı pencere öne alınır; yazı ve pano oraya gider.
+- Hızlı not yazarken kendiliğinden kaydedilir (`%APPDATA%\MasaustuPaneli\not.txt`). Dosya okunamıyorsa üstüne yazılmaz.
+- Çöp boşaltma öğe sayısını ve boyutunu söyleyip sorar; hazır yanıt "Hayır"dır.
+- Dar ekranda bütün büyük düğmeler birlikte daralır, çubuk tek sırada kalır.
+- Ölçüm: açılışta 24 MB, bütün sayfalar gezildikten sonra 79-83 MB, tekrarlayınca artmıyor.
+
+## 0.3.0
 - Çubukta "İndirilenler" ve "Ekran resmi" düğmeleri. Klasörlerin yeri Windows'a sorulur, dosyalar yerinde kalır.
 - İndirilenler: en yenisi başta, zamanı ve boyutu, "Yerini göster"; inmekte olan dosya "İniyor…" diye görünür.
 - Ekran resimleri: küçük resimler, tıklayınca açma, "Kopyala" (hem resim hem dosya olarak), 48'er 48'er eskiye gitme.

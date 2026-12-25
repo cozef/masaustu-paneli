@@ -135,6 +135,7 @@ static class EkranDenemesi
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext()); // uygulamadaki tıklamalar gibi
         var ayar = Ayarlar.Oku(klasor);
         (ayar.OranX, ayar.OranY, ayar.HepUstte) = (0, 1, false);
+        if (Environment.GetEnvironmentVariable("IKINCI_EKRAN") == "1" && Win.Ekranlar().Find(e => !e.Ana) is { Boyut: > 0 } ie) ayar.Ekran = ie.Ad;
         Renkler.Uygula(ayar.Renkler);
         var c = new Cubuk(ayar, new ModulListesi(ModulListesi.Hepsi()));
         if (cikti == "") { BellekDene(c, ayar); return; }
@@ -156,6 +157,7 @@ static class EkranDenemesi
         var kucuk = Yer(); Resim("1-kucuk");
         c.Genislet(); Bekle(200); Resim("2-genis");
         var genis = Yer();
+        Bak("düğmeler tek sıraya sığar", genis.Boy - kucuk.Boy < 50);
         Bak("genişleyince küçüğün yerini kapsar", genis.Sol <= kucuk.Sol && genis.Sag >= kucuk.Sag && genis.Alt == kucuk.Alt);
 
         // Dışarıdan bırakma: klasör, kısayol, dosya
@@ -258,7 +260,47 @@ static class EkranDenemesi
         catch (Exception h) when (MasaustuPaneli.Moduller.SonDosyalar.SonDosyalarSeridi.Beklenen(h)) { Bak("bozuk resim yakalanır", true); }
         c.PanelKapat(); Bekle(200); File.Delete(Path.Combine(er, "yeni.png")); // kapalıyken izleme sürmez, hata vermez
 
-        // Renkler
+        // Hızlı araçlar
+        var tuslar = new List<string>(); Araclar.TusGonder = k => tuslar.Add(string.Join("+", k.Select(x => x.ToString("X2"))));
+        Button Arac(string ad) => Altlar<Button>(c).First(b => b.IsVisible && System.Windows.Automation.AutomationProperties.GetName(b).StartsWith(ad));
+        Tikla(Arac("Ekran resmi al")); Bekle(500);
+        Bak("ekran resmi tuşları, çubuk küçülür", tuslar is ["5B+10+53"] && !c.Genis);
+        c.Genislet(); Bekle(100); Tikla(Arac("Sesli yaz")); Bekle(400);
+        Bak("sesli yazma tuşları", tuslar is [_, "5B+48"]);
+        Bas("Beyinler"); Bekle(300); Resim("10-araclar"); Tikla(Arac("Pano geçmişi")); Bekle(500);
+        Bak("pano tuşları, panel kapanır", tuslar is [_, _, "5B+56"] && c.AcikSahip is null);
+
+        // Not
+        Bas("Beyinler"); Bekle(200); Tikla(Arac("Hızlı not")); Bekle(300);
+        TextBox Not() => Altlar<TextBox>(c).First(x => x.AcceptsReturn);
+        Not().Text = "Ekmek al\nığüşöçİ ✓"; Bekle(900);
+        Bak("not kendiliğinden kaydedilir", HizliNot.Oku(klasor) == "Ekmek al\nığüşöçİ ✓" && Yazar(c, "Kaydedildi")); Resim("11-not");
+        Not().Text += "\nson satır"; c.PanelKapat();
+        Bak("hemen kapatınca da kaybolmaz", HizliNot.Oku(klasor)!.EndsWith("son satır"));
+        c.Genislet(); Bas("Beyinler"); Bekle(200); Tikla(Arac("Hızlı not")); Bekle(200);
+        Bak("not geri gelir", Not().Text.Contains("son satır")); c.PanelKapat();
+        using (new FileStream(HizliNot.Dosya(klasor), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            c.Genislet(); Bas("Beyinler"); Bekle(200); Tikla(Arac("Hızlı not")); Bekle(200);
+            Bak("okunamayan notun üstüne yazılmaz", Not().IsReadOnly && Gorunur("yazmaya kapalı")); c.PanelKapat();
+        }
+        Bak("eski not duruyor", HizliNot.Oku(klasor)!.Contains("Ekmek"));
+        var beklenenLog = Path.Combine(klasor, "hata.log");
+        if (File.Exists(beklenenLog) && File.ReadAllText(beklenenLog).Split('\n').Count(x => x.StartsWith("20")) == 1) File.Delete(beklenenLog); // yalnız kilitli not
+
+        // Çöp: sahte çöp kutusuyla; gerçeğine dokunulmaz
+        var (soru, yanit, bosaltma, adet) = ("", false, 0, 3L);
+        c.AracDugmeleri.CopOku = () => (adet, adet * 1_000_000);
+        c.AracDugmeleri.CopBosaltan = () => { bosaltma++; adet = 0; return true; };
+        c.AracDugmeleri.Onay = y => { soru = y; return yanit; };
+        c.Genislet(); Bas("Beyinler"); Bekle(500);
+        Tikla(Arac("Çöpü boşalt")); Bekle(500);
+        Bak("çöp önce sorar, vazgeçince silmez", soru.Contains("3 öğe") && soru.Contains("geri alınamaz") && bosaltma == 0);
+        yanit = true; Tikla(Arac("Çöpü boşalt")); Bekle(600);
+        Bak("onaylayınca bir kez boşaltır", bosaltma == 1 && Gorunur("Çöp kutusu boşaltıldı") && !Arac("Çöpü boşalt").IsEnabled && Yazar(c, "Çöp kutusu boş"));
+        c.PanelKapat();
+
+        c.Genislet(); // Renkler
         Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First().AyarAc(); Bekle(400); Resim("6-renkler");
         TextBox Kod(string deger) => Altlar<TextBox>(c).First(x => x.Text == deger);
         var z = Kod("#131828");

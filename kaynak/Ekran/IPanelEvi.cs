@@ -13,6 +13,8 @@ internal interface IPanelEvi
     event Action? SahipDegisti;
     void PanelAc(object sahip, FrameworkElement icerik);
     void PanelKapat();
+    /// <summary>Paneli kapatır, kullanıcının önceki penceresini öne alır, sonra işi yapar (ses ve pano oraya yazsın diye).</summary>
+    void OncekineGec(Action sonra);
     void Kaydet();
     void Bildir(string yazi);
     /// <summary>Pencere veya menü açıkken panel kapanmasın: using (ev.Tut()) { ... }</summary>
