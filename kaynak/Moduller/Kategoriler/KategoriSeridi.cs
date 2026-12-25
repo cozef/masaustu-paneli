@@ -109,6 +109,7 @@ internal sealed class KategoriSeridi : WrapPanel
     // ---- Kategori ve arama paneli ----
 
     public void KategoriAc(Kategori k) => OgeSayfasi(k, k.Ad, k);
+    public bool AramaAcik => ev.AcikSahip == AramaSahibi;
     public void AramaAc() => OgeSayfasi(AramaSahibi, "Bütün kategoriler", null);
 
     void OgeSayfasi(object sahip, string ad, Kategori? kat)
@@ -141,8 +142,10 @@ internal sealed class KategoriSeridi : WrapPanel
             foreach (var (k, o) in liste) alan.Children.Add(Karo(k, o, istek, aranan.Length > 0 || kat is null));
             if (liste.Count == 0)
                 alan.Children.Add(Parca.Yazi(aranan.Length > 0 ? "Bu adla bir şey yok." : kat is null ? "Kategoriler henüz boş." : "Burası boş. Masaüstünden buraya sürükle veya \"+ Ekle\" düğmesine bas.", renk: "SonukYazi"));
+            else if (aranan.Length > 0) Parca.Sec((Button)alan.Children[0], true); // Enter bunu açar
             simgeler.Yukle(istek, true);
         }
+        ara.PreviewKeyDown += (_, e) => { if (e.Key == Key.Down && liste.Count > 0) { e.Handled = true; alan.Children[0].Focus(); } };
         ara.TextChanged += (_, _) => Doldur();
         ara.KeyDown += (_, e) => { if (e.Key == Key.Enter && ara.Text.Trim().Length > 0 && liste.Count > 0) { e.Handled = true; Ac(liste[0].O); } };
         Doldur();
@@ -179,6 +182,7 @@ internal sealed class KategoriSeridi : WrapPanel
             Parca.Secenek("Aç", () => Ac(o)),
             Parca.Secenek("Bulunduğu klasörü göster", () => { Kabuk.KlasordeGoster(o); ev.Cekil(); }),
             new Separator(),
+            Parca.Secenek(o.Kisayol is { } t ? $"Kısayol tuşu: {t}…" : "Kısayol tuşu ver…", () => { AyarAc(AyarBolumu.Kisayollar); AyarSayfasi!.TusIste(o); }),
             Parca.Secenek("Paneldeki adını değiştir", () => AdDegistir(o, kutu, ad)),
             tasi,
             Parca.Secenek("Panelden çıkar (dosya silinmez)", () => { k.Ogeler.Remove(o); Kabuk.KopyaSil(o, Ayarlar.Klasor); ev.Kaydet(); Tazele(); }),

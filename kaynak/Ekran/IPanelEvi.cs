@@ -26,8 +26,10 @@ internal interface IPanelEvi
     void OndeKalsin(bool evet);
     /// <summary>Yeni kısayol tuşu beklenirken evet yapılır.</summary>
     bool TusDinleniyor { get; set; }
-    /// <summary>Tarayıcı kısayolunu ayara göre yeniden kurar; başka program kullanıyorsa hayır döner.</summary>
-    bool KisayoluKur();
+    /// <summary>Tuş verilebilen bütün işler: genel, kartlar, programlar. Tuşlar Kaydet() ile Windows'a bildirilir.</summary>
+    IEnumerable<Kisayol> Kisayollar();
+    /// <summary>Başka bir programın kullandığı, bu yüzden bizde çalışmayan tuşlar.</summary>
+    HashSet<KisayolTusu> Alinamayan { get; }
     void Bildir(string yazi);
     /// <summary>Pencere veya menü açıkken panel kapanmasın: using (ev.Tut()) { ... }</summary>
     IDisposable Tut();

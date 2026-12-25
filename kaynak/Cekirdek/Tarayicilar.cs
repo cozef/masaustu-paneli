@@ -57,14 +57,14 @@ internal static class Tarayicilar
         return (yol is null ? null : kurulu.Find(t => Kategoriler.AyniYer(t.Yol, yol))) ?? Varsayilan(kurulu) ?? kurulu.FirstOrDefault();
     }
 
-    /// <summary>Yeni sekme açar; tarayıcı imleci kendisi arama çubuğuna koyar. Olmazsa söylenecek yazıyı döndürür.</summary>
-    public static string? AramayaGit(string? secilen)
+    /// <summary>Yeni sekme açar; tarayıcı imleci kendisi arama çubuğuna koyar. Aranan verilirse tarayıcının kendi arama motorunda arar. Olmazsa söylenecek yazıyı döndürür.</summary>
+    public static string? AramayaGit(string? secilen, string aranan = "")
     {
         if (Secili(secilen) is not { } t) return "Kurulu bir tarayıcı bulunamadı.";
         try
         {
             var b = new ProcessStartInfo(t.Yol) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(t.Yol) ?? "" };
-            foreach (var a in YeniSekme(t.Yol)) b.ArgumentList.Add(a);
+            foreach (var a in aranan.Length > 0 ? AramaSozu(t.Yol, aranan) : YeniSekme(t.Yol)) b.ArgumentList.Add(a);
             Kabuk.Baslat(b);
             return null;
         }
@@ -76,6 +76,9 @@ internal static class Tarayicilar
     }
 
     public static bool FirefoxMu(string yol) => Path.GetFileName(yol) is var a && (a.Equals("firefox.exe", StringComparison.OrdinalIgnoreCase) || a.Equals("librewolf.exe", StringComparison.OrdinalIgnoreCase) || a.Equals("waterfox.exe", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Aranan "-" ile başlarsa tarayıcı onu komut sanmasın.</summary>
+    public static string[] AramaSozu(string yol, string aranan) => FirefoxMu(yol) ? ["-search", aranan.TrimStart('-', '/', ' ')] : ["? " + aranan];
 
     static string[] YeniSekme(string yol) => FirefoxMu(yol) ? ["-new-tab", "about:newtab"] : ["chrome://newtab/"];
 }

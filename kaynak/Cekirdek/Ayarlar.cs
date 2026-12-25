@@ -28,6 +28,10 @@ internal sealed class Ayarlar
     public string? Tarayici { get; set; }
     /// <summary>Tarayıcıyı arama çubuğu hazır açan tuşlar. Boş: kısayol yok.</summary>
     public KisayolTusu? TarayiciTusu { get; set; }
+    /// <summary>Paneli arama kutusu hazır açan tuşlar.</summary>
+    public KisayolTusu? AramaTusu { get; set; }
+    /// <summary>Seçili yazıyı internette arayan tuşlar.</summary>
+    public KisayolTusu? SeciliTusu { get; set; }
     public PanelRenkleri Renkler { get; set; } = new();
     public List<Kategori> Kategoriler { get; set; } = null!; // Tamamla() doldurur
 
@@ -63,7 +67,7 @@ internal sealed class Ayarlar
     {
         Surum = 2;
         if (string.IsNullOrWhiteSpace(Tarayici)) Tarayici = null;
-        if (TarayiciTusu is { } tt && (tt.Tus is <= 0 or > 254 || tt.Ek is < 0 or > 15)) TarayiciTusu = null;
+        (TarayiciTusu, AramaTusu, SeciliTusu) = (KisayolTusu.Duzelt(TarayiciTusu), KisayolTusu.Duzelt(AramaTusu), KisayolTusu.Duzelt(SeciliTusu));
         Aralik = Math.Clamp(Aralik, 0, 3);
         KenarBekleme = Math.Clamp(KenarBekleme, 100, 5000);
         if (Kenar is not ("Ust" or "Alt" or "Sol" or "Sag")) Kenar = null;
@@ -77,7 +81,7 @@ internal sealed class Ayarlar
             k.Duzelt(Kategori.IlkRenk(k.Ad, i), "kare");
             k.Ogeler ??= [];
             k.Ogeler.RemoveAll(o => string.IsNullOrWhiteSpace(o?.Yol));
-            foreach (var o in k.Ogeler) if (string.IsNullOrWhiteSpace(o.Ad)) o.Ad = Kabuk.AdBul(o.Yol);
+            foreach (var o in k.Ogeler) { if (string.IsNullOrWhiteSpace(o.Ad)) o.Ad = Kabuk.AdBul(o.Yol); o.Kisayol = KisayolTusu.Duzelt(o.Kisayol); }
         }
         var (r, ilk) = (Renkler ??= new(), new PanelRenkleri());
         r.Zemin = RenkKodu.Duzelt(r.Zemin) ?? ilk.Zemin;

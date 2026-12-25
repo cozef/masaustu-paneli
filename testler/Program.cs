@@ -16,6 +16,7 @@ if (args is ["ekran", var cikti]) return EkranDenemesi.Calistir(klasor, cikti);
 if (args is ["bellek"]) return EkranDenemesi.Calistir(klasor, "", false);
 if (args is ["kenarlar", var kc]) return EkranDenemesi.Calistir(klasor, kc, false, true);
 if (args is ["arkada", var ac]) return EkranDenemesi.Calistir(klasor, ac, true, true);
+if (args is ["tuslar", var tc]) { EkranDenemesi.TusDenemesi = true; return EkranDenemesi.Calistir(klasor, tc); }
 if (args is ["titreme"]) return EkranDenemesi.Calistir(klasor, klasor, false, true);
 if (args is ["kenar"]) return EkranDenemesi.Calistir(klasor, klasor, true, true);
 if (args is ["tarayici", var pr]) return EkranDenemesi.GercekTarayici(klasor, pr);
@@ -89,6 +90,9 @@ var t = new Thread(() =>
     var g = Path.Combine(klasor, "gecis"); Directory.CreateDirectory(g);
     var gy = Path.Combine(g, "ayarlar.json");
     File.WriteAllText(gy, """{"Surum":1,"Ekran":"E","OranX":0.3,"OranY":0.4,"HepUstte":false}""");
+    Bak("seçili yazı tek satıra iner", SeciliYazi.Duzelt("  a\r\n\t b  ") == "a b" && SeciliYazi.Duzelt(null) == "" && SeciliYazi.Duzelt(new string('x', 900)).Length == 400);
+    Bak("aranan söz komut sayılmaz", Tarayicilar.AramaSozu(@"C:\firefox.exe", "--profile x") is ["-search", "profile x"] && Tarayicilar.AramaSozu(@"C:\brave.exe", "--x y") is ["? --x y"]);
+    Bak("bozuk tuş yok sayılır", KisayolTusu.Duzelt(new(99, 65)) is null && KisayolTusu.Duzelt(new(1, 0)) is null && KisayolTusu.Duzelt(new(1, 65)) is not null);
     Bak("tarayıcı yolu tırnaklı", Tarayicilar.YolAl("\"C:\\a b\\x.exe\" -- \"%1\"") == @"C:\a b\x.exe");
     Bak("tarayıcı yolu tırnaksız", Tarayicilar.YolAl(@"C:\a b\x.exe %1") == @"C:\a b\x.exe" && Tarayicilar.YolAl("") is null && Tarayicilar.YolAl(null) is null);
     Bak("kurulu tarayıcılar", Tarayicilar.Kurulu() is { Count: > 0 } kt && kt.All(x => File.Exists(x.Yol) && !x.Yol.Contains("iexplore")) && kt.Select(x => x.Yol.ToLower()).Distinct().Count() == kt.Count && Tarayicilar.Varsayilan(kt) is not null && Tarayicilar.Secili(@"C:\yok.exe") == Tarayicilar.Varsayilan(kt));

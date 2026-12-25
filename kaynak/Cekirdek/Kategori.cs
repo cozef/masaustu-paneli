@@ -10,6 +10,7 @@ internal sealed class Oge
     public string Yol { get; set; } = "";
     /// <summary>Kısayolun panelde saklanan kopyası. Masaüstündeki silinirse bu açılır.</summary>
     public string? Kopya { get; set; }
+    public KisayolTusu? Kisayol { get; set; }
 }
 
 /// <summary>Çubuktaki bir kartın görünüşü.</summary>
@@ -22,11 +23,13 @@ internal class Kart
     /// <summary>İçindeki işaret; boşsa içe göre beyaz veya koyu seçilir.</summary>
     public string? Isaret { get; set; }
     public string Simge { get; set; } = "kare";
+    public KisayolTusu? Kisayol { get; set; }
 
     public void Duzelt(string ilkRenk, string ilkSimge)
     {
         (Renk, Cerceve, Isaret) = (RenkKodu.Duzelt(Renk) ?? ilkRenk, RenkKodu.Duzelt(Cerceve), RenkKodu.Duzelt(Isaret));
         if (string.IsNullOrWhiteSpace(Simge)) Simge = ilkSimge;
+        Kisayol = KisayolTusu.Duzelt(Kisayol);
     }
     public void IlkRengeDon(string renk) => (Renk, Cerceve, Isaret) = (renk, null, null);
 }

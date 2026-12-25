@@ -80,7 +80,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         // sayfa o an kapanır, haber çubuğa hiç ulaşmaz ve çubuk açık kalırdı.
         EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler((m, _) => acikMenu = (ContextMenu)m));
         Deactivated += (_, _) => Dispatcher.BeginInvoke(() => { if (Tutuluyor || IsActive) return; PanelKapat(); if (Genis && !FareIceride(0)) Daralt(); });
-        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && sahip is not null && !TusDinleniyor) { PanelKapat(); e.Handled = true; } };
+        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && sahip is not null && !TusDinleniyor) { GeriDon(); e.Handled = true; } };
 
         // Dışarıdan bir şey sürüklenince kategoriler çıkar; kategori dışına bırakılan alınmaz.
         PreviewDragEnter += (_, _) => Genislet();
@@ -137,7 +137,8 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         OneGecebilir(false);
         CubuguKur();
         HwndSource.FromHwnd(pencere)!.AddHook(Mesaj);
-        if (!KisayoluKur()) Kayit.Yaz("tarayıcı kısayolu alınamadı, başka bir program kullanıyor", new InvalidOperationException(ayarlar.TarayiciTusu!.ToString()));
+        KisayollariKur();
+        if (Alinamayan.Count > 0) Kayit.Yaz("kısayol alınamadı, başka bir program kullanıyor", new InvalidOperationException(string.Join(", ", Alinamayan)));
         kanca = Win.SetWinEventHook(3, 3, 0, onDegisti, 0, 0, 0);
     }
 
@@ -153,10 +154,9 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     {
         // Ekran takıldı, çıkarıldı veya görev çubuğu değişti
         if (mesaj is 0x007E or 0x001A) Dispatcher.BeginInvoke(() => { CubuguKur(); Yerlestir(); }, DispatcherPriority.Background);
-        else if (mesaj == 0x0312 && w == TarayiciKisayolu) // kısayol tuşu
+        else if (mesaj == 0x0312 && w >= 1 && w <= kurulu.Count) // kısayol tuşu
         {
-            if (Tarayicilar.AramayaGit(ayarlar.Tarayici) is { } hata) { OneGel(); serit.AyarAc(AyarBolumu.Tarayici); Bildir(hata); }
-            else if (Genis) Cekil();
+            kurulu[(int)w - 1].Is.Calistir();
             bitti = true;
         }
         // Boy değişirken yer de aynı anda değişsin; yoksa çubuk bir an kayar.
@@ -173,21 +173,85 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         return 0;
     }
 
-    const int TarayiciKisayolu = 1;
-    bool tusDinleniyor;
-    /// <summary>Ayarlarda yeni kısayol beklenirken eskisi bırakılır, Esc de paneli kapatmaz.</summary>
+    // ---- Kısayol tuşları ----
+
+    readonly List<(Kisayol Is, KisayolTusu Tus)> kurulu = []; // Windows'taki kimliği: sırası + 1
+    bool tusDinleniyor, seciliSuruyor;
+
+    public HashSet<KisayolTusu> Alinamayan { get; } = [];
+
+    /// <summary>Ayarlarda yeni kısayol beklenirken eskiler bırakılır, Esc de paneli kapatmaz.</summary>
     public bool TusDinleniyor
     {
         get => tusDinleniyor;
-        set { tusDinleniyor = value; if (value) KisayolTusu.Kaldir(pencere, TarayiciKisayolu); else KisayoluKur(); }
+        set { tusDinleniyor = value; KisayollariKur(); }
     }
 
-    /// <summary>Ayardaki kısayolu Windows'a bildirir. Başka program almışsa hayır döner.</summary>
-    public bool KisayoluKur()
+    public IEnumerable<Kisayol> Kisayollar()
     {
-        if (pencere == 0) return true;
-        KisayolTusu.Kaldir(pencere, TarayiciKisayolu);
-        return ayarlar.TarayiciTusu is not { } t || t.Kur(pencere, TarayiciKisayolu);
+        yield return new("Tarayıcıyı aç", Kisayol.Tarayici, () => ayarlar.TarayiciTusu, t => ayarlar.TarayiciTusu = t, () => TarayiciAc(""));
+        yield return new("Panelde ara", Kisayol.Ara, () => ayarlar.AramaTusu, t => ayarlar.AramaTusu = t, () => SayfaAc(serit.AramaAcik, serit.AramaAc));
+        yield return new("Seçili yazıyı ara", Kisayol.Secili, () => ayarlar.SeciliTusu, t => ayarlar.SeciliTusu = t, SeciliyiAra);
+        foreach (var k in ayarlar.Kategoriler) yield return Karttan(k, k.Ad, () => sahip == k, () => serit.KategoriAc(k));
+        yield return Karttan(ayarlar.Renkler.IndirilenlerKarti, "İndirilenler", () => Equals(sahip, DosyaYeri.Indirilenler), () => sonDosyalar.Ac(DosyaYeri.Indirilenler));
+        yield return Karttan(ayarlar.Renkler.EkranKarti, "Ekran resmi", () => Equals(sahip, DosyaYeri.EkranResimleri), () => sonDosyalar.Ac(DosyaYeri.EkranResimleri));
+        foreach (var o in ayarlar.Kategoriler.SelectMany(k => k.Ogeler))
+            yield return new(o.Ad, o, () => o.Kisayol, t => o.Kisayol = t, () => { if (Kabuk.Ac(o, ayarlar.Tarayici) is { } hata) { OneGel(); Bildir(hata); } else if (Genis) Cekil(); });
+    }
+
+    Kisayol Karttan(Kart k, string ad, Func<bool> acik, Action ac) => new(ad, k, () => k.Kisayol, t => k.Kisayol = t, () => SayfaAc(acik(), ac));
+
+    /// <summary>Aynı tuş ikinci basışta kapatır ve çalıştığın pencereye döner.</summary>
+    void SayfaAc(bool acik, Action ac)
+    {
+        if (!IsVisible) return; // tam ekran oyun veya video varken çubuk gizlidir
+        if (acik) { GeriDon(); return; }
+        OneGel();
+        ac();
+    }
+
+    void GeriDon()
+    {
+        var hedef = onceki;
+        Cekil();
+        if (hedef != 0 && hedef != pencere) Win.SetForegroundWindow(hedef);
+    }
+
+    void TarayiciAc(string aranan)
+    {
+        if (Tarayicilar.AramayaGit(ayarlar.Tarayici, aranan) is { } hata) { OneGel(); serit.AyarAc(AyarBolumu.Tarayici); Bildir(hata); }
+        else if (Genis) Cekil();
+    }
+
+    /// <summary>Seçili yazı yoksa boş arama çubuğu açılır.</summary>
+    async void SeciliyiAra()
+    {
+        if (seciliSuruyor) return;
+        seciliSuruyor = true;
+        try
+        {
+            var yazi = SeciliYazi.Duzelt(await SeciliYazi.Oku());
+            if (!yazi.Contains(' ') && Kabuk.Internet(yazi)) { if (Kabuk.Ac(new Oge { Ad = yazi, Yol = yazi }, ayarlar.Tarayici) is { } hata) { OneGel(); Bildir(hata); } }
+            else TarayiciAc(yazi);
+        }
+        catch (Exception h) { Kayit.Yaz("seçili yazı aranamadı", h); }
+        finally { seciliSuruyor = false; }
+    }
+
+    /// <summary>Ayardaki bütün kısayolları Windows'a bildirir. Başka programın kullandıkları Alinamayan içinde kalır.</summary>
+    void KisayollariKur()
+    {
+        if (pencere == 0) return;
+        var yeni = tusDinleniyor ? [] : Kisayollar().Where(k => k.Oku() is not null).Select(k => (k, k.Oku()!)).ToList();
+        if (Alinamayan.Count == 0 && yeni.Select(x => (x.k.Sahip, x.Item2)).SequenceEqual(kurulu.Select(x => (x.Is.Sahip, x.Tus)))) return;
+        for (var i = 0; i < kurulu.Count; i++) KisayolTusu.Kaldir(pencere, i + 1);
+        kurulu.Clear();
+        Alinamayan.Clear();
+        foreach (var (k, t) in yeni)
+        {
+            kurulu.Add((k, t));
+            if (!t.Kur(pencere, kurulu.Count)) Alinamayan.Add(t);
+        }
     }
 
     async void Yenile()
@@ -541,6 +605,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
 
     public void Kaydet()
     {
+        KisayollariKur(); // kart veya program silinmiş olabilir
         if (!ayarlar.Yaz(Ayarlar.Klasor)) Bildir("Değişiklik kaydedilemedi. Disk dolu veya dosya kilitli olabilir.");
     }
 
@@ -576,7 +641,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
 
     protected override void OnClosed(EventArgs e)
     {
-        KisayolTusu.Kaldir(pencere, TarayiciKisayolu);
+        for (var i = 0; i < kurulu.Count; i++) KisayolTusu.Kaldir(pencere, i + 1);
         zaman.Stop(); genislet.Stop(); daralt.Stop(); bosalt.Stop(); kenar.Stop();
         if (kanca != 0) Win.UnhookWinEvent(kanca);
         base.OnClosed(e);

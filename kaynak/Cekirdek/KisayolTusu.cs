@@ -22,6 +22,9 @@ internal sealed record KisayolTusu(int Ek, int Tus)
     /// <summary>F1-F24, ses ve internet tuşları, Pause, Scroll Lock: yazı yazmaz, tek başına kısayol olabilir.</summary>
     static bool TekBasina(int t) => t is >= 0x70 and <= 0x87 or >= 0xA6 and <= 0xB7 or 0x13 or 0x91;
 
+    /// <summary>Dosyada elle bozulmuş tuş yok sayılır.</summary>
+    public static KisayolTusu? Duzelt(KisayolTusu? t) => t is { Tus: > 0 and <= 254, Ek: >= 0 and <= 15 } ? t : null;
+
     /// <summary>Uygun değilse kullanıcıya söylenecek sebep.</summary>
     public string? Sorun()
     {

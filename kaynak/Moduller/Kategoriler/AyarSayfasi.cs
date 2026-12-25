@@ -5,12 +5,13 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 using MasaustuPaneli.Cekirdek;
 using MasaustuPaneli.Ekran;
 
 namespace MasaustuPaneli.Moduller.Kategoriler;
 
-internal enum AyarBolumu { Gorunum, Konum, Davranis, Tarayici, Kartlar, Renkler }
+internal enum AyarBolumu { Gorunum, Konum, Davranis, Tarayici, Kisayollar, Kartlar, Renkler }
 
 /// <summary>Solda bölümler, sağda yalnız seçilen bölüm. Her değişiklik hemen uygulanır ve kaydedilir.</summary>
 internal sealed class AyarSayfasi
@@ -41,7 +42,7 @@ internal sealed class AyarSayfasi
         var ad = Parca.Yazi("Ayarlar", 17, kalin: true);
         ad.Margin = new(10, 4, 0, 12);
         sol.Children.Add(ad);
-        foreach (var (b, yazi, simge) in new[] { (AyarBolumu.Gorunum, "Görünüm", "goz"), (AyarBolumu.Konum, "Konum", "konum"), (AyarBolumu.Davranis, "Davranış", "pencere"), (AyarBolumu.Tarayici, "Tarayıcı", "dunya"), (AyarBolumu.Kartlar, "Kartlar", "kare"), (AyarBolumu.Renkler, "Renkler", "palet") })
+        foreach (var (b, yazi, simge) in new[] { (AyarBolumu.Gorunum, "Görünüm", "goz"), (AyarBolumu.Konum, "Konum", "konum"), (AyarBolumu.Davranis, "Davranış", "pencere"), (AyarBolumu.Tarayici, "Tarayıcı", "dunya"), (AyarBolumu.Kisayollar, "Kısayollar", "E765"), (AyarBolumu.Kartlar, "Kartlar", "kare"), (AyarBolumu.Renkler, "Renkler", "palet") })
         {
             var y = Parca.Yazi(yazi, 13.5);
             y.Margin = new(9, 0, 0, 0);
@@ -86,6 +87,7 @@ internal sealed class AyarSayfasi
             case AyarBolumu.Konum: Konum(); break;
             case AyarBolumu.Davranis: Davranis(); break;
             case AyarBolumu.Tarayici: TarayiciSecimi(); break;
+            case AyarBolumu.Kisayollar: KisayolListesi(); break;
             case AyarBolumu.Kartlar: KartListesi(); break;
             default: RenkListesi(); break;
         }
@@ -152,38 +154,127 @@ internal sealed class AyarSayfasi
         Isaretle();
         simgeler.Yukle(istek, sakla: false, boyut: 64);
         govde.Children.Add(sira);
-        var tus = TusKutusu();
+        var tus = TusKutusu(Bul(Kisayol.Tarayici));
         var dene = Parca.Dugme("Şimdi dene", "DoluDugme", null, () => { if (Tarayicilar.AramayaGit(A.Tarayici) is { } h) ev.Bildir(h); else ev.Cekil(); });
         Grup(
             Satir("Kısayol tuşu", "Hangi programda olursan ol basınca tarayıcı açılır, imleç arama çubuğunda hazır bekler.", tus),
             Satir("Dene", "Kısayola basmışsın gibi açar.", dene));
         ((Border)govde.Children[^1]).Margin = new(0, 6, 0, 0);
-        if (!ev.KisayoluKur()) ev.Bildir($"{A.TarayiciTusu} şu an başka bir programda kullanılıyor, burada çalışmaz. Başka bir tuş seç.");
+        if (A.TarayiciTusu is { } tt && ev.Alinamayan.Contains(tt)) ev.Bildir($"{tt} şu an başka bir programda kullanılıyor, burada çalışmaz. Başka bir tuş seç.");
+    }
+
+    Kisayol Bul(object sahip) => ev.Kisayollar().First(k => Equals(k.Sahip, sahip));
+
+    /// <summary>Genel işler, kartlar ve tuş verilmiş programlar tek yerde.</summary>
+    void KisayolListesi()
+    {
+        Baslik("Kısayollar", "Hangi programda olursan ol çalışır. Kutuya bas, sonra tuşlara bas. Aynı tuş açık kartı kapatır.");
+        Grup(
+            Satir("Panelde ara", "Panel arama kutusu hazır açılır. İki harf yaz, Enter'a bas.", TusKutusu(Bul(Kisayol.Ara))),
+            Satir("Seçili yazıyı ara", "Seçtiğin yazıyı tarayıcıda arar. Seçili bir şey yoksa boş arama açılır.", TusKutusu(Bul(Kisayol.Secili))),
+            Satir("Tarayıcıyı aç", "İmleç arama çubuğunda hazır bekler.", TusKutusu(Bul(Kisayol.Tarayici))));
+        AltBaslik("Kartlar");
+        var liste = IkiSutun();
+        foreach (var k in ev.Kisayollar().Where(k => k.Sahip is Kart)) liste.Children.Add(TusSatiri(k, Simgeler.Kart((Kart)k.Sahip, 28)));
+        govde.Children.Add(liste);
+
+        AltBaslik("Programlar ve klasörler");
+        programlar = IkiSutun();
+        govde.Children.Add(programlar);
+        foreach (var k in ev.Kisayollar().Where(k => k.Sahip is Oge { Kisayol: not null })) ProgramSatiri((Oge)k.Sahip);
+        var bulunan = new WrapPanel { Margin = new(0, 8, 0, 0) };
+        var ara = Parca.Kutu("", "Tuş vermek için paneldeki bir programın adını yaz…", 340);
+        ara.HorizontalAlignment = HorizontalAlignment.Left;
+        ara.TextChanged += (_, _) =>
+        {
+            bulunan.Children.Clear();
+            if (ara.Text.Trim().Length == 0) return;
+            var sonuc = Cekirdek.Kategoriler.Ara(A.Kategoriler, ara.Text).Take(8).ToList();
+            foreach (var (_, o) in sonuc)
+            {
+                var d = Parca.Dugme(o.Ad, "DoluDugme", null, () => { ara.Text = ""; TusIste(o); });
+                AutomationProperties.SetName(d, "Tuş ver: " + o.Ad);
+                d.Margin = new(0, 0, 8, 8);
+                bulunan.Children.Add(d);
+            }
+            if (sonuc.Count == 0) bulunan.Children.Add(Parca.Yazi("Panelde bu adla bir şey yok.", 12.5, "SonukYazi"));
+            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Loaded, () => bulunan.BringIntoView());
+        };
+        govde.Children.Add(ara);
+        govde.Children.Add(bulunan);
+        if (ev.Alinamayan.Count > 0) ev.Bildir($"{string.Join(", ", ev.Alinamayan)} başka bir programda kullanılıyor, burada çalışmaz. Başka bir tuş seç.");
+    }
+
+    UniformGrid programlar = null!;
+
+    Button ProgramSatiri(Oge o)
+    {
+        var yer = new Border { Width = 28, Height = 28 };
+        simgeler.Yukle([(o, (_, klasor, r) => yer.Child = klasor ? Simgeler.Klasor("#5B9DFF", 28) : r is not null ? new Image { Source = r } : Simgeler.Duz("belge", 26))], sakla: false, boyut: 48);
+        var satir = TusSatiri(Bul(o), yer);
+        satir.Tag = o;
+        programlar.Children.Add(satir);
+        return (Button)((StackPanel)((DockPanel)satir.Child).Children[0]).Children[0];
+    }
+
+    /// <summary>Öğenin satırını gösterir ve hemen tuş bekler.</summary>
+    public void TusIste(Oge o)
+    {
+        var eski = programlar.Children.OfType<Border>().FirstOrDefault(b => b.Tag == o);
+        if (eski is not null) programlar.Children.Remove(eski);
+        var d = ProgramSatiri(o);
+        Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            d.BringIntoView();
+            d.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        });
+    }
+
+    Border TusSatiri(Kisayol k, FrameworkElement simge)
+    {
+        var satir = new DockPanel();
+        var kutu = TusKutusu(k, 118);
+        DockPanel.SetDock(kutu, Dock.Right);
+        DockPanel.SetDock(simge, Dock.Left);
+        satir.Children.Add(kutu);
+        satir.Children.Add(simge);
+        var y = Parca.Yazi(k.Ad, 13.5);
+        (y.Margin, y.TextTrimming, y.ToolTip) = (new(11, 0, 6, 0), TextTrimming.CharacterEllipsis, k.Ad);
+        satir.Children.Add(y);
+        return Cerceveli(satir, new(11, 6, 4, 6), new(0, 0, 8, 8));
+    }
+
+    void AltBaslik(string ad)
+    {
+        var y = Parca.Yazi(ad, 12.5, "SonukYazi");
+        y.Margin = new(4, 14, 0, 7);
+        govde.Children.Add(y);
     }
 
     /// <summary>Basınca bir sonraki tuşları dinler ve kısayol yapar.</summary>
-    StackPanel TusKutusu()
+    StackPanel TusKutusu(Kisayol is_, double en = 170)
     {
         var yazi = Parca.Yazi("", 13.5);
         var d = Parca.Dugme(yazi, "DoluDugme", null, () => { });
-        AutomationProperties.SetName(d, "Kısayol tuşu");
-        (d.MinWidth, d.Padding) = (170, new(14, 7, 14, 7));
+        AutomationProperties.SetName(d, "Kısayol tuşu: " + is_.Ad);
+        (d.MinWidth, d.Padding) = (en, new(14, 7, 14, 7));
         Button kaldir = null!;
-        void Goster_() { yazi.Text = A.TarayiciTusu?.ToString() ?? "Tuş seç"; kaldir.Visibility = A.TarayiciTusu is null ? Visibility.Hidden : Visibility.Visible; Parca.Sec(d, false); }
-        void Bitir() { if (ev.TusDinleniyor) ev.TusDinleniyor = false; Goster_(); }
-        kaldir = Dugmecik("carpi", "Kısayolu kaldır", () => { A.TarayiciTusu = null; ev.KisayoluKur(); ev.Kaydet(); ev.Bildir(""); Goster_(); }, true);
+        var dinliyor = false; // sayfada birçok kutu var; biri odağı bırakınca öbürünün beklemesi bozulmasın
+        void Goster_() { yazi.Text = is_.Oku()?.ToString() ?? "Tuş seç"; yazi.SetResourceReference(TextBlock.ForegroundProperty, is_.Oku() is not { } t ? "SonukYazi" : ev.Alinamayan.Contains(t) ? "Uyari" : "Yazi"); kaldir.Visibility = is_.Oku() is null ? Visibility.Hidden : Visibility.Visible; Parca.Sec(d, false); }
+        void Bitir() { if (dinliyor) dinliyor = ev.TusDinleniyor = false; Goster_(); }
+        kaldir = Dugmecik("carpi", "Kısayolu kaldır: " + is_.Ad, () => { is_.Yaz(null); ev.Kaydet(); ev.Bildir(""); Goster_(); }, true);
         d.Click += (_, _) =>
         {
-            if (ev.TusDinleniyor) { Bitir(); return; }
-            ev.TusDinleniyor = true;
-            ev.Bildir("");
-            yazi.Text = "Tuşlara bas… (Esc vazgeçer)";
-            Parca.Sec(d, true);
+            if (dinliyor) { Bitir(); return; }
             d.Focus();
+            dinliyor = ev.TusDinleniyor = true;
+            ev.Bildir("");
+            yazi.Text = en < 170 ? "Tuşa bas…" : "Tuşlara bas… (Esc vazgeçer)";
+            Parca.Sec(d, true);
         };
         d.PreviewKeyDown += (_, e) =>
         {
-            if (!ev.TusDinleniyor) return;
+            if (!dinliyor) return;
             e.Handled = true;
             var k = e.Key == Key.System ? e.SystemKey : e.Key == Key.ImeProcessed ? e.ImeProcessedKey : e.Key;
             if (k is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin or Key.None or Key.DeadCharProcessed) return;
@@ -196,15 +287,18 @@ internal sealed class AyarSayfasi
         void TusSecildi(KisayolTusu yeni)
         {
             if (yeni.Sorun() is { } neden) { ev.Bildir(neden); return; } // dinlemeye devam
-            var eski = A.TarayiciTusu;
-            A.TarayiciTusu = yeni;
-            if (!ev.KisayoluKur()) { A.TarayiciTusu = eski; ev.Bildir($"{yeni} başka bir programda kullanılıyor. Başka bir şey dene."); return; }
+            if (ev.Kisayollar().FirstOrDefault(k => k.Oku() == yeni && !Equals(k.Sahip, is_.Sahip)) is { } dolu) { ev.Bildir($"{yeni} zaten \"{dolu.Ad}\" için kullanılıyor. Başka bir şey dene."); return; }
+            var eski = is_.Oku();
+            is_.Yaz(yeni);
+            ev.TusDinleniyor = false; // tuş Windows'a burada bildirilir
+            if (ev.Alinamayan.Contains(yeni)) { is_.Yaz(eski); ev.TusDinleniyor = true; ev.Bildir($"{yeni} başka bir programda kullanılıyor. Başka bir şey dene."); return; }
+            dinliyor = false;
             ev.Kaydet();
             ev.Bildir("");
-            Bitir();
+            Goster_();
         }
         d.LostKeyboardFocus += (_, _) => Bitir();
-        d.Unloaded += (_, _) => { if (ev.TusDinleniyor) ev.TusDinleniyor = false; };
+        d.Unloaded += (_, _) => { if (dinliyor) dinliyor = ev.TusDinleniyor = false; };
         Goster_();
         return new StackPanel { Orientation = Orientation.Horizontal, Children = { d, kaldir } };
     }

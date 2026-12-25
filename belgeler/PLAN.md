@@ -31,7 +31,9 @@ Ekran resmi alma, sesli yazma, pano geçmişi, hızlı not, masaüstü simgeleri
 - Denendi, 2026-12-25: gönderilen tuşlar, not, simgeleri gizleme ve gösterme, çöp sorusu (sahte çöp kutusuyla). Kullanıcı deneyecek: Türkçe sesli yazma, yazının doğru pencereye gitmesi, ekran resmi alma, kilitleme, gerçek çöp boşaltma.
 
 ## 0.5 Nexus'un yerine geçme
-Açık programın altında nokta, açık olanı öne getirme, dosyayı simgeye bırakıp açma, simge değiştirme, kısayol tuşu, bilgisayarla birlikte açılma.
+Bitti, deneniyor: her karta ve programa kısayol tuşu, tuşla panelde arama, seçili yazıyı arama.
+Sırada: açık programın altında nokta, açık olanı öne getirme, dosyayı simgeye bırakıp açma, simge değiştirme, bilgisayarla birlikte açılma.
+Ardından: dosya rafı, eski indirilenleri sorarak çöp kutusuna gönderme.
 - Dene: birkaç gün Nexus ile yan yana kullanım. Eksik yoksa ve kullanıcı isterse Nexus kaldırılır.
 
 ## 1.0 Günlük kullanım

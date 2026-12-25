@@ -25,9 +25,12 @@ internal static class Araclar
     /// <summary>Tuşlara sırayla basar, ters sırayla bırakır.</summary>
     static void Bas(ushort[] tuslar)
     {
-        var g = tuslar.Select(t => new Girdi { Tur = 1, Tus = t }).Concat(tuslar.Reverse().Select(t => new Girdi { Tur = 1, Tus = t, Bayrak = 2 })).ToArray();
+        var g = tuslar.Select(t => new Girdi { Tur = 1, Tus = t, Bayrak = Uzak(t) }).Concat(tuslar.Reverse().Select(t => new Girdi { Tur = 1, Tus = t, Bayrak = 2 | Uzak(t) })).ToArray();
         if (SendInput((uint)g.Length, g, Marshal.SizeOf<Girdi>()) != g.Length) throw new InvalidOperationException("tuş gönderilemedi");
     }
+
+    /// <summary>Insert, sayı tuşlarındaki ikizinden bununla ayrılır.</summary>
+    static uint Uzak(ushort t) => t == 0x2D ? 1u : 0;
 
     public static bool Kilitle() => LockWorkStation();
 

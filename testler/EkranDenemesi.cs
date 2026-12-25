@@ -24,6 +24,7 @@ static class EkranDenemesi
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern nint GetPropW(nint p, string ad);
 
     static int kalan, gecen;
+    public static bool TusDenemesi;
     static void Bak(string ad, bool d) { if (d) gecen++; else { kalan++; Console.WriteLine("KALDI: " + ad); } }
     static void Bekle(int ms) { var f = new DispatcherFrame(); var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) }; t.Tick += (_, _) => { t.Stop(); f.Continue = false; }; t.Start(); Dispatcher.PushFrame(f); }
     static IEnumerable<T> Altlar<T>(DependencyObject o) where T : DependencyObject
@@ -51,6 +52,7 @@ static class EkranDenemesi
     [DllImport("user32.dll")] static extern bool GetCursorPos(out Win.Dikdortgen p);
     [DllImport("user32.dll")] static extern void mouse_event(int f, int x, int y, int v, nint e);
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(nint p);
+    [DllImport("user32.dll")] static extern uint GetClipboardSequenceNumber();
 
     [DllImport("user32.dll")] static extern nint GetWindow(nint p, uint yon);
     [DllImport("user32.dll")] static extern nint SendMessageW(nint p, uint m, nint w, nint l);
@@ -64,7 +66,7 @@ static class EkranDenemesi
             while (true) { GetLastInputInfo(ref son); if ((uint)Environment.TickCount - son.Zaman > 8000) break; if (Environment.TickCount64 - bas > 60000) { Console.WriteLine("klavye boşta kalmadı, denenmedi"); return; } Thread.Sleep(500); }
             var u = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             u.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/MasaustuPaneli;component/Ekran/Stiller.xaml", UriKind.Relative) });
-            var ayar = Ayarlar.Oku(klasor); ayar.TarayiciTusu = new KisayolTusu(0, 0x85); // F22
+            var ayar = Ayarlar.Oku(klasor); ayar.TarayiciTusu = new KisayolTusu(0, 0x85); ayar.SeciliTusu = new KisayolTusu(0, 0x84); // F22, F21
             using var moduller = new ModulListesi(ModulListesi.Hepsi());
             var c = new Cubuk(ayar, moduller); c.Show(); Bekle(1200);
             var asil = Kabuk.Baslat;
@@ -85,6 +87,13 @@ static class EkranDenemesi
                     else { Araclar.TusGonder([0x85]); Bekle(sure); }
                     Console.WriteLine($"  {hal}: {Odak()}");
                 }
+                // Seçili yazı: gerçek pencere, gerçek pano, gerçek tuş
+                var k = new TextBox { Text = "panel deneme yazisi", FontSize = 20 }; var yazan = new Window { Width = 400, Height = 200, Content = k, Topmost = true }; yazan.Show(); yazan.Activate(); k.Focus(); k.SelectAll(); Bekle(500);
+                uint once = GetClipboardSequenceNumber(); var (e1, f1) = (Clipboard.ContainsText() ? Clipboard.GetText().Length : -1, string.Join(",", Clipboard.GetDataObject()?.GetFormats(false) ?? []));
+                Araclar.TusGonder([0x84]); Bekle(5000); // F21
+                Console.WriteLine($"  seçili: {Odak()} | pano değişti {GetClipboardSequenceNumber() - once} kez, yazı boyu {e1} -> {(Clipboard.ContainsText() ? Clipboard.GetText().Length : -1)}, türler {f1.Split(',').Length} -> {string.Join(",", Clipboard.GetDataObject()?.GetFormats(false) ?? [])}");
+                foreach (var pr in System.Diagnostics.Process.GetProcessesByName(Path.GetFileNameWithoutExtension(x.Yol)).Where(q => q.MainWindowHandle != 0)) { if (pr.MainWindowTitle.Contains("panel deneme")) Console.WriteLine("  pencere başlığı: " + pr.MainWindowTitle); }
+                yazan.Close();
             }
             c.Close();
         });
@@ -172,7 +181,7 @@ static class EkranDenemesi
         Button Adli(string ad) => Altlar<Button>(c).First(b => b.IsVisible && System.Windows.Automation.AutomationProperties.GetName(b) == ad);
         sr.AyarAc(AyarBolumu.Tarayici); Bekle(700); Tikla(Adli("Tarayıcı: " + sec.Ad)); Bekle(100);
         Bak("seçilen tarayıcı saklanır", Ayarlar.Oku(klasor).Tarayici == sec.Yol);
-        var tusKutusu = Adli("Kısayol tuşu"); var ilk = int.TryParse(Environment.GetEnvironmentVariable("TUS"), out var tn) ? Key.F13 + tn : Key.F22;
+        var tusKutusu = Adli("Kısayol tuşu: Tarayıcıyı aç"); var ilk = int.TryParse(Environment.GetEnvironmentVariable("TUS"), out var tn) ? Key.F13 + tn : Key.F22;
         void TusBas(Key k) { tusKutusu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(c)!, 0, k) { RoutedEvent = Keyboard.PreviewKeyDownEvent }); Bekle(80); }
         Tikla(tusKutusu); Bekle(100); if (c.TusDinleniyor) TusBas(Key.B);
         Bak("tek harf kabul edilmez, sebebi yazar", ayar.TarayiciTusu is null && Altlar<TextBlock>(c).Any(x => x.IsVisible && x.Text.Contains("tek başına olmaz")));
@@ -184,7 +193,7 @@ static class EkranDenemesi
         Bak("kısayol seçilen tarayıcıda yeni sekme açar, panel çekilir", baslayan is [{ } b0] && b0.FileName == sec.Yol && b0.ArgumentList[^1].Contains("newtab") && c.AcikSahip is null && !c.Genis);
         Bak("internet adresi seçilen tarayıcıda", Kabuk.Ac(new Oge { Ad = "x", Yol = "https://example.com/a b?c=\"d" }, ayar.Tarayici) is null && baslayan[^1].FileName == sec.Yol && baslayan[^1].ArgumentList is ["https://example.com/a%20b?c=%22d"]);
         ayar.Tarayici = @"C:\yok\yok.exe"; Bak("tarayıcı kaldırılmışsa varsayılan açılır", Kabuk.Ac(new Oge { Ad = "x", Yol = "https://example.com" }, ayar.Tarayici) is null && baslayan[^1].FileName == "https://example.com" && Tarayicilar.AramayaGit(ayar.Tarayici) is null && File.Exists(baslayan[^1].FileName));
-        Bekle(1700); sr.AyarAc(AyarBolumu.Tarayici); Bekle(300); Tikla(Adli("Kısayolu kaldır")); Bekle(100);
+        Bekle(1700); sr.AyarAc(AyarBolumu.Tarayici); Bekle(300); Tikla(Adli("Kısayolu kaldır: Tarayıcıyı aç")); Bekle(100);
         Bak("kısayol kaldırılır", Ayarlar.Oku(klasor).TarayiciTusu is null && new KisayolTusu(0, KeyInterop.VirtualKeyFromKey(ilk)).Kur(o, 7)); KisayolTusu.Kaldir(o, 7);
         ortu.Close(); c.Close();
     }
@@ -475,6 +484,56 @@ static class EkranDenemesi
         c.Close();
     }
 
+    /// <summary>Her karta ve programa tuş, tuşla panelde arama, seçili yazı. Gerçek pano, klavye ve tarayıcı kullanılmaz.</summary>
+    static void TuslarDene(Cubuk c, Ayarlar ayar, string klasor, string cikti)
+    {
+        ayar.Kategoriler[1].Ogeler.AddRange([new Oge { Ad = "Hesap makinesi", Yol = @"C:\Windows\System32\calc.exe" }, new Oge { Ad = "Hesap klasörü", Yol = @"C:\Windows" }]);
+        ayar.Kategoriler[2].Ogeler.Add(new Oge { Ad = "Not Defteri", Yol = @"C:\Windows\System32\notepad.exe" });
+        c.FareYeri = () => (-9999, -9999); c.PreviewMouseLeftButtonDown += (_, e) => e.Handled = true;
+        c.Show(); Bekle(1300);
+        var p = new WindowInteropHelper(c).Handle; c.Yapistir("Ust"); c.OndeKalsin(false);
+        var ortu = new Window { WindowStyle = WindowStyle.None, ShowActivated = false, ShowInTaskbar = false, Width = 60, Height = 60, Left = -5000 };
+        ortu.Show(); var o = new WindowInteropHelper(ortu).Handle;
+        bool Onde() { for (var h = GetWindow(p, 2); h != 0; h = GetWindow(h, 2)) if (h == o) return true; return false; }
+        var sr = Altlar<KategoriSeridi>(c).First();
+        var acilan = new List<string>(); var baslayan = new List<System.Diagnostics.ProcessStartInfo>(); Kabuk.Baslat = b => { baslayan.Add(b); acilan.Add(b.FileName + b.Arguments); };
+        var sec = Tarayicilar.Kurulu()[^1]; Button tusKutusu = null!;
+        Button Adli(string ad) => Altlar<Button>(c).First(b => b.IsVisible && System.Windows.Automation.AutomationProperties.GetName(b) == ad);
+        void TusBas(Key k) { tusKutusu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(c)!, 0, k) { RoutedEvent = Keyboard.PreviewKeyDownEvent }); Bekle(80); }
+
+        // Her karta ve programa tuş; panelde arama; seçili yazı
+        bool Say(string n) { Console.WriteLine("  " + n); return false; }
+        void Sec(string ad, Key k) { tusKutusu = Adli("Kısayol tuşu: " + ad); if (!c.TusDinleniyor) Tikla(tusKutusu); Bekle(60); TusBas(k); }
+        void KisayolBas(object sahip) { var n = 0; foreach (var x in c.Kisayollar().Where(x => x.Oku() is not null)) { n++; if (Equals(x.Sahip, sahip)) { SendMessageW(p, 0x0312, n, 0); Bekle(250); return; } } throw new InvalidOperationException("tuş yok"); }
+        void Cek(string ad) { c.UpdateLayout(); Bekle(200); var s = new RenderTargetBitmap((int)(c.ActualWidth * 1.5), (int)(c.ActualHeight * 1.5), 144, 144, PixelFormats.Pbgra32); s.Render((Visual)c.Content); var en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(s)); using var w = File.Create(Path.Combine(cikti, ad + ".png")); en.Save(w); }
+        var tuslar = Enumerable.Range((int)Key.F13, 12).Select(x => (Key)x).Where(x => { var t = new KisayolTusu(0, KeyInterop.VirtualKeyFromKey(x)); var bos = t.Kur(o, 8); if (bos) KisayolTusu.Kaldir(o, 8); return bos; }).ToList();
+        Console.WriteLine($"  boş tuş: {tuslar.Count}"); var tx = new KisayolTusu(0, KeyInterop.VirtualKeyFromKey(tuslar[0]));
+        var (kart, program) = (ayar.Kategoriler[1], ayar.Kategoriler[1].Ogeler[0]);
+        sr.AyarAc(AyarBolumu.Kisayollar); Bekle(400);
+        Sec(kart.Ad, tuslar[0]); Bak("karta tuş saklanır", Ayarlar.Oku(klasor).Kategoriler[1].Kisayol == tx && !c.TusDinleniyor && !tx.Kur(o, 7));
+        Sec("Panelde ara", tuslar[0]); Bak("aynı tuş iki işe verilmez, sebebi yazar", ayar.AramaTusu is null && Altlar<TextBlock>(c).Any(x => x.IsVisible && x.Text.Contains($"zaten \"{kart.Ad}\""))); TusBas(Key.Escape);
+        new KisayolTusu(0, KeyInterop.VirtualKeyFromKey(tuslar[1])).Kur(o, 9);
+        Sec("Panelde ara", tuslar[1]); Bak("başka programın tuşu alınmaz", ayar.AramaTusu is null && c.TusDinleniyor && Altlar<TextBlock>(c).Any(x => x.IsVisible && x.Text.Contains("başka bir programda"))); KisayolTusu.Kaldir(o, 9);
+        TusBas(tuslar[1]); Bak("boşalınca alınır", ayar.AramaTusu is not null && !c.TusDinleniyor);
+        Sec("Seçili yazıyı ara", tuslar[2]);
+        var kutu = Altlar<TextBox>(c).First(x => x.IsVisible); kutu.Text = program.Ad; Bekle(150); Tikla(Adli("Tuş ver: " + program.Ad)); Bekle(400);
+        Bak("program seçilince hemen tuş bekler", c.TusDinleniyor); tusKutusu = Adli("Kısayol tuşu: " + program.Ad); TusBas(tuslar[3]);
+        Bak("programa tuş saklanır", Ayarlar.Oku(klasor).Kategoriler[1].Ogeler[0].Kisayol is not null); Cek("kisayollar");
+        c.Cekil(); Bekle(200);
+        KisayolBas(kart); Bak("kart tuşu çubuk küçükken de açar", c.Genis && c.AcikSahip == kart && Onde()); Bekle(2600); Bak("fare uzaktayken açık kalır", c.AcikSahip == kart);
+        KisayolBas(kart); Bak("aynı tuş kapatır", c.AcikSahip is null && !c.Genis);
+        KisayolBas(Kisayol.Ara); Bekle(200); Bak("arama kutusu hazır", sr.AramaAcik && Keyboard.FocusedElement is TextBox || Say("yazı kutusu odakta değil"));
+        { var ara = Altlar<TextBox>(c).First(x => x.IsVisible); ara.Text = program.Ad[..2]; Bekle(300); Cek("arama"); ara.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(c)!, 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent }); Bekle(50); Bak("aşağı ok sonuçlara geçer", Keyboard.FocusedElement is Button || Say("odak " + Keyboard.FocusedElement)); }
+        KisayolBas(Kisayol.Ara); Bak("arama aynı tuşla kapanır", c.AcikSahip is null && !c.Genis);
+        acilan.Clear(); KisayolBas(program); Bak("program tuşu açar", acilan.Count == 1 && !c.Genis || Say(string.Join(";", acilan)));
+        var secili = "köy  evi\r\n nedir"; SeciliYazi.Oku = () => Task.FromResult<string?>(secili); baslayan.Clear(); ayar.Tarayici = sec.Yol;
+        KisayolBas(Kisayol.Secili); Bak("seçili yazı aranır", baslayan is [{ } s0] && s0.FileName == sec.Yol && s0.ArgumentList.SequenceEqual(Tarayicilar.AramaSozu(sec.Yol, "köy evi nedir")));
+        secili = "https://example.com/a"; KisayolBas(Kisayol.Secili); Bak("seçili adres açılır", baslayan[^1].ArgumentList is ["https://example.com/a"]);
+        secili = null; KisayolBas(Kisayol.Secili); Bak("seçili yoksa boş arama", baslayan[^1].ArgumentList[^1].Contains("newtab"));
+        kart.Ogeler.Remove(program); c.Kaydet(); Bak("panelden çıkan programın tuşu boşa çıkar", new KisayolTusu(0, KeyInterop.VirtualKeyFromKey(tuslar[3])).Kur(o, 9)); KisayolTusu.Kaldir(o, 9);
+        ortu.Close(); c.Close(); Bak("kapanınca bütün tuşlar bırakılır", tx.Kur(0, 9)); KisayolTusu.Kaldir(0, 9);
+    }
+
     static void Dene(string klasor, string cikti, bool fare, bool kenar)
     {
         var u = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -487,6 +546,7 @@ static class EkranDenemesi
         Renkler.Uygula(ayar.Renkler);
         var c = new Cubuk(ayar, new ModulListesi(ModulListesi.Hepsi()));
         if (cikti == "") { BellekDene(c, ayar); return; }
+        if (TusDenemesi) { TuslarDene(c, ayar, klasor, cikti); return; }
         if (kenar && fare && cikti != klasor) { ArkadaDene(c, ayar, klasor, cikti); return; }
         if (kenar && cikti != klasor) { KenarlarDene(c, ayar, klasor, cikti); return; }
         if (kenar && !fare) { TitremeDene(c, ayar); return; }

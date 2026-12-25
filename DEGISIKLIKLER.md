@@ -1,6 +1,12 @@
 # Değişiklikler
 
-## 0.4.0 (deneniyor)
+## 0.5.0 (deneniyor)
+- Ayarlar > Kısayollar: her karta, programa ve klasöre her yerden çalışan tuş verilir. Aynı tuş açık kartı kapatır. Bir tuş iki işe verilmez; başka programın kullandığı tuş alınmaz.
+- Tuşla panelde arama: panel arama kutusu hazır açılır, Enter ilk sonucu açar, aşağı ok sonuçlara geçer.
+- Seçili yazıyı arama: hangi programda olursan ol seçtiğin yazı tarayıcının kendi arama motorunda aranır. Yazı kopyalanarak okunur, panodaki eski yazı, resim veya dosya geri konur.
+- Esc paneli kapatınca çalıştığın pencereye dönülür.
+
+## 0.4.0
 - Yer kilidi (Ayarlar > Konum): kenara yapışık çubuk kilitli gelir, yanlışlıkla sürüklenmez.
 - Çubuk büyüyünce CPU, RAM, GPU gizlenir, saat kalır (Ayarlar > Görünüm'den kapatılabilir).
 - Kartların arası değişince alttaki sayfa da çubukla aynı genişliğe gelir.
