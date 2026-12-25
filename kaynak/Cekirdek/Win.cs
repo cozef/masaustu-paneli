@@ -65,6 +65,7 @@ internal static class Win
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern nint GetWindowLongPtr(nint pencere, int sira);
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] public static extern nint SetWindowLongPtr(nint pencere, int sira, nint deger);
     [DllImport("user32.dll")] public static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int tus);
     [DllImport("user32.dll")] public static extern bool GetCursorPos(out Nokta n);
     [StructLayout(LayoutKind.Sequential)] public struct Nokta { public int X, Y; }
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(nint pencere);
@@ -86,6 +87,14 @@ internal static class Win
     {
         var b = new EkranBilgisi { Boyut = Marshal.SizeOf<EkranBilgisi>() };
         return GetMonitorInfo(ekran, ref b) ? b : null;
+    }
+
+    /// <summary>Kullanıcının tanıyacağı ad: "1. ekran, soldaki (ana)".</summary>
+    public static string EkranAdi(List<EkranBilgisi> hepsi, EkranBilgisi e)
+    {
+        var sira = hepsi.OrderBy(x => x.Tamami.Sol).ThenBy(x => x.Tamami.Ust).ToList();
+        var yer = sira.Count != 2 || sira[0].Tamami.Sag > sira[1].Tamami.Sol ? "" : sira[0].Ad == e.Ad ? ", soldaki" : ", sağdaki";
+        return $"{sira.FindIndex(x => x.Ad == e.Ad) + 1}. ekran{yer}{(e.Ana ? " (ana)" : "")}";
     }
 
     public static List<EkranBilgisi> Ekranlar()

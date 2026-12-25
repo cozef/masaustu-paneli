@@ -15,6 +15,7 @@ Environment.SetEnvironmentVariable("MASAUSTUPANELI_VERI", klasor);
 if (args is ["ekran", var cikti]) return EkranDenemesi.Calistir(klasor, cikti);
 if (args is ["bellek"]) return EkranDenemesi.Calistir(klasor, "", false);
 if (args is ["kenarlar", var kc]) return EkranDenemesi.Calistir(klasor, kc, false, true);
+if (args is ["arkada", var ac]) return EkranDenemesi.Calistir(klasor, ac, true, true);
 if (args is ["titreme"]) return EkranDenemesi.Calistir(klasor, klasor, false, true);
 if (args is ["kenar"]) return EkranDenemesi.Calistir(klasor, klasor, true, true);
 if (args is ["fare"]) return EkranDenemesi.Calistir(klasor, klasor, true);
@@ -148,6 +149,17 @@ var t = new Thread(() =>
     SonDosyalar.DenemeYeri.Clear();
     Bak("gerçek klasörler Windows'tan", Directory.Exists(SonDosyalar.Klasor(DosyaYeri.Indirilenler)) && Directory.Exists(SonDosyalar.Klasor(DosyaYeri.EkranResimleri)));
     Console.WriteLine($"  ekran resmi: {SonDosyalar.Listele(DosyaYeri.EkranResimleri).Count}");
+
+    // Kenarda bekleme
+    var (e1, e2) = (D(0, 0, 2560, 1600), D(2560, 0, 4480, 1080));
+    bool Kn(string k, Win.Dikdortgen e, Win.Dikdortgen c, int x, int y) => Yerlesim.KenardaMi(k, e, c, x, y, 4, 18, 200, [e1, e2]);
+    var cu = D(1200, 1, 1850, 112);
+    Bak("üst kenarda", Kn("Ust", e1, cu, 1500, 0) && !Kn("Ust", e1, cu, 1500, 30));
+    Bak("hizası dışında çıkmaz", !Kn("Ust", e1, cu, 2500, 0) && !Kn("Ust", e1, cu, 100, 0));
+    Bak("görev çubuğunun altındaki kenar", Kn("Alt", e1, D(1200, 1420, 1850, 1528), 1500, 1599));
+    Bak("öbür ekranla bitişik kenar geniş tutulur", Kn("Sag", e1, D(2460, 400, 2560, 900), 2545, 600) && !Kn("Sag", e2, D(4380, 300, 4480, 800), 4465, 500) && Kn("Sag", e2, D(4380, 300, 4480, 800), 4479, 500));
+    Bak("öbür ekrandayken çıkmaz", !Kn("Ust", e1, cu, 2600, 0));
+    Bak("en yakın kenar", Yerlesim.EnYakinKenar(e1, cu) == "Ust" && Yerlesim.EnYakinKenar(e1, D(0, 400, 100, 900)) == "Sol");
 
     // Araçlar
     var sg = Araclar.SimgelerGorunuyor;

@@ -51,6 +51,72 @@ static class EkranDenemesi
     [DllImport("user32.dll")] static extern void mouse_event(int f, int x, int y, int v, nint e);
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(nint p);
 
+    [DllImport("user32.dll")] static extern nint GetWindow(nint p, uint yon);
+
+    /// <summary>Arkada durma, kenarda bekleyince öne çıkma ve Konum menüsü; sahte fareyle, bütün ekranlarda.</summary>
+    static void ArkadaDene(Cubuk c, Ayarlar ayar, string klasor, string cikti)
+    {
+        var f = (X: -9999, Y: -9999); c.FareYeri = () => f;
+        c.PreviewMouseLeftButtonDown += (_, e) => e.Handled = true;
+        c.Show(); Bekle(1300);
+        var p = new WindowInteropHelper(c).Handle;
+        Win.Dikdortgen Yer() { Win.GetWindowRect(p, out var d); return d; }
+        var ekranlar = Win.Ekranlar();
+        var basili = false; c.FareBasili = () => basili;
+        ayar.KenarBekleme = 500; c.OndeKalsin(false);
+        var ortu = new Window { WindowStyle = WindowStyle.None, ShowActivated = false, ShowInTaskbar = false, Background = Brushes.DarkSlateGray, Width = 60, Height = 60, Left = -5000 };
+        ortu.Show(); var o = new WindowInteropHelper(ortu).Handle;
+        bool Onde() { for (var h = GetWindow(p, 2); h != 0; h = GetWindow(h, 2)) if (h == o) return true; return false; } // çubuktan sonra örtü geliyorsa çubuk öndedir
+        foreach (var e in ekranlar)
+            foreach (var k in new[] { "Ust", "Alt", "Sol", "Sag" })
+            {
+                var ad = $"{Win.EkranAdi(ekranlar, e)} {k}";
+                f = (-9999, -9999); c.Yapistir(k, e.Ad); Bekle(1000);
+                var y = Yer(); Win.SetWindowPos(o, 0, y.Sol, y.Ust, y.En, y.Boy, Win.Etkinlestirme); Bekle(60);
+                Bak($"{ad}: istenen ekranda", y.Sol >= e.Calisma.Sol && y.Sag <= e.Calisma.Sag && y.Ust >= e.Calisma.Ust && y.Alt <= e.Calisma.Alt);
+                Bak($"{ad}: pencerenin arkasında", !Onde() && !c.Genis);
+                var (ox, oy) = ((y.Sol + y.Sag) / 2, (y.Ust + y.Alt) / 2);
+                f = k switch { "Ust" => (ox, e.Tamami.Ust), "Alt" => (ox, e.Tamami.Alt - 1), "Sol" => (e.Tamami.Sol, oy), _ => (e.Tamami.Sag - 1, oy) };
+                Bekle(250); Bak($"{ad}: hemen çıkmaz", !c.Genis);
+                Bekle(650); Bak($"{ad}: bekleyince öne çıkar ({c.Genis}, {Onde()})", c.Genis && Onde());
+                f = (ox, oy); Bekle(1500); Bak($"{ad}: üstündeyken kalır", c.Genis && Onde());
+                f = (-9999, -9999); Bekle(1000); Bak($"{ad}: çekilince arkaya geçer", !c.Genis && !Onde());
+            }
+        // Kısa uğrama ve geçiş
+        var ana = ekranlar.Find(e => e.Ana); c.Yapistir("Ust", ana.Ad); Bekle(1000); var q = Yer();
+        for (var i = 0; i < 4; i++) { f = (q.Sol + 50, 0); Bekle(250); f = (q.Sol + 50, 300); Bekle(200); }
+        Bak("kenara uğrayıp geçince çıkmaz", !c.Genis);
+        basili = true; f = (q.Sol + 50, 0); Bekle(1000); Bak("bir şey sürüklerken daha uzun bekler", !c.Genis);
+        Bekle(900); Bak("dosya sürüklerken de çıkar", c.Genis); basili = false; f = (-9999, -9999); Bekle(1900);
+        c.OneGel(); Bekle(100); Bak("kısayola basınca öne gelir", Onde() && c.Genis); Bekle(3000); Bak("sonra arkaya döner", !Onde() && !c.Genis);
+        c.OndeKalsin(true); Bekle(100); Bak("önde kalsın seçilince hep önde", Onde() && !c.Genis);
+        f = (q.Sol + 50, 0); Bekle(900); Bak("önde kalırken kenar beklemesi çalışmaz", !c.Genis); f = (-9999, -9999);
+        Bak("saklanır", Ayarlar.Oku(klasor) is { HepUstte: true, KenarBekleme: 500 });
+
+        // Konum menüsü
+        var m = c.KonumMenusu(); var hepsi = m.Items.OfType<MenuItem>().ToList();
+        string[] Gorunen() => [.. hepsi.Where(x => x.Visibility == Visibility.Visible).Select(x => (string)x.Header)];
+        Console.WriteLine("  menü: " + string.Join(" | ", Gorunen()));
+        if (ekranlar.Count > 1)
+        {
+            var oteki = ekranlar.Find(e => !e.Ana); var sira = hepsi.FindIndex(x => (string)x.Header == Win.EkranAdi(ekranlar, oteki));
+            hepsi[sira].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Bak("ekrana basınca kenarlar onun altında açılır", Gorunen().Length == ekranlar.Count + 4 && hepsi.Skip(sira + 1).Take(4).All(x => x.Visibility == Visibility.Visible) && hepsi[sira].StaysOpenOnClick);
+            hepsi[sira + 4].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Bekle(200);
+            Bak("Sağ deyince o ekranın sağına gider", ayar.Ekran == oteki.Ad && ayar.Kenar == "Sag" && Yer().Sag == oteki.Calisma.Sag);
+            using var tut = c.Tut(); c.ContextMenu!.PlacementTarget = c; c.ContextMenu.IsOpen = true; Bekle(300);
+            m.IsSubmenuOpen = true; Bekle(400);
+            var kok = (FrameworkElement)PresentationSource.FromVisual(hepsi.Count > 0 ? (Visual)m.Items[0]! : c)!.RootVisual;
+            var r = new RenderTargetBitmap((int)(kok.ActualWidth * 2), (int)(kok.ActualHeight * 2), 192, 192, PixelFormats.Pbgra32); r.Render(kok);
+            var en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(r)); using (var w = File.Create(Path.Combine(cikti, "menu.png"))) en.Save(w);
+            c.ContextMenu.IsOpen = false; Bekle(100);
+            c.Yapistir("Ust", ana.Ad); Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First().AyarAc(); Bekle(300);
+            var s = new RenderTargetBitmap((int)(c.ActualWidth * 1.3), (int)(c.ActualHeight * 1.3), 125, 125, PixelFormats.Pbgra32); s.Render((Visual)c.Content);
+            en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(s)); using (var w = File.Create(Path.Combine(cikti, "ayar.png"))) en.Save(w);
+        }
+        ortu.Close(); c.Close();
+    }
+
     /// <summary>Dört kenara yapışma, aralık ayarı ve ad gizleme; bütün ekranlarda.</summary>
     static void KenarlarDene(Cubuk c, Ayarlar ayar, string klasor, string cikti)
     {
@@ -317,6 +383,7 @@ static class EkranDenemesi
         Renkler.Uygula(ayar.Renkler);
         var c = new Cubuk(ayar, new ModulListesi(ModulListesi.Hepsi()));
         if (cikti == "") { BellekDene(c, ayar); return; }
+        if (kenar && fare && cikti != klasor) { ArkadaDene(c, ayar, klasor, cikti); return; }
         if (kenar && cikti != klasor) { KenarlarDene(c, ayar, klasor, cikti); return; }
         if (kenar && !fare) { TitremeDene(c, ayar); return; }
         if (kenar) { KenarDene(c, ayar); return; }

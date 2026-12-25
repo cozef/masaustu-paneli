@@ -1,6 +1,8 @@
 # Değişiklikler
 
 ## 0.4.0 (deneniyor)
+- "Öbür pencerelerin önünde kalsın" kapalıyken çubuk pencerelerin arkasında durur; fare ekranın o kenarında, çubuğun hizasında bekleyince öne çıkar, çekilince arkaya döner. Bekleme Ayarlar'da: Kısa 0,4, Orta 0,8, Uzun 1,5 saniye. Bir şey sürüklenirken en az 1,5 saniye.
+- Sağ tık menüsünde Konum: ekranlar alt alta durur, birine basınca Üst, Alt, Sol, Sağ onun altında açılır. Ayarlar'da da ekran seçilir.
 - Uygulamanın simgesi var. Kısayola basınca çubuk pencerelerin önüne gelir ve kısa süre açılır; panel zaten açıksa da böyledir.
 - Çubuk üste, alta, sola veya sağa yapışır (sağ tık menüsü ve Ayarlar). Solda ve sağda dikey durur, sayfalar yana açılır. Kenar boyunca kaydırınca yapışık kalır, uzağa bırakınca serbest olur.
 - Ayarlar'da kartların arası: Bitişik, Dar, Orta, Geniş. İstenirse kartların adları gizlenir. Kart genişliği artık adı kadardır, uzun adlar kesilmez.

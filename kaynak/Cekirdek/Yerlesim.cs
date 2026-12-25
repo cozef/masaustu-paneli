@@ -25,6 +25,23 @@ internal static class Yerlesim
     public static bool YukariAc(Win.Dikdortgen alan, Win.Dikdortgen cubuk, int panelBoyu) =>
         cubuk.Alt + panelBoyu > alan.Alt && cubuk.Ust - alan.Ust > alan.Alt - cubuk.Alt;
 
+    public static string EnYakinKenar(Win.Dikdortgen ekran, Win.Dikdortgen cubuk) =>
+        new[] { ("Ust", cubuk.Ust - ekran.Ust), ("Alt", ekran.Alt - cubuk.Alt), ("Sol", cubuk.Sol - ekran.Sol), ("Sag", ekran.Sag - cubuk.Sag) }.MinBy(x => x.Item2).Item1;
+
+    /// <summary>Fare, ekranın o kenarında ve çubuğun hizasında mı? Kenarın ötesinde başka ekran varsa fare orada durmaz, bu yüzden şerit geniş tutulur.</summary>
+    public static bool KenardaMi(string kenar, Win.Dikdortgen ekran, Win.Dikdortgen cubuk, int x, int y, int ince, int kalin, int tasma, IEnumerable<Win.Dikdortgen> ekranlar)
+    {
+        if (x < ekran.Sol || x >= ekran.Sag || y < ekran.Ust || y >= ekran.Alt) return false;
+        var (uzak, ox, oy) = kenar switch
+        {
+            "Ust" => (y - ekran.Ust, x, ekran.Ust - 1), "Alt" => (ekran.Alt - 1 - y, x, ekran.Alt),
+            "Sol" => (x - ekran.Sol, ekran.Sol - 1, y), _ => (ekran.Sag - 1 - x, ekran.Sag, y),
+        };
+        var acik = ekranlar.Any(e => ox >= e.Sol && ox < e.Sag && oy >= e.Ust && oy < e.Alt);
+        var hizada = kenar is "Ust" or "Alt" ? x >= cubuk.Sol - tasma && x < cubuk.Sag + tasma : y >= cubuk.Ust - tasma && y < cubuk.Alt + tasma;
+        return hizada && uzak < (acik ? kalin : ince);
+    }
+
     /// <summary>Sola veya sağa yapışık dikey çubuk için aynı hesap, eksenler yer değiştirerek yapılır.</summary>
     public static Win.Dikdortgen Cevir(Win.Dikdortgen d) => new() { Sol = d.Ust, Ust = d.Sol, Sag = d.Alt, Alt = d.Sag };
 

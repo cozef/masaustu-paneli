@@ -18,7 +18,9 @@ internal interface IPanelEvi
     void Kaydet();
     /// <summary>Düğmeler, aralık veya kenar değişince çubuğu yeniden ölçer.</summary>
     void CubuguKur();
-    void Yapistir(string kenar);
+    /// <summary>Ekran verilmezse çubuk durduğu ekranda kalır.</summary>
+    void Yapistir(string kenar, string? ekran = null);
+    void OndeKalsin(bool evet);
     void Bildir(string yazi);
     /// <summary>Pencere veya menü açıkken panel kapanmasın: using (ev.Tut()) { ... }</summary>
     IDisposable Tut();

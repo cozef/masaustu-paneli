@@ -10,7 +10,10 @@ internal sealed class Ayarlar
     public string? Ekran { get; set; }
     public double OranX { get; set; } = 0.5;
     public double OranY { get; set; } = 0.008;
+    /// <summary>Hayır ise çubuk pencerelerin arkasında durur, fare ekranın kenarında bekleyince öne çıkar.</summary>
     public bool HepUstte { get; set; } = true;
+    /// <summary>Öne çıkmak için kenarda bekleme, milisaniye.</summary>
+    public int KenarBekleme { get; set; } = 800;
     /// <summary>Ust, Alt, Sol, Sag: o kenara yapışık. Boş: serbest, bırakıldığı yerde.</summary>
     public string? Kenar { get; set; }
     /// <summary>Kartların arası: 0 bitişik, 1 dar, 2 orta, 3 geniş.</summary>
@@ -51,6 +54,7 @@ internal sealed class Ayarlar
     {
         Surum = 2;
         Aralik = Math.Clamp(Aralik, 0, 3);
+        KenarBekleme = Math.Clamp(KenarBekleme, 100, 5000);
         if (Kenar is not ("Ust" or "Alt" or "Sol" or "Sag")) Kenar = null;
         var hazir = Kategoriler is null ? Baslangic(klasor) : null;
         Kategoriler ??= hazir ?? Kategori.Ilk();

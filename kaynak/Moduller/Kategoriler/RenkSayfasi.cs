@@ -77,9 +77,15 @@ internal sealed class RenkSayfasi
         }
         (string, Func<bool>, Action) Ayar(string ad, Func<bool> secili, Action yap) => (ad, secili, () => { yap(); ev.CubuguKur(); ev.Kaydet(); });
         (string, Func<bool>, Action) Yer(string ad, string kenar) => (ad, () => a.Kenar == kenar, () => { ev.Yapistir(kenar); TazeleIste?.Invoke(); });
+        var ekranlar = Win.Ekranlar();
+        var simdiki = ekranlar.Find(e => e.Ad == a.Ekran) is { Boyut: > 0 } s0 ? s0.Ad : ekranlar.Find(e => e.Ana).Ad;
+        (string, Func<bool>, Action) Bekle(string ad, int ms) => (ad, () => a.KenarBekleme == ms, () => { a.KenarBekleme = ms; ev.Kaydet(); });
         Sira("Kartların arası", [.. new[] { "Bitişik", "Dar", "Orta", "Geniş" }.Select((ad, i) => Ayar(ad, () => a.Aralik == i, () => a.Aralik = i))]);
         Sira("Adları", [Ayar("Görünsün", () => a.Adlar, () => a.Adlar = true), Ayar("Gizlensin", () => !a.Adlar, () => a.Adlar = false)]);
+        if (ekranlar.Count > 1) Sira("Ekran", [.. ekranlar.Select(e => ((string, Func<bool>, Action))(Win.EkranAdi(ekranlar, e), () => e.Ad == simdiki, () => { ev.Yapistir(a.Kenar ?? "Ust", e.Ad); TazeleIste?.Invoke(); }))]);
         Sira("Yapışsın", [Yer("Üste", "Ust"), Yer("Alta", "Alt"), Yer("Sola", "Sol"), Yer("Sağa", "Sag")]);
+        Sira("Pencerelerin", [("Önünde kalsın", () => a.HepUstte, () => ev.OndeKalsin(true)), ("Arkasında dursun, kenarda bekleyince çıksın", () => !a.HepUstte, () => ev.OndeKalsin(false))]);
+        Sira("Kenarda bekleme", [Bekle("Kısa", 400), Bekle("Orta", 800), Bekle("Uzun", 1500)]);
         return w;
     }
 
