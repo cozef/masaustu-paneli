@@ -12,6 +12,7 @@ internal abstract class YuzdeModulu(string ad, string kisaAd) : IModul
 
     public string Ad => ad;
     public FrameworkElement CubukGorunusu => halka;
+    public bool BuyuyunceGizle => true;
 
     /// <summary>Yüzde ve üstüne gelince görünecek yazı. Henüz bilinmiyorsa yüzde boş döner.</summary>
     public abstract (double? Yuzde, string Ayrinti) Oku();

@@ -16,6 +16,11 @@ internal sealed class Ayarlar
     public int KenarBekleme { get; set; } = 800;
     /// <summary>Ust, Alt, Sol, Sag: o kenara yapışık. Boş: serbest, bırakıldığı yerde.</summary>
     public string? Kenar { get; set; }
+    /// <summary>Yer kilidi. Boş: kullanıcı seçmedi, kenara yapışıkken kilitli sayılır.</summary>
+    public bool? Kilit { get; set; }
+    [JsonIgnore] public bool YeriKilitli => Kilit ?? Kenar is not null;
+    /// <summary>Çubuk büyüyünce CPU, RAM, GPU gizlensin.</summary>
+    public bool OlcerleriGizle { get; set; } = true;
     /// <summary>Kartların arası: 0 bitişik, 1 dar, 2 orta, 3 geniş.</summary>
     public int Aralik { get; set; } = 1;
     public bool Adlar { get; set; } = true;

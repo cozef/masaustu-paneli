@@ -111,7 +111,8 @@ internal sealed class AyarSayfasi
         Baslik("Görünüm", "Çubuğun üstündeki kartlar nasıl dursun?");
         Grup(
             Satir("Kartların arası", "Daraltınca çubuk kısalır.", Dilimler("Kartların arası", [.. new[] { "Bitişik", "Dar", "Orta", "Geniş" }.Select((ad, i) => (ad, i))], () => A.Aralik, i => { A.Aralik = i; Kur(); })),
-            Satir("Kartların adı", "Kapalıyken yalnız simgeler kalır, üstüne gelince adı çıkar.", Anahtar("Kartların adı", A.Adlar, x => { A.Adlar = x; Kur(); })));
+            Satir("Kartların adı", "Kapalıyken yalnız simgeler kalır, üstüne gelince adı çıkar.", Anahtar("Kartların adı", A.Adlar, x => { A.Adlar = x; Kur(); })),
+            Satir("Büyüyünce CPU, RAM, GPU gizlensin", "Çubuk küçükken hep görünürler. Büyüyünce yerlerini kartlara bırakırlar.", Anahtar("Büyüyünce göstergeleri gizle", A.OlcerleriGizle, x => { A.OlcerleriGizle = x; Kur(); })));
     }
 
     void Davranis()
@@ -247,9 +248,9 @@ internal sealed class AyarSayfasi
             harita.Children.Add(kutu);
         }
         govde.Children.Add(harita);
-        var not = Aciklama(A.Kenar is null ? "Çubuk şu an serbest: tutup sürüklediğin yerde durur." : "Çubuğu tutup kenardan uzağa sürüklersen serbest kalır.");
-        not.Margin = new(0, 12, 0, 0);
-        govde.Children.Add(not);
+        var kilit = Satir("Yerini kilitle", "Elin takılsa da çubuk yerinden oynamaz. Kapatınca tutup istediğin yere sürüklersin.", Anahtar("Yerini kilitle", A.YeriKilitli, x => { A.Kilit = x; ev.Kaydet(); }));
+        Grup(kilit);
+        ((Border)govde.Children[^1]).Margin = new(0, 14, 0, 0);
     }
 
     void KartListesi()

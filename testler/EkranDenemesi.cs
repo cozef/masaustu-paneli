@@ -252,6 +252,17 @@ static class EkranDenemesi
         var hd = Win.Ekranlar()[^1]; Tikla(Altlar<Button>(c).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == Win.EkranAdi(Win.Ekranlar(), hd) + ": Alt")); Bekle(300);
         Bak("haritadan kenar seçilir, sayfa Konum'da kalır", ayar.Kenar == "Alt" && ayar.Ekran == hd.Ad && Yer().Alt == hd.Calisma.Alt && Yazar(c, "Konum")); c.PanelKapat();
 
+        // Yer kilidi ve göstergeler
+        CheckBox An(string ad) => Altlar<CheckBox>(c).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == ad);
+        void Cevir(string ad) { var a = An(ad); a.IsChecked = a.IsChecked != true; a.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent)); Bekle(150); }
+        Bak("yapışıkken kilitli gelir", ayar.Kilit is null && ayar.YeriKilitli && new Ayarlar().YeriKilitli == false);
+        serit.AyarAc(AyarBolumu.Konum); Bekle(200); Resim("kilit"); Cevir("Yerini kilitle"); Bak("kilit açılır ve saklanır", !ayar.YeriKilitli && Ayarlar.Oku(klasor).Kilit == false);
+        Cevir("Yerini kilitle"); Bak("yeniden kilitlenir", ayar.YeriKilitli); c.PanelKapat();
+        var olcer = Altlar<StackPanel>(c).First(x => x.Name == "Olcerler");
+        c.Genislet(); Bekle(150); Bak("büyükken CPU, RAM, GPU görünmez, saat durur", c.Genis && !olcer.IsVisible && Altlar<TextBlock>(c).Any(x => x.IsVisible && x.Text == DateTime.Now.ToString("HH:mm"))); Resim("olcersiz");
+        Kucult(); Bak("küçükken görünür", !c.Genis && olcer.IsVisible && Altlar<Halka>(olcer).Count(x => x.IsVisible) == 3); Resim("kucuk");
+        serit.AyarAc(AyarBolumu.Gorunum); Bekle(200); Cevir("Büyüyünce göstergeleri gizle"); Bak("istenirse büyükken de görünür", olcer.IsVisible && !Ayarlar.Oku(klasor).OlcerleriGizle); Cevir("Büyüyünce göstergeleri gizle"); c.PanelKapat();
+
         // Aralık ve adlar
         var ana = Win.Ekranlar().Find(e => e.Ana); ayar.Ekran = ana.Ad; Kucult(); c.Yapistir("Ust"); c.Genislet(); Bekle(150);
         Button Dg(string ad) => Altlar<Button>(c).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == ad);
@@ -524,9 +535,9 @@ static class EkranDenemesi
         Bak("bıraktığın kategori açıldı", c.AcikSahip == ayar.Kategoriler[1]);
         var acik = Yer();
         Bak("altta yer yokken yukarı açılır, çubuk oynamaz", acik.Alt == genis.Alt && acik.Ust < genis.Ust);
-        var saat = Altlar<Halka>(c).First();
+        var saat = Altlar<TextBlock>(c).First(x => x.IsVisible && x.Text == DateTime.Now.ToString("HH:mm"));
         Bak("yalnız taşımaya izin veren reddedilir", Birak(new DataObject(DataFormats.FileDrop, new[] { @"C:\Windows" }), hedef, 2) == 0 && ayar.Kategoriler[1].Ogeler.Count == 3);
-        Bak("gösterge üstüne bırakılan alınmaz", Birak(new DataObject(DataFormats.FileDrop, new[] { @"C:\Windows" }), saat, 7) == 0);
+        Bak("saat üstüne bırakılan alınmaz", Birak(new DataObject(DataFormats.FileDrop, new[] { @"C:\Windows" }), saat, 7) == 0);
 
         // Gerçek programlar ve arama
         foreach (var o in Kabuk.Masaustundekiler().Take(14)) Kategoriler.Koy(ayar.Kategoriler, o, ayar.Kategoriler[2]);

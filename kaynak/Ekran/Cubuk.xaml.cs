@@ -33,6 +33,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     readonly Win.OlayIsleyici onDegisti; // Windows bunu saklar; silinmesin diye alanda durur
     nint pencere, kanca, onceki;
     readonly List<Rectangle> ayraclar = [];
+    readonly StackPanel olcerler = new() { Name = "Olcerler" }; // CPU, RAM, GPU
     double olcek = Buyukluk;
     bool yerlesti, tasiniyor, ters, dik; // ters: panel yukarı veya sola açılır; dik: çubuk dikey
     long sonIceride, acilmasin, kenarda; // milisaniye
@@ -55,12 +56,11 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         araclar = new AracDugmeleri(this);
         Gizli.Children.Add(araclar.Cubukta);
         AracYeri.Child = araclar.Altta;
-        var sira = 0;
-        foreach (var g in moduller.Gorunusler)
-        {
-            if (sira++ is 0 or 3) Sira.Children.Add(Ayrac());
-            Sira.Children.Add(g);
-        }
+        Sira.Children.Add(Ayrac());
+        foreach (var g in moduller.Gorunusler(true)) olcerler.Children.Add(g);
+        olcerler.Children.Add(Ayrac());
+        Sira.Children.Add(olcerler);
+        foreach (var g in moduller.Gorunusler(false)) Sira.Children.Add(g);
         Topmost = ayarlar.HepUstte;
 
         onDegisti = (_, _, _, _, _, _, _) => TamEkranaBak();
@@ -242,7 +242,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         if (e.LeftButton != MouseButtonState.Pressed) { basilan = null; return; }
         if (basilan is not { } b || (e.GetPosition(this) - b).Length < 5) return;
         basilan = null;
-        Tasi(DragMove);
+        if (!ayarlar.YeriKilitli) Tasi(DragMove);
     }
 
     /// <summary>
@@ -307,6 +307,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         PanelKapat();
         ayarlar.Ekran = ekran ?? Ekranim()?.Ad;
         ayarlar.Kenar = kenar;
+        ayarlar.Kilit = null; // yeni yerinde yeniden kilitli
         (ayarlar.OranX, ayarlar.OranY) = (.5, .5);
         KenaraOturt();
         CubuguKur();
@@ -361,7 +362,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         if (pencere == 0 || Ekranim() is not { } e) return;
         dik = ayarlar.Kenar is "Sol" or "Sag";
         var yon = dik ? Orientation.Vertical : Orientation.Horizontal;
-        Sira.Orientation = Gizli.Orientation = serit.Orientation = sonDosyalar.Orientation = araclar.Cubukta.Orientation = yon;
+        Sira.Orientation = Gizli.Orientation = olcerler.Orientation = serit.Orientation = sonDosyalar.Orientation = araclar.Cubukta.Orientation = yon;
         Sira.Margin = dik ? new(5, 12, 5, 12) : new(12, 5, 12, 5);
         serit.HorizontalAlignment = HorizontalAlignment.Center;
         var kucuk = new[] { 32d, 36, 40, 42 }[ayarlar.Aralik];
@@ -372,8 +373,8 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         if (sahip is null) DockPanel.SetDock(Sira, dik ? Dock.Left : Dock.Top);
 
         var alan = (dik ? e.Calisma.Boy : e.Calisma.En) / VisualTreeHelper.GetDpi(this).DpiScaleX - 2;
-        var gorunen = Gizli.Visibility;
-        Gizli.Visibility = Visibility.Visible;
+        var genis = Genis;
+        HaliGoster(true);
         serit.MaxWidth = serit.MaxHeight = double.PositiveInfinity;
         double Gereken(double bosluk, bool adlar)
         {
@@ -402,7 +403,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
             if (dik) serit.MaxHeight = Math.Max(120, yer); else serit.MaxWidth = Math.Max(200, yer);
             Olculsun(Sira);
         }
-        Gizli.Visibility = gorunen;
+        HaliGoster(genis);
         if (Govde.LayoutTransform is not ScaleTransform { ScaleX: var x } || x != olcek) Govde.LayoutTransform = new ScaleTransform(olcek, olcek);
     }
 
@@ -424,11 +425,18 @@ internal sealed partial class Cubuk : Window, IPanelEvi
 
     public bool Genis => Gizli.Visibility == Visibility.Visible;
 
+    /// <summary>Küçükken göstergeler, büyükken kartlar. Göstergeler zaten hep küçük hâlde durduğu için büyüyünce yer kaplamaz.</summary>
+    void HaliGoster(bool genis)
+    {
+        Gizli.Visibility = genis ? Visibility.Visible : Visibility.Collapsed;
+        olcerler.Visibility = genis && ayarlar.OlcerleriGizle ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     public void Genislet()
     {
         if (Genis) return;
         OneAl();
-        Gizli.Visibility = Visibility.Visible;
+        HaliGoster(true);
         sonIceride = Simdi;
         daralt.Start();
     }
@@ -442,7 +450,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         sonIceride = Simdi + 2000;
     }
 
-    void Daralt() { daralt.Stop(); Gizli.Visibility = Visibility.Collapsed; SirayaGec(); }
+    void Daralt() { daralt.Stop(); HaliGoster(false); SirayaGec(); }
 
     public object? AcikSahip => sahip;
     public event Action? SahipDegisti;

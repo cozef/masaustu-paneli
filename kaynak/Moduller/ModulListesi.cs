@@ -13,7 +13,7 @@ internal sealed class ModulListesi(IEnumerable<IModul> moduller) : IDisposable
     readonly List<Kayitli> liste = [.. moduller.Select(m => new Kayitli(m))];
     bool suruyor;
 
-    public IEnumerable<FrameworkElement> Gorunusler => liste.Select(k => k.Modul.CubukGorunusu);
+    public IEnumerable<FrameworkElement> Gorunusler(bool gizlenen) => liste.Where(k => k.Modul.BuyuyunceGizle == gizlenen).Select(k => k.Modul.CubukGorunusu);
 
     public async Task Yenile()
     {

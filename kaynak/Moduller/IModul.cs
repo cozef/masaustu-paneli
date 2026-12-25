@@ -10,6 +10,9 @@ internal interface IModul : IDisposable
     /// <summary>Çubukta duracak görünüş. Bir kez istenir.</summary>
     FrameworkElement CubukGorunusu { get; }
 
+    /// <summary>Çubuk büyüyünce yer açmak için gizlenebilir mi? (CPU, RAM, GPU)</summary>
+    bool BuyuyunceGizle => false;
+
     /// <summary>Bilgiyi toplar. Arka planda çalışır, ekrana dokunmaz.</summary>
     void Olc();
 
