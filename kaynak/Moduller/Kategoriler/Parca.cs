@@ -25,6 +25,23 @@ internal static class Parca
         return d;
     }
 
+    public const double DugmeEni = 80;
+
+    /// <summary>Çubuktaki renkli simgeli düğme.</summary>
+    public static Button BuyukDugme(string simge, string renk, string ad, Action tikla)
+    {
+        var y = Yazi(ad, 11.5);
+        (y.HorizontalAlignment, y.TextTrimming, y.Margin) = (HorizontalAlignment.Center, TextTrimming.CharacterEllipsis, new(0, 3, 0, 0));
+        var d = Dugme(new StackPanel { Children = { Simgeler.Renkli(simge, renk, 30), y } }, "Dugme", ad, tikla);
+        (d.Width, d.Padding, d.HorizontalContentAlignment) = (DugmeEni, new(1, 5, 1, 4), HorizontalAlignment.Stretch);
+        return d;
+    }
+
+    public static void Sec(Button d, bool secili)
+    {
+        if (secili) d.SetResourceReference(Control.BackgroundProperty, "Secili"); else d.ClearValue(Control.BackgroundProperty);
+    }
+
     public static TextBox Kutu(string metin, string ipucu, double en)
     {
         var k = new TextBox { Text = metin, Tag = ipucu, Width = en };
@@ -51,7 +68,7 @@ internal static class Parca
     }
 
     /// <summary>Tutup çekince sürüklemeyi başlatır; kısa tıklamayı bozmaz.</summary>
-    public static void Surukle(ButtonBase d, Func<DataObject> veri)
+    public static void Surukle(ButtonBase d, Func<DataObject> veri, DragDropEffects izin = DragDropEffects.Move)
     {
         Point? ilk = null;
         d.PreviewMouseLeftButtonDown += (_, e) => ilk = e.GetPosition(d);
@@ -63,7 +80,7 @@ internal static class Parca
             if (Math.Abs(f.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(f.Y) < SystemParameters.MinimumVerticalDragDistance) return;
             ilk = null;
             d.ReleaseMouseCapture();
-            DragDrop.DoDragDrop(d, veri(), DragDropEffects.Move);
+            DragDrop.DoDragDrop(d, veri(), izin);
         };
     }
 }

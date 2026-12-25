@@ -63,6 +63,8 @@ internal sealed class Ayarlar
         r.Vurgu = RenkKodu.Duzelt(r.Vurgu) ?? ilk.Vurgu;
         r.Uyari = RenkKodu.Duzelt(r.Uyari) ?? ilk.Uyari;
         r.CokYuksek = RenkKodu.Duzelt(r.CokYuksek) ?? ilk.CokYuksek;
+        r.Indirilenler = RenkKodu.Duzelt(r.Indirilenler) ?? ilk.Indirilenler;
+        r.EkranResimleri = RenkKodu.Duzelt(r.EkranResimleri) ?? ilk.EkranResimleri;
         if (hazir is not null) // bir kez alınır, kısayolların kopyası da saklanır
         {
             foreach (var o in Kategoriler.SelectMany(k => k.Ogeler)) if (o.Kopya is null) Kabuk.KopyaAl(o, klasor);

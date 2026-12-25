@@ -44,6 +44,8 @@ internal sealed class PanelRenkleri
     public string Vurgu { get; set; } = "#5B9DFF";
     public string Uyari { get; set; } = "#FFC65C";
     public string CokYuksek { get; set; } = "#FF6B5C";
+    public string Indirilenler { get; set; } = "#5468E8";
+    public string EkranResimleri { get; set; } = "#B85CD6";
 }
 
 /// <summary>Kategorilerin üstünde yapılan işler. Diskteki dosyalara dokunmaz.</summary>

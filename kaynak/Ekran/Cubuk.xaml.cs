@@ -10,6 +10,7 @@ using System.Windows.Threading;
 using MasaustuPaneli.Cekirdek;
 using MasaustuPaneli.Moduller;
 using MasaustuPaneli.Moduller.Kategoriler;
+using MasaustuPaneli.Moduller.SonDosyalar;
 
 namespace MasaustuPaneli.Ekran;
 
@@ -22,8 +23,10 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     readonly Ayarlar ayarlar;
     readonly ModulListesi moduller;
     readonly KategoriSeridi serit;
+    readonly SonDosyalarSeridi sonDosyalar;
     readonly DispatcherTimer zaman = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
-    readonly DispatcherTimer genislet = new() { Interval = TimeSpan.FromMilliseconds(130) }, daralt = new() { Interval = TimeSpan.FromMilliseconds(700) };
+    readonly DispatcherTimer genislet = new() { Interval = TimeSpan.FromMilliseconds(130) }, daralt = new() { Interval = TimeSpan.FromMilliseconds(700) },
+        bosalt = new(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromSeconds(4) };
     readonly Win.OlayIsleyici onDegisti; // Windows bunu saklar; silinmesin diye alanda durur
     nint pencere, kanca;
     bool yerlesti, tasiniyor, yukari;
@@ -38,6 +41,8 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         serit = new KategoriSeridi(this);
         Gizli.Children.Add(Ayrac());
         Gizli.Children.Add(serit);
+        Gizli.Children.Add(Ayrac());
+        Gizli.Children.Add(sonDosyalar = new SonDosyalarSeridi(this));
         var sira = 0;
         foreach (var g in moduller.Gorunusler)
         {
@@ -50,6 +55,8 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         zaman.Tick += (_, _) => Yenile();
         genislet.Tick += (_, _) => { genislet.Stop(); if (IsMouseOver) Genislet(); };
         daralt.Tick += (_, _) => { if (IsMouseOver || sahip is not null || tutan > 0 || tasiniyor) return; daralt.Stop(); Daralt(); };
+        // Panel kapandıktan sonra resimlerin ve simgelerin belleği Windows'a geri verilir.
+        bosalt.Tick += (_, _) => { bosalt.Stop(); if (sahip is null) BellegiBosalt(); };
         MouseEnter += (_, _) => genislet.Start();
         MouseLeave += (_, _) => { genislet.Stop(); daralt.Start(); };
         ContextMenuOpening += (_, _) => tutan++;
@@ -69,6 +76,14 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         ContentRendered += (_, _) => { yerlesti = true; Yerlestir(); Opacity = 1; Yenile(); zaman.Start(); };
         SizeChanged += (_, _) => Yerlestir();
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(Yerlestir);
+    }
+
+    /// <summary>Resimlerin asıl belleği .NET'in dışındadır ve ancak ikinci geçişte bırakılır.</summary>
+    static void BellegiBosalt()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect(2, GCCollectionMode.Aggressive, true, true);
     }
 
     static Rectangle Ayrac()
@@ -173,7 +188,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     public void Genislet()
     {
         if (Genis) return;
-        if (Ekranim() is { } e) serit.MaxWidth = Math.Max(200, e.Calisma.En / VisualTreeHelper.GetDpi(this).DpiScaleX / Buyukluk - 430);
+        if (Ekranim() is { } e) serit.Sigdir(e.Calisma.En / VisualTreeHelper.GetDpi(this).DpiScaleX / Buyukluk - Sira.ActualWidth - 60 - sonDosyalar.Children.Count * Parca.DugmeEni);
         Gizli.Visibility = Visibility.Visible;
         daralt.Start();
     }
@@ -181,6 +196,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     void Daralt() => Gizli.Visibility = Visibility.Collapsed;
 
     public object? AcikSahip => sahip;
+    public event Action? SahipDegisti;
     public Ayarlar Ayarlar => ayarlar;
 
     public void PanelAc(object kim, FrameworkElement icerik)
@@ -201,21 +217,37 @@ internal sealed partial class Cubuk : Window, IPanelEvi
             OneGecebilir(true);
         }
         sahip = kim;
+        SayfayiBirak();
         Yer.Content = icerik;
         Icerik.Visibility = Visibility.Visible;
-        serit.SeciliyiGoster();
+        SahipDegisti?.Invoke();
         Activate();
+    }
+
+    /// <summary>Eski sayfanın içini boşaltır; WPF sayfanın bir ucunu tutsa bile resimler bellekte kalmaz.</summary>
+    void SayfayiBirak()
+    {
+        var eski = Yer.Content as Panel;
+        Yer.Content = null;
+        foreach (var k in eski?.Children.OfType<ScrollViewer>().ToList() ?? [])
+        {
+            (k.Content as Panel)?.Children.Clear();
+            k.Content = null;
+        }
     }
 
     public void PanelKapat()
     {
         if (sahip is null) return;
         sahip = null;
-        Yer.Content = null;
+        SayfayiBirak();
+        FocusManager.SetFocusedElement(this, null);
+        Keyboard.ClearFocus();
         Icerik.Visibility = Visibility.Collapsed;
         yukari = false;
         DockPanel.SetDock(Sira, Dock.Top);
-        serit.PanelKapandi();
+        SahipDegisti?.Invoke();
+        bosalt.Stop(); bosalt.Start();
         OneGecebilir(false);
         daralt.Start();
     }
@@ -263,7 +295,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
 
     protected override void OnClosed(EventArgs e)
     {
-        zaman.Stop(); genislet.Stop(); daralt.Stop();
+        zaman.Stop(); genislet.Stop(); daralt.Stop(); bosalt.Stop();
         if (kanca != 0) Win.UnhookWinEvent(kanca);
         base.OnClosed(e);
         Application.Current?.Shutdown();

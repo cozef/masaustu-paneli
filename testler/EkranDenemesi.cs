@@ -92,25 +92,47 @@ static class EkranDenemesi
         finally { mouse_event(4, 0, 0, 0, 0); SetCursorPos(ilkYer.Sol, ilkYer.Ust); c.Close(); SetForegroundWindow(onceki); }
     }
 
-    /// <summary>Her sayfayı açıp kapatır, sonra bekler; bellek o sırada araclar/olc.ps1 ile ölçülür.</summary>
+    [StructLayout(LayoutKind.Sequential)] struct Sayac { public int Boyut, Hata; public nint EnCokCalisma, Calisma, A, B, C, D, Sayfa, EnCokSayfa, Ozel, OzelCalisma, Paylasilan; }
+    [DllImport("psapi.dll")] static extern bool GetProcessMemoryInfo(nint surec, ref Sayac s, int boyut);
+
+    /// <summary>Her sayfayı açıp kapatır, her adımda belleği yazar.</summary>
     static void BellekDene(Cubuk c, Ayarlar ayar)
     {
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
         (ayar.OranX, ayar.OranY) = (1, 1);
         foreach (var o in Kabuk.Masaustundekiler()) Kategoriler.Koy(ayar.Kategoriler, o, ayar.Kategoriler[2]);
         c.PreviewMouseLeftButtonDown += (_, e) => e.Handled = true;
-        c.Show(); Bekle(1000);
+        using var tut = c.Tut();
+        c.Show(); Bekle(1500);
         var s = Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First();
-        for (var i = 0; i < 3; i++) { s.KategoriAc(ayar.Kategoriler[2]); Bekle(900); s.AramaAc(); Bekle(500); s.AyarAc(); Bekle(500); }
+        var son = Altlar<MasaustuPaneli.Moduller.SonDosyalar.SonDosyalarSeridi>(c).First();
+        void Yaz(string ad)
+        {
+            var b = new Sayac { Boyut = Marshal.SizeOf<Sayac>() };
+            GetProcessMemoryInfo(-1, ref b, b.Boyut);
+            Console.WriteLine($"  {ad,-18} görev yöneticisi {b.OzelCalisma >> 20,4} MB, ayrılan {b.Ozel >> 20,4} MB, .NET {GC.GetTotalMemory(false) >> 20,3} MB");
+        }
+        Yaz("açılış");
+        s.KategoriAc(ayar.Kategoriler[2]); Bekle(1200); Yaz("kategori açık"); c.PanelKapat(); Bekle(5500); Yaz("kategori kapandı");
+        s.AyarAc(); Bekle(600); c.PanelKapat(); Bekle(5500); Yaz("renkler kapandı");
+        son.Ac(DosyaYeri.EkranResimleri); Bekle(3000); Yaz("48 resim açık");
+        for (var i = 0; i < 2; i++) { Tikla(Altlar<Button>(c).First(b => (b.Content as string)?.StartsWith("Daha eskileri") == true)); Bekle(1800); }
+        Yaz("144 resim açık"); c.PanelKapat(); Bekle(5500); Yaz("resimler kapandı");
         s.KategoriAc(ayar.Kategoriler[5]); Bekle(300);
-        Tikla(Altlar<Button>(c).First(b => b.Content as string == "+ Ekle")); Bekle(4000);
-        c.PanelKapat(); Console.WriteLine("hazır"); Bekle(36000); c.Close();
+        Tikla(Altlar<Button>(c).First(b => b.Content as string == "+ Ekle")); Bekle(4000); Yaz("ekle açık"); c.PanelKapat(); Bekle(5500); Yaz("ekle kapandı");
+        for (var n = 1; n <= 3; n++) // aynı şeyler yinelenince bellek artmamalı
+        {
+            son.Ac(DosyaYeri.EkranResimleri); Bekle(1800); s.KategoriAc(ayar.Kategoriler[2]); Bekle(500); s.AyarAc(); Bekle(300); c.PanelKapat(); Bekle(5000); Yaz($"tekrar {n}");
+        }
+        c.Close();
     }
 
     static void Dene(string klasor, string cikti, bool fare)
     {
         var u = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         u.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/MasaustuPaneli;component/Ekran/Stiller.xaml", UriKind.Relative) });
+        TamEkran.Bakilsin = false;
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext()); // uygulamadaki tıklamalar gibi
         var ayar = Ayarlar.Oku(klasor);
         (ayar.OranX, ayar.OranY, ayar.HepUstte) = (0, 1, false);
         Renkler.Uygula(ayar.Renkler);
@@ -118,6 +140,7 @@ static class EkranDenemesi
         if (cikti == "") { BellekDene(c, ayar); return; }
         if (fare) { FareDene(c, ayar, klasor); return; }
         c.PreviewMouseLeftButtonDown += (_, e) => e.Handled = true; // deneme sürerken kullanıcının faresi karışmasın
+        var tut = c.Tut(); // başka pencere öne geçince panel kapanmasın, testler yan yana çalışabilsin
         c.Show(); Bekle(2600);
         var pencere = new WindowInteropHelper(c).Handle;
         void Resim(string ad)
@@ -189,6 +212,52 @@ static class EkranDenemesi
         var ilk = Altlar<Button>(Altlar<ScrollViewer>(c).First(s => Altlar<WrapPanel>(s).Any())).First(b => b.ToolTip is string);
         Tikla(ilk); Bak("tıklayınca eklenir", ayar.Kategoriler[5].Ogeler.Count == 1);
 
+        // İndirilenler: boş, inerken, bitince
+        var (ind, er) = (Path.Combine(klasor, "ind"), Path.Combine(klasor, "er"));
+        Directory.CreateDirectory(ind); Directory.CreateDirectory(er);
+        (SonDosyalar.DenemeYeri[DosyaYeri.Indirilenler], SonDosyalar.DenemeYeri[DosyaYeri.EkranResimleri]) = (ind, er);
+        void Bas(string ad) => Tikla(Altlar<Button>(c).First(b => b.ToolTip as string == ad));
+        bool Gorunur(string parca) => Altlar<TextBlock>(c).Any(t => t.IsVisible && t.Text.Contains(parca));
+        Bas("İndirilenler"); Bekle(700);
+        Bak("boş hâlini söyler", Gorunur("Şu an indirilmiş bir şey yok"));
+        var inen = Path.Combine(ind, "kurulum ğüş.zip.crdownload"); File.WriteAllBytes(inen, new byte[5000]); Bekle(1300);
+        Bak("inerken görünür", Yazar(c, "kurulum ğüş.zip") && Yazar(c, "İniyor…"));
+        File.Move(inen, Path.Combine(ind, "kurulum ğüş.zip")); Directory.CreateDirectory(Path.Combine(ind, "Bir klasör")); File.WriteAllBytes(Path.Combine(ind, "rapor.pdf"), new byte[1_300_000]); Bekle(1500);
+        if (Yazar(c, "İniyor…") || !Yazar(c, "rapor.pdf")) Console.WriteLine("  görünen: " + string.Join(" | ", Altlar<TextBlock>(c).Where(x => x.IsVisible).Select(x => x.Text)) + " // diskte: " + string.Join(", ", Directory.GetFileSystemEntries(ind).Select(Path.GetFileName)) + " // sahip " + c.AcikSahip);
+        Bak("inince kendiliğinden yenilenir", !Yazar(c, "İniyor…") && Yazar(c, "rapor.pdf") && Yazar(c, "Az önce")); Resim("8-indirilenler");
+        File.Delete(Path.Combine(ind, "rapor.pdf")); Bekle(1200); Bak("silinince gider", !Yazar(c, "rapor.pdf"));
+
+        // Listeden kategoriye bırakma: dosya yerinde kalır
+        var indirilen = Path.Combine(ind, "kurulum ğüş.zip");
+        var v = new DataObject("MasaustuPaneli.Oge", new Oge { Yol = indirilen, Ad = "kurulum" }); v.SetData(DataFormats.FileDrop, new[] { indirilen });
+        var le = Birak(v, Altlar<Button>(c).First(b => b.ToolTip as string == ayar.Kategoriler[7].Ad), 5);
+        Console.WriteLine($"  liste etkisi {le}, öğe {ayar.Kategoriler[7].Ogeler.Count}, dosya {File.Exists(indirilen)}");
+        Bak("listeden kategoriye", le is 1 or 4 && ayar.Kategoriler[7].Ogeler.Count == 1 && File.Exists(indirilen));
+
+        // Ekran resimleri: boş, çok sayıda, bozuk, yeni gelen
+        Bas("Ekran resmi"); Bekle(600); Bak("resim yokken söyler", Gorunur("Henüz ekran resmi yok"));
+        c.PanelKapat();
+        void Ciz(string yol, int i)
+        {
+            var g = new DrawingVisual(); using (var x = g.RenderOpen()) { x.DrawRectangle(Renkler.Gecis(Kategori.IlkRenk("", i)), null, new Rect(0, 0, 1280, 800)); x.DrawEllipse(Brushes.White, null, new Point(200 + i * 8 % 900, 200), 90, 90); }
+            var b = new RenderTargetBitmap(1280, 800, 96, 96, PixelFormats.Pbgra32); b.Render(g); var e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(b)); using var f = File.Create(yol); e.Save(f);
+        }
+        for (var i = 0; i < 120; i++) { var ry = Path.Combine(er, $"r{i}.png"); if (i < 8) Ciz(ry, i); else File.Copy(Path.Combine(er, $"r{i % 8}.png"), ry); File.SetCreationTime(ry, DateTime.Now.AddHours(-i * 7 - 1)); File.SetLastWriteTime(ry, DateTime.Now.AddHours(-i * 7 - 1)); }
+        File.WriteAllText(Path.Combine(er, "bozuk.png"), "resim değil");
+        var sure = System.Diagnostics.Stopwatch.StartNew();
+        Bas("Ekran resmi"); while (sure.ElapsedMilliseconds < 5000 && !Yazar(c, "121 resim")) Bekle(20);
+        Console.WriteLine($"  121 resimlik sayfa {sure.ElapsedMilliseconds} ms'de geldi"); Bekle(2500); Resim("9-ekran-resimleri");
+        Bak("ilk 48 resim", Altlar<Button>(c).Count(b => b.Content as string == "Kopyala") == 48);
+        Bak("küçük resimler geldi", Altlar<Border>(c).Count(b => b.Background is ImageBrush) >= 47);
+        Tikla(Altlar<Button>(c).First(b => (b.Content as string)?.StartsWith("Daha eskileri") == true)); Bekle(300);
+        Bak("daha eskiler", Altlar<Button>(c).Count(b => b.Content as string == "Kopyala") == 96);
+        Ciz(Path.Combine(er, "yeni.png"), 3); Bekle(1500); Bak("yeni resim kendiliğinden gelir", Yazar(c, "122 resim") && Yazar(c, "Az önce"));
+        var pano = MasaustuPaneli.Moduller.SonDosyalar.SonDosyalarSeridi.PanoVerisi(Path.Combine(er, "r1.png"));
+        Bak("kopya hem resim hem dosya", pano.GetImage() is { PixelWidth: 1280 } && pano.GetFileDropList().Count == 1);
+        try { MasaustuPaneli.Moduller.SonDosyalar.SonDosyalarSeridi.PanoVerisi(Path.Combine(er, "bozuk.png")); Bak("bozuk resim yakalanır", false); }
+        catch (Exception h) when (MasaustuPaneli.Moduller.SonDosyalar.SonDosyalarSeridi.Beklenen(h)) { Bak("bozuk resim yakalanır", true); }
+        c.PanelKapat(); Bekle(200); File.Delete(Path.Combine(er, "yeni.png")); // kapalıyken izleme sürmez, hata vermez
+
         // Renkler
         Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First().AyarAc(); Bekle(400); Resim("6-renkler");
         TextBox Kod(string deger) => Altlar<TextBox>(c).First(x => x.Text == deger);
@@ -202,6 +271,7 @@ static class EkranDenemesi
         Bak("ilk renklere döner, öğeler kalır", ayar.Renkler.Zemin == "#131828" && ayar.Kategoriler[2] is { Renk: "#22A873", Ogeler.Count: > 5 });
 
         // Esc ve küçülme
+        tut.Dispose();
         c.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(c)!, 0, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
         Bak("Esc kapatır", c.AcikSahip is null); Bekle(1700);
         Bak($"kendiliğinden küçülür, aynı yere döner", !c.Genis && Yer() is var y && y.Sol == kucuk.Sol && y.Alt == kucuk.Alt && y.En == kucuk.En);

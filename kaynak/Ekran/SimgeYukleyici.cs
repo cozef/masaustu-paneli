@@ -13,7 +13,7 @@ internal sealed class SimgeYukleyici
     CancellationTokenSource sonuncu = new();
 
     /// <summary>Önceki istek bırakılır. Her öğe için: yerinde mi, klasör mü, simgesi.</summary>
-    public void Yukle(IEnumerable<(Oge Oge, Action<bool, bool, ImageSource?> Bitti)> istekler, bool sakla)
+    public void Yukle(IEnumerable<(Oge Oge, Action<bool, bool, ImageSource?> Bitti)> istekler, bool sakla, bool kucukResim = false, int boyut = 96)
     {
         Birak();
         var iptal = sonuncu.Token;
@@ -32,7 +32,7 @@ internal sealed class SimgeYukleyici
                     var yol = Kabuk.AcilacakYol(o);
                     var_ = yol is not null;
                     klasor = yol is not null && System.IO.Directory.Exists(yol);
-                    if (resim is null && yol is not null && !klasor && !Kabuk.Internet(yol) && Kabuk.Simge(yol, 96) is var (en, boy, bit))
+                    if (resim is null && yol is not null && !klasor && !Kabuk.Internet(yol) && (kucukResim ? Kabuk.Simge(yol, 320, 200, true) : Kabuk.Simge(yol, boyut)) is var (en, boy, bit))
                     {
                         resim = BitmapSource.Create(en, boy, 96, 96, PixelFormats.Pbgra32, null, bit, en * 4);
                         resim.Freeze();
@@ -49,6 +49,9 @@ internal sealed class SimgeYukleyici
         t.SetApartmentState(ApartmentState.STA);
         t.Start();
     }
+
+    /// <summary>Dosya değişti; simgesi yeniden okunsun.</summary>
+    public void Unut(string yol) => bellek.Remove(yol);
 
     public void Birak() { sonuncu.Cancel(); sonuncu = new(); }
 }

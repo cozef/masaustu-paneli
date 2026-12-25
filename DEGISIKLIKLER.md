@@ -1,6 +1,15 @@
 # Değişiklikler
 
-## 0.2.0 (deneniyor)
+## 0.3.0 (deneniyor)
+- Çubukta "İndirilenler" ve "Ekran resmi" düğmeleri. Klasörlerin yeri Windows'a sorulur, dosyalar yerinde kalır.
+- İndirilenler: en yenisi başta, zamanı ve boyutu, "Yerini göster"; inmekte olan dosya "İniyor…" diye görünür.
+- Ekran resimleri: küçük resimler, tıklayınca açma, "Kopyala" (hem resim hem dosya olarak), 48'er 48'er eskiye gitme.
+- Sayfa açıkken yeni gelen kendiliğinden görünür; kapalıyken klasör izlenmez.
+- İki düğmenin rengi de renk sayfasında. Dar ekranda kategori düğmeleri biraz daralır.
+- Panel kapanınca resimlerin belleği geri verilir. Kapanan sayfanın bellekte kalması düzeltildi.
+- Ölçüm: açılışta 25 MB. Bütün sayfalar gezilip kapandıktan sonra 75-81 MB, tekrarlayınca artmıyor. 144 resim açıkken 113 MB'a çıkıyor.
+
+## 0.2.0
 - Üstüne gelince kategoriler çıkar, tıklayınca içi açılır. Altta yer yoksa yukarı açılır.
 - Öğe ekleme: masaüstünden sürükleyerek veya "+ Ekle" ile (masaüstündekiler, kurulu programlar, klasör, dosya). İnternet adresi de bırakılabilir.
 - Öğeyi kategoriler arasında sürükleme, sıralama, panelde adını değiştirme, panelden çıkarma. Asıl dosyalara dokunulmaz.

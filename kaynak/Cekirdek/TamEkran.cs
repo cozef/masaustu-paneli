@@ -7,8 +7,12 @@ internal static class TamEkran
     static readonly HashSet<string> WindowsunKendisi =
         ["Progman", "WorkerW", "Shell_TrayWnd", "Windows.UI.Core.CoreWindow", "XamlExplorerHostIslandWindow", "ForegroundStaging", "MultitaskingViewFrame"];
 
+    /// <summary>Yalnız testler kapatır: o sırada açık bir oyun deneme penceresini gizlemesin.</summary>
+    public static bool Bakilsin { get; set; } = true;
+
     public static bool Var(nint cubuk)
     {
+        if (!Bakilsin) return false;
         var on = Win.GetForegroundWindow();
         if (on == 0 || on == cubuk || !Win.IsWindowVisible(on)) return false;
         var ekran = Win.MonitorFromWindow(cubuk, 2);

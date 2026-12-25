@@ -6,7 +6,7 @@ Masaüstündeki klasörleri ve programları kategorilere ayıran, Windows 11 iç
 - **Üstüne gelince:** kategoriler çıkar.
 - **Tıklayınca:** kategorinin içi açılır.
 
-Durum: 0.2 deneniyor (gösterge, kategoriler, arama, renk ayarı).
+Durum: 0.3 deneniyor (gösterge, kategoriler, arama, renk ayarı, indirilenler, ekran resimleri).
 
 ## Çalıştırma
 .NET 10 SDK gerekir.
@@ -17,6 +17,7 @@ Durum: 0.2 deneniyor (gösterge, kategoriler, arama, renk ayarı).
 | Aç | `yayin\MasaustuPaneli.exe` |
 | Kural testleri | `dotnet run --project testler -c Release` |
 | Ekran testi (resim kaydeder) | `dotnet run --project testler -c Release -- ekran <klasör>` |
+| Bellek testi (her sayfada ölçer) | `dotnet run --project testler -c Release -- bellek` |
 | Fare testi (15 sn dokunulmamışsa çalışır) | `dotnet run --project testler -c Release -- fare` |
 | Bellek ölçümü (panel açıkken) | `powershell -ExecutionPolicy Bypass -File araclar\olc.ps1` |
 

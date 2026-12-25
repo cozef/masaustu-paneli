@@ -12,13 +12,13 @@ namespace MasaustuPaneli.Moduller.Kategoriler;
 /// <summary>Çubuktaki kategori düğmeleri ve açtıkları paneller.</summary>
 internal sealed class KategoriSeridi : WrapPanel
 {
-    const string IcVeri = "MasaustuPaneli.Oge";
+    public const string IcVeri = "MasaustuPaneli.Oge";
     static readonly object AramaSahibi = new(), AyarSahibi = new();
     readonly IPanelEvi ev;
     readonly SimgeYukleyici simgeler = new();
     readonly Dictionary<Kategori, Button> dugmeler = [];
 
-    public KategoriSeridi(IPanelEvi ev) { this.ev = ev; VerticalAlignment = VerticalAlignment.Center; Yenile(); }
+    public KategoriSeridi(IPanelEvi ev) { this.ev = ev; VerticalAlignment = VerticalAlignment.Center; Yenile(); ev.SahipDegisti += SeciliyiGoster; }
 
     List<Kategori> Hepsi => ev.Ayarlar.Kategoriler;
 
@@ -31,10 +31,8 @@ internal sealed class KategoriSeridi : WrapPanel
         foreach (var k in Hepsi)
         {
             var kat = k;
-            var ad = Parca.Yazi(k.Ad, 11.5);
-            (ad.HorizontalAlignment, ad.TextTrimming, ad.MaxWidth, ad.Margin) = (HorizontalAlignment.Center, TextTrimming.CharacterEllipsis, 76, new(0, 3, 0, 0));
-            var d = Parca.Dugme(new StackPanel { Children = { Simgeler.Renkli(k.Simge, k.Renk, 30), ad } }, "Dugme", k.Ad, () => { if (ev.AcikSahip == kat) ev.PanelKapat(); else KategoriAc(kat); });
-            (d.Width, d.Padding) = (80, new(1, 5, 1, 4));
+            var d = Parca.BuyukDugme(k.Simge, k.Renk, k.Ad, () => { if (ev.AcikSahip == kat) ev.PanelKapat(); else KategoriAc(kat); });
+            d.Width = en;
             d.ContextMenu = new ContextMenu { Items =
             {
                 Parca.Secenek("Adını, rengini, sırasını değiştir…", AyarAc),
@@ -57,14 +55,20 @@ internal sealed class KategoriSeridi : WrapPanel
         return d;
     }
 
-    public void SeciliyiGoster()
+    void SeciliyiGoster()
     {
-        foreach (var (k, d) in dugmeler)
-            if (k == ev.AcikSahip) d.SetResourceReference(Control.BackgroundProperty, "Secili");
-            else d.ClearValue(Control.BackgroundProperty);
+        if (ev.AcikSahip is null) simgeler.Birak();
+        foreach (var (k, d) in dugmeler) Parca.Sec(d, k == ev.AcikSahip);
     }
 
-    public void PanelKapandi() { simgeler.Birak(); SeciliyiGoster(); }
+    /// <summary>Dar ekranda düğmeler önce biraz daralır, yine sığmazsa ikinci sıraya geçer.</summary>
+    public void Sigdir(double yer)
+    {
+        MaxWidth = Math.Max(200, yer);
+        en = Math.Clamp(Math.Floor((yer - 48) / Math.Max(1, Hepsi.Count)), 66, Parca.DugmeEni);
+        foreach (var d in dugmeler.Values) d.Width = en;
+    }
+    double en = Parca.DugmeEni;
 
     // ---- Bırakma ----
 
@@ -74,7 +78,7 @@ internal sealed class KategoriSeridi : WrapPanel
     /// </summary>
     public static DragDropEffects Etki(DragEventArgs e) => Etki(e.AllowedEffects, e.Data.GetDataPresent(IcVeri));
     public static DragDropEffects Etki(DragDropEffects izin, bool icten) =>
-        icten ? DragDropEffects.Move : izin.HasFlag(DragDropEffects.Link) ? DragDropEffects.Link : izin.HasFlag(DragDropEffects.Copy) ? DragDropEffects.Copy : DragDropEffects.None;
+        icten && izin.HasFlag(DragDropEffects.Move) ? DragDropEffects.Move : izin.HasFlag(DragDropEffects.Link) ? DragDropEffects.Link : izin.HasFlag(DragDropEffects.Copy) ? DragDropEffects.Copy : DragDropEffects.None;
 
     void BirakmaYeri(FrameworkElement yer, Kategori k, Oge? onune, Func<Control?> isik)
     {
@@ -251,7 +255,7 @@ internal sealed class KategoriSeridi : WrapPanel
                 alan.Children.Add(w);
             }
             if (alan.Children.Count == 0) alan.Children.Add(Parca.Yazi("Eklenecek bir şey bulunamadı.", renk: "SonukYazi"));
-            simgeler.Yukle(istek, false);
+            simgeler.Yukle(istek, false, boyut: 48);
         }
         ara.TextChanged += (_, _) => Doldur();
         Doldur();

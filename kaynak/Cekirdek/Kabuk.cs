@@ -111,7 +111,10 @@ internal static class Kabuk
         klasor.BindToHandler(0, ref is_, ref tur, out var s);
         var sira = (IEnumShellItems)s;
         while (sira.Next(1, out var o, out var n) == 0 && n == 1)
+        {
             if (Ad(o, 0x80018001) is { Length: > 0 } kimlik && !Internet(kimlik)) liste.Add(new Oge { Yol = UygulamaOnEki + kimlik, Ad = Ad(o, 0) ?? kimlik });
+            Marshal.ReleaseComObject(o);
+        }
         return [.. liste.OrderBy(o => o.Ad, StringComparer.Create(new("tr-TR"), true))];
     }
 
@@ -137,7 +140,12 @@ internal static class Kabuk
     public static string? AcilacakYol(Oge o)
     {
         if (Internet(o.Yol)) return o.Yol;
-        if (Uygulama(o.Yol)) return Bul(o.Yol) is null ? null : o.Yol;
+        if (Uygulama(o.Yol))
+        {
+            if (Bul(o.Yol) is not { } u) return null;
+            Marshal.ReleaseComObject(u);
+            return o.Yol;
+        }
         if (File.Exists(o.Yol) || Directory.Exists(o.Yol)) return o.Yol;
         return o.Kopya is { Length: > 0 } k && File.Exists(k) ? k : null;
     }
@@ -188,9 +196,14 @@ internal static class Kabuk
     }
 
     /// <summary>Windows'un gösterdiği simge: 32 bit, üstten alta, saydamlığı çarpılmış.</summary>
-    public static (int En, int Boy, byte[] Bit)? Simge(string yol, int boy)
+    /// <param name="kucukResim">Resim dosyasında simge yerine Windows'un hazır küçük resmi alınır.</param>
+    public static (int En, int Boy, byte[] Bit)? Simge(string yol, int enCok, int boyCok = 0, bool kucukResim = false)
     {
-        if (Bul(yol) is not IShellItemImageFactory f || f.GetImage(new Boy { En = boy, Yukseklik = boy }, 4, out var resim) != 0) return null;
+        if (Bul(yol) is not { } oge) return null;
+        nint resim;
+        // Windows nesnesi beklemeden bırakılır; yüzlerce resimde bellek birikmesin.
+        try { if (((IShellItemImageFactory)oge).GetImage(new Boy { En = enCok, Yukseklik = boyCok == 0 ? enCok : boyCok }, kucukResim ? 0 : 4, out resim) != 0) return null; }
+        finally { Marshal.ReleaseComObject(oge); }
         var hdc = GetDC(0);
         try
         {

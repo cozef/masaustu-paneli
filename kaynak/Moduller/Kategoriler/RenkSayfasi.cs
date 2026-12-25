@@ -45,6 +45,9 @@ internal sealed class RenkSayfasi
         PanelKarti("Uyarı (%65 üstü)", () => r.Uyari, x => r.Uyari = x);
         PanelKarti("Çok yüksek (%85 üstü)", () => r.CokYuksek, x => r.CokYuksek = x);
 
+        PanelKarti("İndirilenler düğmesi", () => r.Indirilenler, x => r.Indirilenler = x);
+        PanelKarti("Ekran resmi düğmesi", () => r.EkranResimleri, x => r.EkranResimleri = x);
+
         var (b1, b2) = (Parca.Yazi("Kategoriler", 12.5, "SonukYazi"), Parca.Yazi("Panel", 12.5, "SonukYazi"));
         b1.Margin = b2.Margin = new(0, 2, 0, 6);
         Gorunus = Parca.Sayfa(ust, new StackPanel { Children = { b1, kategoriler, b2, panel } });

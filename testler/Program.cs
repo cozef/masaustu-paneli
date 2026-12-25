@@ -123,6 +123,29 @@ var t = new Thread(() =>
     Bak("adres verisi", Kabuk.VeridenOku(new DataObject(DataFormats.UnicodeText, "https://www.example.com/a")) is [{ Ad: "example.com" }]);
     Bak("düz yazı alınmaz", Kabuk.VeridenOku(new DataObject(DataFormats.UnicodeText, "selam")).Count == 0);
 
+    // Son dosyalar
+    var ind = Path.Combine(klasor, "ind"); SonDosyalar.DenemeYeri[DosyaYeri.Indirilenler] = ind;
+    Bak("klasör yoksa boş liste", SonDosyalar.Listele(DosyaYeri.Indirilenler).Count == 0);
+    Directory.CreateDirectory(ind);
+    Bak("boş klasör", SonDosyalar.Listele(DosyaYeri.Indirilenler).Count == 0);
+    void Dosya(string ad, int once, int boy = 10) { var y = Path.Combine(ind, ad); File.WriteAllBytes(y, new byte[boy]); File.SetCreationTime(y, DateTime.Now.AddMinutes(-once)); File.SetLastWriteTime(y, DateTime.Now.AddMinutes(-once)); }
+    Dosya("eski.pdf", 90); Dosya("yeni ğüş.zip", 5); Dosya("film.mp4.crdownload", 1); Dosya("gizli.ini", 0); File.SetAttributes(Path.Combine(ind, "gizli.ini"), FileAttributes.Hidden);
+    Dosya("arsivden.txt", 3); File.SetLastWriteTime(Path.Combine(ind, "arsivden.txt"), new DateTime(2001, 1, 1));
+    Directory.CreateDirectory(Path.Combine(ind, "klasör"));
+    var sl = SonDosyalar.Listele(DosyaYeri.Indirilenler);
+    Bak("en yeni başta, gizli yok", sl.Select(x => x.Ad).SequenceEqual(["klasör", "film.mp4", "arsivden.txt", "yeni ğüş.zip", "eski.pdf"]));
+    Bak("inen dosya bilinir", sl[1].Iniyor && !sl[2].Iniyor && sl[0].Klasor);
+    var er = Path.Combine(klasor, "er"); Directory.CreateDirectory(er); SonDosyalar.DenemeYeri[DosyaYeri.EkranResimleri] = er;
+    File.WriteAllText(Path.Combine(er, "a.png"), "x"); File.WriteAllText(Path.Combine(er, "b.txt"), "x");
+    Bak("yalnız resimler", SonDosyalar.Listele(DosyaYeri.EkranResimleri) is [{ Ad: "a.png" }]);
+    var sm = new DateTime(2026, 12, 25, 14, 30, 0);
+    Bak("zaman yazısı", SonDosyalar.ZamanYazisi(sm.AddSeconds(-20), sm) == "Az önce" && SonDosyalar.ZamanYazisi(sm.AddMinutes(-8), sm) == "8 dk önce" && SonDosyalar.ZamanYazisi(sm.AddHours(-3), sm) == "Bugün 11.30"
+        && SonDosyalar.ZamanYazisi(sm.AddDays(-1), sm) == "Dün 14.30" && SonDosyalar.ZamanYazisi(new(2026, 11, 3, 9, 5, 0), sm) == "3 Kasım 09.05" && SonDosyalar.ZamanYazisi(new(2025, 5, 1), sm) == "1 Mayıs 2025" && SonDosyalar.ZamanYazisi(sm.AddMinutes(5), sm) == "Az önce");
+    Bak("boyut yazısı", SonDosyalar.BoyutYazisi(500) == "500 bayt" && SonDosyalar.BoyutYazisi(1258291) == "1,2 MB" && SonDosyalar.BoyutYazisi(3L << 30) == "3 GB");
+    SonDosyalar.DenemeYeri.Clear();
+    Bak("gerçek klasörler Windows'tan", Directory.Exists(SonDosyalar.Klasor(DosyaYeri.Indirilenler)) && Directory.Exists(SonDosyalar.Klasor(DosyaYeri.EkranResimleri)));
+    Console.WriteLine($"  ekran resmi: {SonDosyalar.Listele(DosyaYeri.EkranResimleri).Count}");
+
     // Gerçek okuma
     foreach (YuzdeModulu m in new YuzdeModulu[] { new Islemci(), new Bellek(), new EkranKarti() })
     {

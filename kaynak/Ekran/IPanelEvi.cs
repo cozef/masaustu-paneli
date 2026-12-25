@@ -9,6 +9,8 @@ internal interface IPanelEvi
     Ayarlar Ayarlar { get; }
     /// <summary>Şu an açık olan panelin sahibi (örneğin kategori). Kapalıysa boş.</summary>
     object? AcikSahip { get; }
+    /// <summary>Panel açılınca, kapanınca veya başka sayfaya geçince.</summary>
+    event Action? SahipDegisti;
     void PanelAc(object sahip, FrameworkElement icerik);
     void PanelKapat();
     void Kaydet();

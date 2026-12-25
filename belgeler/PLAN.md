@@ -23,6 +23,7 @@ Kategori ekleme, silme, adlandırma; öğeyi sürükleyip ekleme ve taşıma; t�
 ## 0.3 İndirilenler ve ekran resimleri
 Son dosyalar, küçük resimler, aç, kopyala, klasörde göster.
 - Dene: boş klasör, çok sayıda resim, o anda inen dosya.
+- Denendi, 2026-12-25: üçü de otomatik testle; ayrıca bozuk resim ve silinen dosya. Gerçek fare ve panodan başka programa yapıştırma denenmedi.
 
 ## 0.4 Hızlı araçlar
 Ekran resmi alma, sesli yazma, pano geçmişi, hızlı not, masaüstü simgelerini gizle ve göster, kilitle, çöpü boşalt (sorarak).
