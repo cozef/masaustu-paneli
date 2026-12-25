@@ -37,9 +37,10 @@ internal sealed class AracDugmeleri
         var gulen = Kucuk("gulen", "Emoji ve hazır mesaj", ev.EmojiAc);
         gulen.Focusable = false; // nota yazarken basılınca imleç notta kalsın
         Cubukta.Children.Add(gulen);
+        Cubukta.Children.Add(not = Kucuk("kalem", "Hızlı not", NotAc));
 
-        Alt("pano", "Pano geçmişi", () => ev.OncekineGec(() => Bas(Is.Win, Is.V)));
-        (not, _) = Alt("kalem", "Hızlı not", NotAc);
+        Button pano = null!;
+        (pano, _) = Alt("pano", "Pano geçmişi", () => ev.PanoGecmisi(pano));
         (simge, simgeYazi) = Alt("goz", "Simgeleri gizle", SimgeDegistir);
         Alt("kilit", "Kilitle", () => { ev.Cekil(); if (!Is.Kilitle()) Kayit.Yaz("kilitlenemedi", new Win32Exception()); });
         (cop, copYazi) = Alt("cop", "Çöpü boşalt…", CopBosalt);

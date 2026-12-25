@@ -10,7 +10,7 @@ using MasaustuPaneli.Moduller.SonDosyalar;
 namespace MasaustuPaneli.Moduller.Raf;
 
 /// <summary>
-/// Çubuğa bırakılan dosyaların beklediği yer. Dosya taşınmaz, yalnız yeri akılda tutulur;
+/// Klasör simgesine bırakılan dosyaların beklediği yer. Dosya taşınmaz, yalnız yeri akılda tutulur;
 /// raftan başka yere sürüklenince de kopyası gider, aslı yerinde kalır.
 /// </summary>
 internal sealed class RafSeridi : StackPanel
@@ -29,7 +29,17 @@ internal sealed class RafSeridi : StackPanel
     public RafSeridi(IPanelEvi ev)
     {
         this.ev = ev;
-        VerticalAlignment = VerticalAlignment.Center;
+        (VerticalAlignment, AllowDrop) = (VerticalAlignment.Center, true);
+        DragOver += (_, e) => { e.Effects = Etki(e); Isik(e.Effects != DragDropEffects.None); e.Handled = true; };
+        DragLeave += (_, _) => Isik(false);
+        Drop += (_, e) =>
+        {
+            Isik(false);
+            (e.Effects, e.Handled) = (Etki(e), true);
+            if (e.Effects == DragDropEffects.None) return;
+            var gelen = Kabuk.VeridenOku(e.Data);
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () => Koy(gelen)); // sürükleyen program beklemesin
+        };
         Yenile();
         Renkler.Degisti += Yenile;
         ev.SahipDegisti += () => { Parca.Sec(dugme, Acik); if (!Acik) { simgeler.Birak(); resimler.Birak(); sonCikan = []; } };
@@ -64,14 +74,14 @@ internal sealed class RafSeridi : StackPanel
     // ---- Rafa bırakma ----
 
     /// <summary>Dışarıya yalnız "bağla" veya "kopyala" denir; "taşı" denirse Gezgin asıl dosyayı silebilir.</summary>
-    public static DragDropEffects Etki(DragEventArgs e) =>
+    static DragDropEffects Etki(DragEventArgs e) =>
         e.Data.GetDataPresent(RafVeri) || (e.Data.GetDataPresent(KategoriSeridi.IcVeri) && !e.Data.GetDataPresent(DataFormats.FileDrop)) ? DragDropEffects.None : KategoriSeridi.Etki(e.AllowedEffects, false);
 
 /// <summary>
-    /// Dosya çubuğun üstündeyken klasör büyür ve maviye döner. Fare çubuğun içinde gezerken "çıktı, girdi" haberleri
+    /// Dosya klasörün üstündeyken klasör büyür ve maviye döner. Fare klasörün içinde gezerken "çıktı, girdi" haberleri
     /// art arda gelir; titremesin diye sönme ancak yeni haber gelmezse yapılır.
     /// </summary>
-    public void Isik(bool ac)
+    internal void Isik(bool ac)
     {
         isik = ac;
         if (ac) IsikGoster(); else Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, IsikGoster);
@@ -196,7 +206,7 @@ internal sealed class RafSeridi : StackPanel
         foreach (var o in Raf) alan.Children.Add(Karo(o, normal, resimli));
         if (Raf.Count == 0)
         {
-            var bos = Parca.Yazi("Raf boş. Bir dosyayı tutup çubuğun üstüne bırak, burada beklesin.\nSonra buradan WhatsApp'a, bir klasöre veya başka bir yere sürükle. Dosyanın aslı yerinde kalır.", renk: "SonukYazi");
+            var bos = Parca.Yazi("Raf boş. Bir dosyayı tutup çubuktaki klasör simgesinin üstüne bırak, burada beklesin.\nSonra buradan WhatsApp'a, bir klasöre veya başka bir yere sürükle. Dosyanın aslı yerinde kalır.", renk: "SonukYazi");
             (bos.TextWrapping, bos.LineHeight) = (TextWrapping.Wrap, 21);
             alan.Children.Add(bos);
         }

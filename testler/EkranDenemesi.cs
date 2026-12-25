@@ -692,23 +692,24 @@ static partial class EkranDenemesi
         // Raf: kategori dışına bırakılan orada bekler
         c.PanelKapat(); Bekle(200); var raf = Altlar<RafSeridi>(c).First(); Button RafD() => Altlar<Button>(raf).First();
         var rresim = Path.GetFullPath(Path.Combine(cikti, "raf-ornek.png")); { var bm = new RenderTargetBitmap(320, 200, 96, 96, PixelFormats.Pbgra32); var dv = new DrawingVisual(); using (var dc = dv.RenderOpen()) dc.DrawRectangle(new LinearGradientBrush(Colors.Orange, Colors.Purple, 45), null, new Rect(0, 0, 320, 200)); bm.Render(dv); var en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(bm)); using var w = File.Create(rresim); en.Save(w); }
-        Bak("saatin üstüne bırakılan rafa konur, 'bağla' denir", Birak(new DataObject(DataFormats.FileDrop, new[] { dosya, @"C:\Windows" }), saat, 7) == (int)DragDropEffects.Link && ayar.Raf.Count == 2 && Yazar(RafD(), "2"));
-        Bak("dosya çubuğun üstündeyken raf ışır, bırakınca söner", yandi && !raf.Yaniyor);
+        Bak("saatin ve araçların üstüne bırakılan alınmaz, raf ışımaz", new FrameworkElement[] { saat, c.AracDugmeleri.Kutu }.All(x => Birak(new DataObject(DataFormats.FileDrop, new[] { dosya }), x, 7) == 0 && !yandi) && ayar.Raf.Count == 0);
+        Bak("klasör simgesinin üstüne bırakılan rafa konur, 'bağla' denir", Birak(new DataObject(DataFormats.FileDrop, new[] { dosya, @"C:\Windows" }), RafD(), 7) == (int)DragDropEffects.Link && ayar.Raf.Count == 2 && Yazar(RafD(), "2"));
+        Bak("dosya klasörün üstündeyken raf ışır, bırakınca söner", yandi && !raf.Yaniyor);
         Birak(new DataObject(DataFormats.FileDrop, new[] { dosya }), hedef, 2); Bak("alınmayacak şeyde raf ışımaz", !yandi);
         var (rafEn, rafBoy) = (c.ActualWidth, c.ActualHeight); raf.Isik(true); Bekle(100); Bak("ışıyınca çubuğun boyu değişmez", (c.ActualWidth, c.ActualHeight) == (rafEn, rafBoy)); Resim("raf-isik");
         raf.Isik(false); raf.Isik(true); Bekle(100); Bak("üstünde gezerken sönüp yanmaz", raf.Yaniyor); raf.Isik(false); Bekle(100); Bak("gidince söner", !raf.Yaniyor);
         Bak("raf öbür kartlardan büyük, adı yazmaz", RafD().ActualHeight >= 45 && !Yazar(RafD(), "Raf"));
-        Bak("arama, ekran resmi, mikrofon ve emoji aynı kutuda", Altlar<Button>(c.AracDugmeleri.Kutu).Count() == 4);
+        Bak("arama, ekran resmi, mikrofon, emoji ve not aynı kutuda", Altlar<Button>(c.AracDugmeleri.Kutu).Count() == 5);
         Bak("rafın üstüne de bırakılır, aynısı ikinci kez girmez", Birak(new DataObject(DataFormats.FileDrop, new[] { dosya, rresim }), RafD(), 7) != 0 && ayar.Raf.Count == 3);
-        Bak("raf: yalnız taşımaya izin veren reddedilir", Birak(new DataObject(DataFormats.FileDrop, new[] { @"C:\Users" }), saat, 2) == 0 && ayar.Raf.Count == 3);
-        Bak("raf: kategorideki öğe sürüklenince alınmaz", Birak(new DataObject("MasaustuPaneli.Oge", ayar.Kategoriler[1].Ogeler[0]), saat, 2) == 0 && ayar.Raf.Count == 3);
+        Bak("raf: yalnız taşımaya izin veren reddedilir", Birak(new DataObject(DataFormats.FileDrop, new[] { @"C:\Users" }), RafD(), 2) == 0 && ayar.Raf.Count == 3);
+        Bak("raf: kategorideki öğe sürüklenince alınmaz", Birak(new DataObject("MasaustuPaneli.Oge", ayar.Kategoriler[1].Ogeler[0]), RafD(), 2) == 0 && ayar.Raf.Count == 3);
         Bak("raf saklanır, asıl dosya yerinde", Ayarlar.Oku(klasor).Raf.Count == 3 && File.Exists(dosya));
         ayar.Raf.Add(new Oge { Ad = "silinmiş.txt", Yol = @"C:\yok\silinmiş.txt" }); ayar.Raf.Add(new Oge { Ad = "Örnek site", Yol = "https://example.com" });
         raf.Ac(); Bekle(900); Bak("raf açılır, resmin küçüğü görünür", raf.Acik && Altlar<Border>(c).Any(b => b.IsVisible && b.Background is ImageBrush)); Resim("raf");
         var rveri = RafSeridi.Veri(ayar.Raf);
         Bak("hepsi birden: yalnız yerinde olan dosyalar gider", ((string[])rveri.GetData(DataFormats.FileDrop)).SequenceEqual([dosya, @"C:\Windows", rresim]));
         Bak("çubuktan sürüklenince giden kadarı raftan çıkar", raf.Gidecek().Select(o => o.Yol).SequenceEqual([dosya, @"C:\Windows", rresim]));
-        Bak("raftaki yeniden rafa konmaz", Birak(rveri, saat, 5) == 0 && ayar.Raf.Count == 5);
+        Bak("raftaki yeniden rafa konmaz", Birak(rveri, RafD(), 5) == 0 && ayar.Raf.Count == 5);
         raf.Bitti([ayar.Raf[0]], DragDropEffects.None); Bak("vazgeçilen sürükleme rafta bırakır", ayar.Raf.Count == 5);
         raf.Bitti([ayar.Raf[0]], DragDropEffects.Copy); Bekle(200); Bak("bırakılan raftan çıkar, dosya durur", ayar.Raf.Count == 4 && File.Exists(dosya));
         Tikla(Altlar<Button>(c).First(b => b.IsVisible && b.Content as string == "Geri koy")); Bekle(200); Bak("geri konur", ayar.Raf.Count == 5 && ayar.Raf.Exists(o => o.Yol == dosya));
@@ -876,7 +877,7 @@ static partial class EkranDenemesi
         Bak("pano tuşları, panel kapanır", tuslar is [_, _, "5B+56"] && c.AcikSahip is null);
 
         // Not
-        Bas("Beyinler"); Bekle(200); Tikla(Arac("Hızlı not")); Bekle(300);
+        c.Genislet(); Bekle(200); Tikla(Arac("Hızlı not")); Bekle(300); Bak("not karta girmeden açılır", Altlar<TextBox>(c).Any(x => x.AcceptsReturn));
         TextBox Not() => Altlar<TextBox>(c).First(x => x.AcceptsReturn);
         Not().Text = "Ekmek al\nığüşöçİ ✓"; Bekle(900);
         Bak("not kendiliğinden kaydedilir", HizliNot.Oku(klasor) == "Ekmek al\nığüşöçİ ✓" && Yazar(c, "Kaydedildi")); Resim("11-not");

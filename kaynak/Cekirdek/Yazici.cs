@@ -70,6 +70,14 @@ internal static class Yazici
         return true;
     };
 
+    /// <summary>Panoda duranı yazılan pencereye yapıştırır.</summary>
+    public static async Task<bool> PanodanYapistir(nint hedef)
+    {
+        if (!await OneGec(hedef)) return false;
+        Araclar.TusGonder([Ctrl, Araclar.V]);
+        return true;
+    }
+
     /// <summary>Dosyayı, Gezgin'de kopyalayıp oraya yapıştırmışsın gibi koyar; panodaki eski şey geri gelir.</summary>
     public static Func<nint, string, Task<bool>> Yapistir { get; set; } = async (hedef, dosya) =>
     {

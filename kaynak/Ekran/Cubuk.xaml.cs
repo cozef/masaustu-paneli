@@ -106,20 +106,11 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         Deactivated += (_, _) => ArkadaKaldiysa();
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && kare.Acik) { MenuKapat(true); e.Handled = true; } else if (e.Key == Key.Escape && sahip is not null && !TusDinleniyor) { GeriDon(); e.Handled = true; } };
 
-        // Dışarıdan bir şey sürüklenince kategoriler çıkar; kategori dışına bırakılan rafa konur.
+        // Dışarıdan bir şey sürüklenince kategoriler ve raf çıkar; onların dışına bırakılan alınmaz.
         PreviewDragEnter += (_, _) => { if (!kare.Acik && !KarelerUstunde()) Genislet(); };
         PreviewDragOver += (_, _) => sonIceride = Simdi;
-        DragOver += (_, e) => { e.Effects = RafSeridi.Etki(e); raf.Isik(e.Effects != DragDropEffects.None); e.Handled = true; };
-        PreviewDragLeave += (_, _) => raf.Isik(false);
-        PreviewDrop += (_, _) => raf.Isik(false);
-        Drop += (_, e) =>
-        {
-            e.Effects = RafSeridi.Etki(e);
-            e.Handled = true;
-            if (e.Effects == DragDropEffects.None) return;
-            var gelen = Kabuk.VeridenOku(e.Data);
-            Dispatcher.BeginInvoke(DispatcherPriority.Background, () => raf.Koy(gelen)); // sürükleyen program beklemesin
-        };
+        DragOver += (_, e) => (e.Effects, e.Handled) = (DragDropEffects.None, true);
+        Drop += (_, e) => (e.Effects, e.Handled) = (DragDropEffects.None, true);
 
         Sira.SizeChanged += (_, _) => PanelEni();
         kenar.Tick += (_, _) => KenaraBak();
@@ -301,6 +292,13 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         emoji.Closed += (_, _) => { emoji = null; emojiKapandi = Simdi; if (tut is not null) { tut.Dispose(); ArkadaKaldiysa(); } bosalt.Stop(); bosalt.Start(); };
         emoji.AyarIstendi += () => { OneGel(); serit.AyarAc(AyarBolumu.Emoji); };
         emoji.Show();
+    }
+
+    public void PanoGecmisi(FrameworkElement yani)
+    {
+        var (hedef, yer) = (YaziHedefi(), yani.PointToScreen(new(0, 0)));
+        Cekil();
+        new PanoPenceresi(hedef, yer).Show();
     }
 
     async void MesajYaz(Mesaj m)

@@ -18,6 +18,8 @@ internal interface IPanelEvi
     void Cekil();
     /// <summary>Paneli kapatır, kullanıcının önceki penceresini öne alır, sonra işi yapar (ses ve pano oraya yazsın diye).</summary>
     void OncekineGec(Action sonra);
+    /// <summary>Windows'un pano geçmişini verilen düğmenin yanında açar; seçilen, yazılan pencereye gider.</summary>
+    void PanoGecmisi(FrameworkElement yani);
     /// <summary>Diske yazılamazsa hayır döner ve kullanıcıya söyler.</summary>
     bool Kaydet();
     event Action? Kaydedildi;

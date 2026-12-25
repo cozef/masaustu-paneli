@@ -2,6 +2,7 @@
 
 ## 0.5.0 (deneniyor)
 - Çubuğun başında kullanıcının seçtiği kurt var: kutusuz, her zemin renginde durur, üstüne gelince gözlerinden bakana doğru alev çıkar. Kategorilerden çizgiyle ayrılır.
+- Dosya rafa yalnız klasör simgesinin üstüne bırakılınca girer; çubuğun başka yeri almaz. Hızlı not çubukta, karta girmeden açılır. Pano geçmişi panelin yanında açılır, seçilen yazdığın pencereye gider.
 - Büyük bakım: ekran resimleri sayfası her açılışta 11 MB kadar biriktirmez (denemede 12 açılış: 167 MB yerine 40-48 MB); emoji kartı kapanınca belleği geri verir; kaydırırken kapanmaz, basılı Enter bir kez koyar, bozuk resim öbürlerini gizlemez. Hızlı nota da emoji konur. Hazır mesaj ve sesli yazı hep yazılan pencereye gider.
 - Aslı silinmiş kısayolun son kopyası panelden çıkarılınca Geri Dönüşüm Kutusu'na gider. Kaydedilemeyen hızlı not kaybolmaz, yeniden denenir. Ayar ve not dosyası diske indiğinden emin olunarak yazılır.
 - Kurdun menüsünde Masaüstü: masaüstüne yeni düşen her şey kendiliğinden görünür, sayısı kurdun üstünde yazar; tutup kategorisine bırakılır. Dosyalar yerinden oynamaz.
@@ -10,7 +11,7 @@
 - Baştaki simgenin menüsü: tıklayınca küçük bir menü açılır (bilgisayar, oturum klasörü, ayarlar, hesap makinesi). Üstüne gelince çubuk büyümez. Ekle, Düzenle ve simgeye dosya bırakma ile doldurulur; kategorilerden ayrıdır.
 - Eski indirilenler: İndirilenler > Eskileri temizle. 1, 3 veya 6 aydan eskiler listelenir; seçilenler sorulduktan sonra Geri Dönüşüm Kutusu'na gider.
 - Çubuğun yeni düzeni: kategoriler, dosyalar ve tek kutuda toplanan araçlar (arama, ekran resmi, sesli yazı); fazla çizgiler kalktı. Raf büyük bir açık klasör oldu: dosya gelince ışır, bekleyenler içinden görünür, tutup sürükleyince hepsi birden gider.
-- Raf kartı: çubuğa bırakılan dosya, klasör veya adres orada bekler, sonra istenen yere sürüklenir. Dosya taşınmaz, aslı yerinde kalır. Bırakılan raftan çıkar (Ayarlar > Davranış), "Geri koy" ile döner. Hepsi birden de sürüklenir; taşımak için sağ tık > Taşımak için kes.
+- Raf kartı: klasör simgesine bırakılan dosya, klasör veya adres orada bekler, sonra istenen yere sürüklenir. Dosya taşınmaz, aslı yerinde kalır. Bırakılan raftan çıkar (Ayarlar > Davranış), "Geri koy" ile döner. Hepsi birden de sürüklenir; taşımak için sağ tık > Taşımak için kes.
 - Açık programın simgesinin altında çizgi durur. Basınca ikinci kez açılmaz, penceresi öne gelir; yenisi için sağ tık > Yeni pencere aç (Ayarlar > Davranış'tan kapatılabilir).
 - Programın veya klasörün simgesi değiştirilebilir (sağ tık > Simgesini değiştir): hazır simgeler, renkler veya kendi resmin. Dosyanın kendisi değişmez.
 - Bilgisayarla birlikte başlama (Ayarlar > Davranış). Kapalı gelir.
