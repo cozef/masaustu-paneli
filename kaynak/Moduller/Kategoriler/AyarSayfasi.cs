@@ -11,7 +11,7 @@ using MasaustuPaneli.Ekran;
 
 namespace MasaustuPaneli.Moduller.Kategoriler;
 
-internal enum AyarBolumu { Gorunum, Konum, Davranis, Tarayici, Kisayollar, Kartlar, Renkler }
+internal enum AyarBolumu { Gorunum, Kutu, Konum, Davranis, Tarayici, Kisayollar, Kartlar, Renkler }
 
 /// <summary>Solda bölümler, sağda yalnız seçilen bölüm. Her değişiklik hemen uygulanır ve kaydedilir.</summary>
 internal sealed class AyarSayfasi
@@ -42,7 +42,7 @@ internal sealed class AyarSayfasi
         var ad = Parca.Yazi("Ayarlar", 17, kalin: true);
         ad.Margin = new(10, 4, 0, 12);
         sol.Children.Add(ad);
-        foreach (var (b, yazi, simge) in new[] { (AyarBolumu.Gorunum, "Görünüm", "goz"), (AyarBolumu.Konum, "Konum", "konum"), (AyarBolumu.Davranis, "Davranış", "pencere"), (AyarBolumu.Tarayici, "Tarayıcı", "dunya"), (AyarBolumu.Kisayollar, "Kısayollar", "E765"), (AyarBolumu.Kartlar, "Kartlar", "kare"), (AyarBolumu.Renkler, "Renkler", "palet") })
+        foreach (var (b, yazi, simge) in new[] { (AyarBolumu.Gorunum, "Görünüm", "goz"), (AyarBolumu.Kutu, "Kutu", "cerceve"), (AyarBolumu.Konum, "Konum", "konum"), (AyarBolumu.Davranis, "Davranış", "pencere"), (AyarBolumu.Tarayici, "Tarayıcı", "dunya"), (AyarBolumu.Kisayollar, "Kısayollar", "E765"), (AyarBolumu.Kartlar, "Kartlar", "kare"), (AyarBolumu.Renkler, "Renkler", "palet") })
         {
             var y = Parca.Yazi(yazi, 13.5);
             y.Margin = new(9, 0, 0, 0);
@@ -84,6 +84,7 @@ internal sealed class AyarSayfasi
         switch (b)
         {
             case AyarBolumu.Gorunum: Gorunum(); break;
+            case AyarBolumu.Kutu: KutuTasarimi(); break;
             case AyarBolumu.Konum: Konum(); break;
             case AyarBolumu.Davranis: Davranis(); break;
             case AyarBolumu.Tarayici: TarayiciSecimi(); break;
@@ -115,6 +116,95 @@ internal sealed class AyarSayfasi
             Satir("Kartların arası", "Daraltınca çubuk kısalır.", Dilimler("Kartların arası", [.. new[] { "Bitişik", "Dar", "Orta", "Geniş" }.Select((ad, i) => (ad, i))], () => A.Aralik, i => { A.Aralik = i; Kur(); })),
             Satir("Kartların adı", "Kapalıyken yalnız simgeler kalır, üstüne gelince adı çıkar.", Anahtar("Kartların adı", A.Adlar, x => { A.Adlar = x; Kur(); })),
             Satir("Büyüyünce CPU, RAM, GPU gizlensin", "Çubuk küçükken hep görünürler. Büyüyünce yerlerini kartlara bırakırlar.", Anahtar("Büyüyünce göstergeleri gizle", A.OlcerleriGizle, x => { A.OlcerleriGizle = x; Kur(); })));
+    }
+
+    // Hazır tasarımlar: köşe, çerçeve kalınlığı ve rengi, çizgi kalınlığı ve rengi
+    static readonly (string Ad, int Kose, int Kalin, string? Cerceve, int Cizgi, string? CizgiRengi)[] Hazirlar =
+        [("Sade", 18, 1, null, 1, null), ("Kare", 0, 1, null, 1, null), ("Neon kurt", 18, 2, "#FF2A8C", 2, "#FF7A32"), ("Turkuaz", 30, 2, "#3FD8E8", 1, null), ("Altın", 8, 3, "#E8B84A", 1, null), ("Çizgisiz", 30, 0, null, 0, null)];
+    static readonly string[] CizgiRenkleri = ["#FFFFFF", "#8A93A8", "#FF2A8C", "#FF5C5C", "#FF7A32", "#FFC65C", "#5DDC8A", "#3FD8E8", "#5B9DFF", "#A56BFF"];
+
+    /// <summary>Küçük kutunun köşesi, çerçevesi ve ara çizgileri. Üstte canlı bir örneği durur, çünkü ayar açıkken çubuk büyümüştür.</summary>
+    void KutuTasarimi()
+    {
+        Baslik("Kutu", "Küçük çubuğu kendine göre tasarla. Örnek sen seçtikçe değişir.");
+        var r = A.Renkler;
+        var ornek = new ContentControl { Focusable = false, HorizontalAlignment = HorizontalAlignment.Center, Margin = new(0, 12, 0, 4) };
+        void Uygula() { Renkler.Uygula(r); Kur(); ornek.Content = KutuOrnegi(); }
+        ornek.Content = KutuOrnegi();
+        DockPanel.SetDock(ornek, Dock.Bottom); // başlıkta durur, sayfa kaydırılınca da görünür
+        baslik.Children.Insert(0, ornek);
+
+        var hazir = new WrapPanel { Margin = new(0, 0, 0, 4), HorizontalAlignment = HorizontalAlignment.Center };
+        foreach (var h in Hazirlar)
+        {
+            var d = Parca.Dugme(h.Ad, "DoluDugme", null, () =>
+            {
+                (A.Kose, A.CerceveKalinligi, r.Cerceve, A.CizgiKalinligi, r.Cizgi) = (h.Kose, h.Kalin, h.Cerceve, h.Cizgi, h.CizgiRengi);
+                Uygula();
+                var yer = kayan.VerticalOffset;
+                Goster(AyarBolumu.Kutu);
+                kayan.ScrollToVerticalOffset(yer);
+            });
+            AutomationProperties.SetName(d, "Hazır tasarım: " + h.Ad);
+            d.Margin = new(4, 0, 4, 8);
+            hazir.Children.Add(d);
+        }
+        govde.Children.Add(hazir);
+
+        Grup(
+            Satir("Köşeler", "Kare de olur, tam yuvarlak da.", Dilimler("Köşeler", [("Kare", 0), ("Az", 8), ("Yuvarlak", 18), ("Tam", 30)], () => A.Kose, x => { A.Kose = x; Uygula(); })),
+            Satir("Ekrana değen köşeler de", "Çubuk kenara yapışıkken o taraf düz durur. Açarsan orası da yuvarlanır.", Anahtar("Ekrana değen köşeler de", A.KenardaYuvarlak, x => { A.KenardaYuvarlak = x; Uygula(); })));
+        AltBaslik("Çerçeve");
+        Grup(
+            Satir("Kalınlık", "Kutunun çevresindeki çizgi.", Dilimler("Çerçeve kalınlığı", [("Yok", 0), ("İnce", 1), ("Orta", 2), ("Kalın", 3), ("Çok", 5)], () => A.CerceveKalinligi ?? 1, x => { A.CerceveKalinligi = x; Uygula(); })),
+            RenkSecimi("Çerçeve rengi", "Kendiliğinden", () => r.Cerceve, x => { r.Cerceve = x; Uygula(); }));
+        AltBaslik("Ara çizgiler");
+        Grup(
+            Satir("Kalınlık", "GPU ile saatin arasındaki gibi çizgiler.", Dilimler("Çizgi kalınlığı", [("Yok", 0), ("İnce", 1), ("Orta", 2), ("Kalın", 3)], () => A.CizgiKalinligi, x => { A.CizgiKalinligi = x; Uygula(); })),
+            RenkSecimi("Çizgi rengi", "Çerçeveyle aynı", () => r.Cizgi, x => { r.Cizgi = x; Uygula(); }));
+    }
+
+    /// <summary>Hazır renkler ve altında renk kodu; boş bırakılırsa kendiliğinden seçilir.</summary>
+    StackPanel RenkSecimi(string ad, string bos, Func<string?> oku, Action<string?> yaz)
+    {
+        var satir = RenkSatiri(ad, bos, oku, yaz);
+        satir.Margin = new(8, 6, 8, 2);
+        satir.Background = Brushes.Transparent;
+        var kod = ((DockPanel)satir.Child).Children.OfType<StackPanel>().First().Children.OfType<TextBox>().First();
+        var renkler = new WrapPanel { Margin = new(14, 0, 14, 10) };
+        foreach (var renk in CizgiRenkleri)
+        {
+            var kutucuk = new Border { Width = 26, Height = 26, CornerRadius = new(8), BorderThickness = new(1), Background = Renkler.Firca(renk) };
+            kutucuk.SetResourceReference(Border.BorderBrushProperty, "Kenar");
+            var d = Parca.Dugme(kutucuk, "Dugme", null, () => kod.Text = renk);
+            AutomationProperties.SetName(d, $"{ad}: {renk}");
+            (d.Padding, d.Margin) = (new(3), new(0, 0, 4, 0));
+            renkler.Children.Add(d);
+        }
+        return new() { Children = { satir, renkler } };
+    }
+
+    Border KutuOrnegi()
+    {
+        Border Cizgi()
+        {
+            var c = new Border { Width = A.CizgiKalinligi, Height = 32, Margin = new(9, 0, 9, 0) };
+            c.SetResourceReference(Border.BackgroundProperty, "CubukCizgisi");
+            return c;
+        }
+        StackPanel Yazili(string ust, string alt, double boy) => new() { VerticalAlignment = VerticalAlignment.Center, Margin = new(8, 0, 8, 0), Children = { Ortali(Parca.Yazi(ust, boy, kalin: true)), Ortali(Parca.Yazi(alt, 11, "SonukYazi")) } };
+        static TextBlock Ortali(TextBlock y) { y.HorizontalAlignment = HorizontalAlignment.Center; return y; }
+        var kurt = new Image { Width = 50, Height = 50, Source = new System.Windows.Media.Imaging.BitmapImage(new("pack://application:,,,/MasaustuPaneli;component/Resimler/kurt.png")) };
+        RenderOptions.SetBitmapScalingMode(kurt, BitmapScalingMode.HighQuality);
+        var ic = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(8, 5, 12, 5), Children = { kurt, Cizgi(), Yazili("12", "CPU", 14), Yazili("48", "RAM", 14), Yazili("5", "GPU", 14), Cizgi(), Yazili(DateTime.Now.ToString("HH:mm"), "Saat", 17) } };
+        var y = A.Kose;
+        CornerRadius kose = (A.KenardaYuvarlak ? null : A.Kenar) switch { "Ust" => new(0, 0, y, y), "Alt" => new(y, y, 0, 0), "Sol" => new(0, y, y, 0), "Sag" => new(y, 0, 0, y), _ => new(y) };
+        var cerceve = new Border { CornerRadius = kose, BorderThickness = new(A.CerceveKalinligi ?? 1) };
+        cerceve.SetResourceReference(Border.BorderBrushProperty, "PanelKenari");
+        var kutu = new Border { CornerRadius = kose, Child = new Grid { Children = { ic, cerceve } } };
+        kutu.SetResourceReference(Border.BackgroundProperty, "Zemin");
+        AutomationProperties.SetName(kutu, "Kutunun örneği");
+        return kutu;
     }
 
     void Davranis()
@@ -581,12 +671,11 @@ internal sealed class AyarSayfasi
             liste.Children.Add(s);
         }
         Ekle("Panelin içi", null, () => r.Zemin, x => r.Zemin = x!);
-        Ekle("Panelin çerçevesi", "Kendiliğinden", () => r.Cerceve, x => r.Cerceve = x);
         Ekle("Vurgu", null, () => r.Vurgu, x => r.Vurgu = x!);
         Ekle("Uyarı (%65 üstü)", null, () => r.Uyari, x => r.Uyari = x!);
         Ekle("Çok yüksek (%85 üstü)", null, () => r.CokYuksek, x => r.CokYuksek = x!);
         govde.Children.Add(liste);
-        var not = Aciklama("Kartların renkleri için soldan Kartlar'a, sonra istediğin karta bas.");
+        var not = Aciklama("Kartların renkleri için soldan Kartlar'a, sonra istediğin karta bas. Çerçeve ve çizgi rengi soldaki Kutu'da.");
         not.Margin = new(4, 4, 0, 0);
         govde.Children.Add(not);
     }

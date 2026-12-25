@@ -723,6 +723,22 @@ static class EkranDenemesi
         serit2().KategoriAc(ayar.Menu); Bekle(900); Resim("menu-duzenle"); Bak("Düzenle sayfası öğeleri gösterir", Yazar(c, "Hesap makinesi") && Yazar(c, "5 öğe"));
         KategoriSeridi serit2() => Altlar<KategoriSeridi>(c).First();
 
+        // Kutu tasarımı: köşe, çerçeve, ara çizgi hemen uygulanır ve saklanır
+        serit2().AyarAc(AyarBolumu.Kutu); Bekle(500); Resim("kutu-sade");
+        { Button Kd(string ad) => Altlar<Button>(c).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == ad);
+          Tikla(Kd("Köşeler: Kare")); Tikla(Kd("Çerçeve kalınlığı: Kalın")); Tikla(Kd("Çerçeve rengi: #3FD8E8")); Bekle(200);
+          var ck = (Border)c.FindName("Cerceve"); var gv = (Border)c.FindName("Govde");
+          var ay = Altlar<System.Windows.Shapes.Rectangle>(c).First(x => x.Height == 32 && x.IsVisible);
+          Bak("köşe kare, çerçeve kalın ve renkli", gv.CornerRadius == new CornerRadius(0) && ck.BorderThickness == new Thickness(3) && ck.BorderBrush.ToString() == "#FF3FD8E8");
+          Bak("ara çizgi renk seçilmeyince çerçeveye uyar", ay.Fill.ToString() == "#FF3FD8E8");
+          Tikla(Kd("Çizgi rengi: #FF7A32")); Tikla(Kd("Çizgi kalınlığı: Orta")); Bekle(200);
+          Bak("ara çizginin rengi ve kalınlığı ayrıca değişir", ay.Fill.ToString() == "#FFFF7A32" && ay.Width == 2 && ck.BorderBrush.ToString() == "#FF3FD8E8"); Altlar<ScrollViewer>(c).First(x => x.ScrollableHeight > 0 && x.IsVisible).ScrollToEnd(); Bekle(150); Resim("kutu-kare");
+          Bak("kutu tasarımı saklanır", Ayarlar.Oku(klasor) is { Kose: 0, CerceveKalinligi: 3, CizgiKalinligi: 2, Renkler: { Cerceve: "#3FD8E8", Cizgi: "#FF7A32" } });
+          c.Cekil(); Bekle(200); Resim("kutu-kare-kucuk");
+          foreach (var h in new[] { "Kare", "Neon kurt", "Turkuaz", "Altın", "Çizgisiz" }) { serit2().AyarAc(AyarBolumu.Kutu); Bekle(200); Tikla(Kd("Hazır tasarım: " + h)); Bekle(200); if (h == "Neon kurt") Resim("kutu-neon"); if (h == "Turkuaz") Resim("kutu-tam"); c.Cekil(); Bekle(200); Resim("kutu-h-" + h[..2]); }
+          serit2().AyarAc(AyarBolumu.Kutu); Bekle(200); Tikla(Kd("Hazır tasarım: Sade")); Bekle(200);
+          Bak("Sade ilk hâline döndürür", Ayarlar.Oku(klasor) is { Kose: 18, CerceveKalinligi: 1, CizgiKalinligi: 1, Renkler: { Cerceve: null, Cizgi: null } }); c.Cekil(); Bekle(200); }
+
         // Eski indirilenler: yalnız seçilen, yalnız onaydan sonra
         var indir = Path.Combine(klasor, "eski-deneme"); Directory.CreateDirectory(Path.Combine(indir, "eski klasör")); var simdi_ = DateTime.Now;
         void Eski(string ad, int gun) { var y = Path.Combine(indir, ad); File.WriteAllText(y, new string('x', 3000)); File.SetCreationTime(y, simdi_.AddDays(-gun)); File.SetLastWriteTime(y, simdi_.AddDays(-gun)); }

@@ -5,13 +5,13 @@ using System.Windows.Threading;
 namespace MasaustuPaneli.Ekran;
 
 /// <summary>
-/// Baştaki kurdun gözlerinden çıkan alev. Yalnız yanarken çizilir, sönünce saat durur ve hiç işlem harcamaz.
+/// Baştaki kurdun gözlerinden bakana doğru fışkıran alev. Yalnız yanarken çizilir, sönünce saat durur ve hiç işlem harcamaz.
 /// Ölçüler resmin enine göredir (0-1); göz yerleri Resimler/kurt.png'den ölçüldü.
 /// </summary>
 sealed class GozAtesi : FrameworkElement
 {
     static readonly (Point Yer, int Yon)[] Gozler = [(new(.368, .468), -1), (new(.631, .468), 1)];
-    static readonly Brush Dis = Boya(0xD8, 0xFF, 0x2A, 0x8C), Orta = Boya(0xF0, 0xFF, 0x7A, 0x32), Ic = Boya(0xFF, 0xFF, 0xE0, 0x55), Kor = Boya(0xFF, 0xFF, 0xFB, 0xDC);
+    static readonly Brush Dis = Boya(0xD8, 0xFF, 0x2A, 0x8C), Orta = Boya(0xF0, 0xFF, 0x7A, 0x32), Ic = Boya(0xFF, 0xFF, 0xE0, 0x55), Kor = Boya(0xFF, 0xFF, 0xFB, 0xDC), Kivilcim = Boya(0xFF, 0xFF, 0xD0, 0x60);
 
     readonly DispatcherTimer saat = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
     double guc, an;
@@ -46,50 +46,63 @@ sealed class GozAtesi : FrameworkElement
         InvalidateVisual();
     }
 
-    protected override void OnRender(DrawingContext c)
+    protected override void OnRender(DrawingContext c) => Ciz(c, Math.Min(ActualWidth, ActualHeight), an, guc);
+
+    /// <summary>
+    /// Alev dilleri gözden küçük çıkar, yaklaştıkça büyüyüp dışa ve aşağı açılır; bu yüzden bakana doğru gelir gibi görünür.
+    /// Önce bütün dillerin pembesi, sonra turuncusu, sarısı çizilir ki tek bir alev gibi birleşsinler.
+    /// </summary>
+    internal static void Ciz(DrawingContext c, double b, double an, double guc)
     {
         if (guc <= 0) return;
-        var b = Math.Min(ActualWidth, ActualHeight);
+        const int Dil = 18;
         foreach (var (yer, yon) in Gozler)
         {
-            var f = yon * 1.7;
-            // Dıştan içe üç renk; her biri ortada uzun, yanlarda kısa üç dil
-            Alev(c, b, yer, yon, .150, .43, f, Dis);
-            Alev(c, b, yer, yon, .108, .31, f + .6, Orta);
-            Alev(c, b, yer, yon, .064, .19, f + 1.1, Ic);
-            c.DrawEllipse(Kor, null, new(yer.X * b, yer.Y * b), .034 * b * guc, .020 * b * guc);
-            for (var i = 0; i < 3; i++) // kıvılcımlar
+            var goz = new Point(yer.X * b, yer.Y * b);
+            foreach (var (renk, oran, son) in new[] { (Dis, 1.0, 1.0), (Orta, .74, .85), (Ic, .50, .62), (Kor, .30, .36) })
+                for (var i = 0; i < Dil; i++)
+                {
+                    var sira = an * 1.35 + i / (double)Dil + (yon > 0 ? .5 / Dil : 0);
+                    var (yas, no) = (sira % 1, Math.Floor(sira) * 3.7 + i * 2.4);
+                    if (yas >= son) continue;
+                    var aci = .40 + .62 * Math.Sin(no * 1.9) + .14 * Math.Sin(an * 9 + no); // dışa ve aşağı
+                    var yol = (.02 + .29 * Math.Pow(yas, 1.25)) * guc * b;
+                    var en = (.040 + .085 * yas) * (1 + .2 * Math.Sin(an * 13 + no)) * oran * guc * b;
+                    // Yol boyunca uzayan yumuşak bir dil: uca doğru saydamlaşır
+                    var boy = en * (1.25 + 1.1 * yas);
+                    c.PushOpacity(Math.Min(1, (son - yas) / (.45 * son)));
+                    c.PushTransform(new MatrixTransform(Dondur(goz, yon, aci, yol)));
+                    c.DrawEllipse(renk, null, new(0, 0), boy, en);
+                    c.Pop();
+                    c.Pop();
+                }
+            // Kıvılcımlar da yaklaştıkça büyür
+            for (var i = 0; i < 4; i++)
             {
-                var y = (an * 1.15 + i / 3d + (yon > 0 ? .17 : 0)) % 1;
-                var r = .014 * b * (1 - y) * guc;
-                c.DrawEllipse(i == 1 ? Ic : Orta, null, new((yer.X + yon * (.05 + .10 * y) + .022 * Math.Sin(an * 7 + i * 2.4)) * b, (yer.Y - .12 - .32 * y) * b), r, r);
+                var yas = (an * 1.1 + i * .27 + (yon > 0 ? .13 : 0)) % 1;
+                var aci = -.35 + i * .48;
+                var (u, r) = ((.10 + .32 * yas * yas) * b, (.006 + .014 * yas) * b * guc);
+                c.PushOpacity(1 - yas * yas);
+                c.DrawEllipse(Kivilcim, null, new(goz.X + yon * Math.Cos(aci) * u, goz.Y + Math.Sin(aci) * u), r, r);
+                c.Pop();
             }
+            c.DrawEllipse(Kor, null, goz, .085 * b * guc, .062 * b * guc);
         }
     }
 
-    void Alev(DrawingContext c, double b, Point goz, int yon, double en, double boy, double faz, Brush renk)
+    static Matrix Dondur(Point goz, int yon, double aci, double yol)
     {
-        var g = new StreamGeometry { FillRule = FillRule.Nonzero };
-        using (var y = g.Open())
-            for (var i = -1; i <= 1; i++)
-            {
-                var titre = Math.Sin(an * 9.5 + faz + i * 2.1) * .6 + Math.Sin(an * 15.3 + faz * 2 + i) * .4;
-                var h = boy * guc * (i == 0 ? 1 : .62) * (1 + .16 * titre);
-                var w = en * (i == 0 ? .5 : .34) * (.6 + .4 * guc);
-                var x = goz.X + i * en * .30;
-                var uc = x + yon * h * .24 + i * en * .16 + .028 * Math.Sin(an * 6.3 + faz + i * 1.3) * guc;
-                Point P(double px, double py) => new(px * b, py * b);
-                y.BeginFigure(P(x, goz.Y + en * .20), true, true);
-                y.BezierTo(P(x - w * 1.25, goz.Y + en * .12), P(x - w * .9, goz.Y - h * .42), P(uc, goz.Y - h), true, true);
-                y.BezierTo(P(x + w * .55 + yon * h * .06, goz.Y - h * .50), P(x + w * 1.25, goz.Y + en * .12), P(x, goz.Y + en * .20), true, true);
-            }
-        g.Freeze();
-        c.DrawGeometry(renk, null, g);
+        var m = Matrix.Identity;
+        m.Rotate(aci * 180 / Math.PI);
+        m.Translate(Math.Cos(aci) * yol, Math.Sin(aci) * yol);
+        m.Scale(yon, 1);
+        m.Translate(goz.X, goz.Y);
+        return m;
     }
 
-    static SolidColorBrush Boya(byte a, byte r, byte g, byte b)
+    static RadialGradientBrush Boya(byte a, byte r, byte g, byte b)
     {
-        var f = new SolidColorBrush(Color.FromArgb(a, r, g, b));
+        var f = new RadialGradientBrush { GradientStops = { new(Color.FromArgb(a, r, g, b), 0), new(Color.FromArgb(a, r, g, b), .42), new(Color.FromArgb((byte)(a * .45), r, g, b), .72), new(Color.FromArgb(0, r, g, b), 1) } };
         f.Freeze();
         return f;
     }

@@ -33,6 +33,27 @@ if (args is ["cop"]) // gerçek çöp kutusu: kendi küçük dosyamızı atar, k
     }
     Console.WriteLine(oldu ? "çöp kutusu: 1 geçti" : "KALDI: çöp kutusuna gitmedi"); return oldu ? 0 : 1;
 }
+if (args is ["ates", var atesYolu]) // kurdun alevi: ardışık kareler tek resimde
+{
+    var ct = new Thread(() =>
+    {
+        var kurt = new System.Windows.Media.Imaging.BitmapImage(new Uri(Path.GetFullPath("kaynak/Resimler/kurt.png")));
+        var v = new System.Windows.Media.DrawingVisual();
+        using (var c = v.RenderOpen())
+            for (var i = 0; i < 10; i++)
+                foreach (var (boy, x, y) in new[] { (290d, i % 5 * 300d, i / 5 * 300d), (80d, i * 100d, 610d) })
+                {
+                    c.PushTransform(new System.Windows.Media.TranslateTransform(x, y));
+                    c.DrawImage(kurt, new(0, 0, boy, boy));
+                    MasaustuPaneli.Ekran.GozAtesi.Ciz(c, boy, 1 + i * .066, i == 9 ? .5 : 1);
+                    c.Pop();
+                }
+        var r = new System.Windows.Media.Imaging.RenderTargetBitmap(1500, 700, 96, 96, System.Windows.Media.PixelFormats.Pbgra32); r.Render(v);
+        var e = new System.Windows.Media.Imaging.PngBitmapEncoder(); e.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(r));
+        using var d = File.Create(atesYolu); e.Save(d);
+    });
+    ct.SetApartmentState(ApartmentState.STA); ct.Start(); ct.Join(); return 0;
+}
 if (args is ["onegetir"]) return EkranDenemesi.GercekOneGetir();
 if (args is ["titreme"]) return EkranDenemesi.Calistir(klasor, klasor, false, true);
 if (args is ["kenar"]) return EkranDenemesi.Calistir(klasor, klasor, true, true);
@@ -143,6 +164,7 @@ var t = new Thread(() =>
     var eskiR = Ayarlar.Oku(ek);
     Bak("eski sürümün kart renkleri korunur", eskiR.Renkler is { Zemin: "#010203", Cerceve: null, IndirilenlerKarti: { Renk: "#AABBCC", Simge: "indir", Cerceve: null }, EkranKarti.Renk: "#B85CD6" } && eskiR.Kategoriler[0] is { Renk: "#112233", Simge: "kod", Cerceve: null });
     eskiR.Renkler.IndirilenlerKarti.Cerceve = "#FFFFFF"; eskiR.Yaz(ek); var yeniR = Ayarlar.Oku(ek);
+    Bak("eski ayarda çerçeve görünüşü korunur", eskiR is { CerceveKalinligi: 1, Kose: 18, CizgiKalinligi: 1, KenardaYuvarlak: false } && eskiR.Renkler.Cizgi is null);
     Bak("yeni biçim saklanır", yeniR.Renkler.IndirilenlerKarti is { Renk: "#AABBCC", Cerceve: "#FFFFFF" } && !File.ReadAllText(Path.Combine(ek, "ayarlar.json")).Contains("\"Indirilenler\""));
     var simgeler = MasaustuPaneli.Ekran.SimgeListesi.Hepsi.SelectMany(x => x.Simgeler).ToList();
     Bak($"bütün simgeler var ({simgeler.Count})", simgeler.All(x => MasaustuPaneli.Ekran.Simgeler.Var(x.Kod)) && simgeler.Select(x => x.Kod).Distinct().Count() == simgeler.Count);

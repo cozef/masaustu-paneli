@@ -85,6 +85,8 @@ internal sealed class PanelRenkleri
     public string Zemin { get; set; } = "#131828";
     /// <summary>Panelin çevresi; boşsa zemine göre soluk bir çizgi.</summary>
     public string? Cerceve { get; set; }
+    /// <summary>Çubuğun içindeki ara çizgiler; boşsa çerçevenin rengi, o da boşsa soluk.</summary>
+    public string? Cizgi { get; set; }
     public string Vurgu { get; set; } = "#5B9DFF";
     public string Uyari { get; set; } = "#FFC65C";
     public string CokYuksek { get; set; } = "#FF6B5C";

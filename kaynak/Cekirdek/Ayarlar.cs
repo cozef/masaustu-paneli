@@ -30,6 +30,14 @@ internal sealed class Ayarlar
     /// <summary>Kartların arası: 0 bitişik, 1 dar, 2 orta, 3 geniş.</summary>
     public int Aralik { get; set; } = 1;
     public bool Adlar { get; set; } = true;
+    /// <summary>Kutunun köşe yuvarlaklığı: 0 kare, 30 tam yuvarlak.</summary>
+    public int Kose { get; set; } = 18;
+    /// <summary>Ekranın kenarına değen köşeler de yuvarlansın.</summary>
+    public bool KenardaYuvarlak { get; set; }
+    /// <summary>Kutunun çevresindeki çizgi, 0 ise yok. Boş: eski ayar; renk seçilmişse 2, seçilmemişse 1 olur.</summary>
+    public int? CerceveKalinligi { get; set; }
+    /// <summary>Kutunun içindeki ara çizgiler, 0 ise yok.</summary>
+    public int CizgiKalinligi { get; set; } = 1;
     /// <summary>Paneldeki internet adresleri ve kısayol için tarayıcının yolu. Boş: Windows'un varsayılanı.</summary>
     public string? Tarayici { get; set; }
     /// <summary>Tarayıcıyı arama çubuğu hazır açan tuşlar. Boş: kısayol yok.</summary>
@@ -78,6 +86,7 @@ internal sealed class Ayarlar
         if (string.IsNullOrWhiteSpace(Tarayici)) Tarayici = null;
         (TarayiciTusu, AramaTusu, SeciliTusu) = (KisayolTusu.Duzelt(TarayiciTusu), KisayolTusu.Duzelt(AramaTusu), KisayolTusu.Duzelt(SeciliTusu));
         Aralik = Math.Clamp(Aralik, 0, 3);
+        (Kose, CizgiKalinligi) = (Math.Clamp(Kose, 0, 30), Math.Clamp(CizgiKalinligi, 0, 4));
         KenarBekleme = Math.Clamp(KenarBekleme, 100, 5000);
         if (Kenar is not ("Ust" or "Alt" or "Sol" or "Sag")) Kenar = null;
         var hazir = Kategoriler is null ? Baslangic(klasor) : null;
@@ -99,7 +108,8 @@ internal sealed class Ayarlar
         r.Vurgu = RenkKodu.Duzelt(r.Vurgu) ?? ilk.Vurgu;
         r.Uyari = RenkKodu.Duzelt(r.Uyari) ?? ilk.Uyari;
         r.CokYuksek = RenkKodu.Duzelt(r.CokYuksek) ?? ilk.CokYuksek;
-        r.Cerceve = RenkKodu.Duzelt(r.Cerceve);
+        (r.Cerceve, r.Cizgi) = (RenkKodu.Duzelt(r.Cerceve), RenkKodu.Duzelt(r.Cizgi));
+        CerceveKalinligi = Math.Clamp(CerceveKalinligi ?? (r.Cerceve is null ? 1 : 2), 0, 6);
         (r.IndirilenlerKarti ??= new() { Renk = r.Indirilenler!, Simge = "indir" }).Duzelt(PanelRenkleri.IndirilenlerIlk, "indir");
         (r.EkranKarti ??= new() { Renk = r.EkranResimleri!, Simge = "resim" }).Duzelt(PanelRenkleri.EkranIlk, "resim");
         (r.RafKarti ??= new() { Renk = PanelRenkleri.RafIlk, Simge = "E81E" }).Duzelt(PanelRenkleri.RafIlk, "E81E");

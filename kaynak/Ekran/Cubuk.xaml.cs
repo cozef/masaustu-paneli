@@ -147,7 +147,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     Rectangle Ayrac()
     {
         var r = new Rectangle { Width = 1, Height = 32, Margin = new Thickness(6, 0, 6, 0) };
-        r.SetResourceReference(Shape.FillProperty, "Ayrac");
+        r.SetResourceReference(Shape.FillProperty, "CubukCizgisi");
         ayraclar.Add(r);
         return r;
     }
@@ -466,8 +466,10 @@ internal sealed partial class Cubuk : Window, IPanelEvi
             (d.Width, d.Height, d.Padding, d.Margin, d.HorizontalAlignment) = (dik ? 42 : kucuk, dik ? kucuk : 42, new(2), new(0), HorizontalAlignment.Center);
         foreach (var d in araclar.Cubukta.Children.OfType<Button>()) (d.Width, d.Height, d.Padding) = (dik ? 38 : kucuk - 2, dik ? kucuk - 2 : 38, new(2));
         araclar.Kutu.Margin = dik ? new(0, 8, 0, 6) : new(8, 0, 8, 0);
-        foreach (var r in ayraclar) (r.Width, r.Height, r.Margin) = dik ? (44, 1, new Thickness(0, 6, 0, 6)) : (1, 32, new Thickness(6, 0, 6, 0));
-        Govde.CornerRadius = ayarlar.Kenar switch { "Ust" => new(0, 0, 18, 18), "Alt" => new(18, 18, 0, 0), "Sol" => new(0, 18, 18, 0), "Sag" => new(18, 0, 0, 18), _ => new(18) };
+        foreach (var r in ayraclar) (r.Width, r.Height, r.Margin) = dik ? (44, ayarlar.CizgiKalinligi, new Thickness(0, 6, 0, 6)) : (ayarlar.CizgiKalinligi, 32, new Thickness(6, 0, 6, 0));
+        var y = ayarlar.Kose;
+        Govde.CornerRadius = (ayarlar.KenardaYuvarlak ? null : ayarlar.Kenar) switch { "Ust" => new(0, 0, y, y), "Alt" => new(y, y, 0, 0), "Sol" => new(0, y, y, 0), "Sag" => new(y, 0, 0, y), _ => new(y) };
+        Cerceve.BorderThickness = new(ayarlar.CerceveKalinligi ?? 1);
         if (sahip is null) DockPanel.SetDock(Sira, dik ? Dock.Left : Dock.Top);
 
         var alan = (dik ? e.Calisma.Boy : e.Calisma.En) / VisualTreeHelper.GetDpi(this).DpiScaleX - 2;

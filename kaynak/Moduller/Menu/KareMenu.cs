@@ -57,6 +57,7 @@ internal sealed class KareMenu
         (pencere.VerticalOffset, pencere.HorizontalOffset) = kenar switch { "Alt" => (-3, 0), "Sol" => (0, 3), "Sag" => (0, -3), _ => (3d, 0d) };
         Gorunus.LayoutTransform = new ScaleTransform(olcek, olcek);
         Gorunus.MaxHeight = enCokBoy;
+        Gorunus.CornerRadius = new(Math.Min(16, ev.Ayarlar.Kose)); // çubuğun köşesine uyar
         Doldur();
         pencere.IsOpen = true;
         (satirlar.Children.Count > 0 ? satirlar.Children[0] : null)?.Focus();

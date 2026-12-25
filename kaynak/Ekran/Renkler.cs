@@ -33,8 +33,8 @@ internal static class Renkler
             k["Zemin"] = Firca(r.Zemin, .98);
             k["Kenar"] = Firca(yazi, .22);
             k["PanelKenari"] = r.Cerceve is { } c ? Firca(c) : k["Kenar"];
-            k["PanelKenarKalinligi"] = new Thickness(r.Cerceve is null ? 0 : 2);
             k["Ayrac"] = Firca(yazi, .13);
+            k["CubukCizgisi"] = (r.Cizgi ?? r.Cerceve) is { } z ? Firca(z) : k["Ayrac"];
             k["Kutu"] = Firca(yazi, .05);
             k["Ustunde"] = Firca(yazi, .11);
             k["Secili"] = Firca(r.Vurgu, .28);
