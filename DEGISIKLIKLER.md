@@ -2,6 +2,7 @@
 
 ## 0.5.0 (deneniyor)
 - Çubuğun başında kullanıcının seçtiği kurt var: kutusuz, her zemin renginde durur, üstüne gelince gözlerinden bakana doğru alev çıkar. Kategorilerden çizgiyle ayrılır.
+- Kurdun menüsünde Masaüstü: masaüstüne yeni düşen her şey kendiliğinden görünür, sayısı kurdun üstünde yazar; tutup kategorisine bırakılır. Dosyalar yerinden oynamaz.
 - Emoji ve mesaj kartı (Alt + E veya çubuktaki gülen yüz): yazı yazılan yerin üstünde açılır. 845 renkli emoji Türkçe aranır, son kullanılanlar üstte durur; kullanıcı kendi resim ve GIF'lerini yükler; hazır mesajlara ayrı kısayol verilebilir.
 - Ayarlar > Kutu: çubuğun köşeleri (kareden tam yuvarlağa), çerçevesinin ve ara çizgilerinin kalınlığı ve rengi. Canlı örnek ve altı hazır tasarım var.
 - Baştaki simgenin menüsü: tıklayınca küçük bir menü açılır (bilgisayar, oturum klasörü, ayarlar, hesap makinesi). Üstüne gelince çubuk büyümez. Ekle, Düzenle ve simgeye dosya bırakma ile doldurulur; kategorilerden ayrıdır.

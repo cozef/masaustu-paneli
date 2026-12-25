@@ -8,6 +8,7 @@ using System.Windows.Media;
 using MasaustuPaneli.Cekirdek;
 using MasaustuPaneli.Ekran;
 using MasaustuPaneli.Moduller.Kategoriler;
+using MasaustuPaneli.Moduller.Masaustu;
 
 namespace MasaustuPaneli.Moduller.Menu;
 
@@ -26,12 +27,12 @@ internal sealed class KareMenu
     /// <summary>Bir satıra veya alttaki düğmelere basıldı; menü kapanıp iş yapılmalı.</summary>
     public event Action<Action>? Secildi;
 
-    public KareMenu(IPanelEvi ev, FrameworkElement cubuk, KategoriSeridi serit)
+    public KareMenu(IPanelEvi ev, FrameworkElement cubuk, KategoriSeridi serit, MasaustuSayfasi masaustu)
     {
         (this.ev, this.serit) = (ev, serit);
         var cizgi = new Border { Height = 1, Margin = new(8, 6, 8, 6) };
         cizgi.SetResourceReference(Border.BackgroundProperty, "Ayrac");
-        var kutu = new StackPanel { Children = { satirlar, cizgi, AltSatir("arti", "Ekle", () => serit.EkleAc(Menu)), AltSatir("kalem", "Düzenle", () => serit.KategoriAc(Menu)) } };
+        var kutu = new StackPanel { Children = { satirlar, cizgi, AltSatir("arti", "Ekle", () => serit.EkleAc(Menu)), AltSatir("kalem", "Düzenle", () => serit.KategoriAc(Menu)), MasaustuSatiri(masaustu) } };
         Gorunus = new Border { CornerRadius = new(16), BorderThickness = new(1), Padding = new(7), Margin = new(6), MinWidth = 220, MaxWidth = 300, Child = new ScrollViewer { Content = kutu, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false } };
         Gorunus.SetResourceReference(Border.BackgroundProperty, "Zemin");
         Gorunus.SetResourceReference(Border.BorderBrushProperty, "Kenar");
@@ -102,6 +103,18 @@ internal sealed class KareMenu
         var s = Simgeler.Duz(simge, 18);
         s.Margin = new(5, 0, 5, 0);
         return Duzen(s, ad, "SonukYazi", () => Secildi?.Invoke(is_));
+    }
+
+    /// <summary>Sağında, kategorisi olmayan yeni gelenlerin sayısı durur.</summary>
+    Button MasaustuSatiri(MasaustuSayfasi masaustu)
+    {
+        var d = AltSatir("ekran", "Masaüstü", masaustu.Ac);
+        var sayi = Parca.Yazi("", 12, "Uyari", true);
+        sayi.Margin = new(0, 0, 4, 0);
+        DockPanel.SetDock(sayi, Dock.Right);
+        ((DockPanel)d.Content).Children.Insert(1, sayi);
+        masaustu.YeniSayisi += n => sayi.Text = n > 0 ? $"{n} yeni" : "";
+        return d;
     }
 
     void Calistir(Oge o, bool yeni = false) => Secildi?.Invoke(() =>

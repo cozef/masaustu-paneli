@@ -704,7 +704,7 @@ static partial class EkranDenemesi
         var karoD = c.Kareler; Button MenuSatir(string ad) => Altlar<Button>(c.KareMenu.Gorunus).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == ad);
         c.Cekil(); Bekle(200); var kucukHal = Yer(); Tikla(karoD); Bekle(900);
         Bak("karelere tıklayınca menü açılır, çubuk büyümez", c.KareMenu.Acik && !c.Genis && Yer().En == kucukHal.En && Yer().Boy == kucukHal.Boy);
-        Bak("menüde bilgisayar, oturum klasörü, ayarlar, hesap makinesi", ayar.Menu.Ogeler.Count == 4 && Altlar<Button>(c.KareMenu.Gorunus).Count() == 6 && ayar.Menu.Ogeler.All(o => Kabuk.AcilacakYol(o) is not null));
+        Bak("menüde bilgisayar, oturum klasörü, ayarlar, hesap makinesi", ayar.Menu.Ogeler.Count == 4 && Altlar<Button>(c.KareMenu.Gorunus).Count() == 7 && ayar.Menu.Ogeler.All(o => Kabuk.AcilacakYol(o) is not null));
         { var g = c.KareMenu.Gorunus; g.UpdateLayout(); var kr = new RenderTargetBitmap((int)((g.ActualWidth + 12) * 1.5), (int)((g.ActualHeight + 12) * 1.5), 144, 144, PixelFormats.Pbgra32); kr.Render(g); var en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(kr)); using var w = File.Create(Path.Combine(cikti, "kare-menu.png")); en.Save(w); }
         Bak("menü açıkken kurdun gözleri yanar", c.Ates.Yaniyor);
         for (var n = 0; n < 4; n++) { Resim($"ates-{n}"); Bekle(130); }
@@ -722,6 +722,23 @@ static partial class EkranDenemesi
         Tikla(MenuSatir("Ekle")); Bekle(2500); Bak("Ekle, seçme sayfasını açar", ReferenceEquals(c.AcikSahip, ayar.Menu) && !c.KareMenu.Acik && Yazar(c, "Menü için seç") && Yazar(c, "Windows'un kendi yerleri")); Resim("menu-ekle");
         serit2().KategoriAc(ayar.Menu); Bekle(900); Resim("menu-duzenle"); Bak("Düzenle sayfası öğeleri gösterir", Yazar(c, "Hesap makinesi") && Yazar(c, "5 öğe"));
         KategoriSeridi serit2() => Altlar<KategoriSeridi>(c).First();
+
+        // Menüdeki masaüstü: gerçek masaüstü yerine geçici klasör
+        var masa = Path.Combine(klasor, "masa"); Directory.CreateDirectory(Path.Combine(masa, "Yeni klasör")); File.WriteAllText(Path.Combine(masa, "yeni not.txt"), "x");
+        var eskiYerler = Kabuk.MasaustuYerleri; Kabuk.MasaustuYerleri = () => [masa];
+        string? Rozet() => c.YeniSayi.IsVisible ? ((TextBlock)c.YeniSayi.Child).Text : null;
+        c.Masaustu.Izle(); Bekle(500); Bak($"kurdun üstünde yeni sayısı ({Rozet()})", Rozet() == "2");
+        c.Cekil(); Bekle(200); Tikla(karoD); Bekle(600);
+        { var g = c.KareMenu.Gorunus; g.UpdateLayout(); var kr = new RenderTargetBitmap((int)((g.ActualWidth + 12) * 1.5), (int)((g.ActualHeight + 12) * 1.5), 144, 144, PixelFormats.Pbgra32); kr.Render(g); var en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(kr)); using var w = File.Create(Path.Combine(cikti, "kare-menu.png")); en.Save(w); }
+        Bak("Masaüstü, Düzenle'nin hemen altında", Altlar<Button>(c.KareMenu.Gorunus).Select(System.Windows.Automation.AutomationProperties.GetName).ToList() is [.., "Düzenle", "Masaüstü"] && Yazar(c.KareMenu.Gorunus, "2 yeni"));
+        Tikla(MenuSatir("Masaüstü")); Bekle(900); Resim("masaustu"); Bak("sayfa açılır, menü kapanır", !c.KareMenu.Acik && ReferenceEquals(c.AcikSahip, c.Masaustu) && Yazar(c, "yeni not.txt") && Yazar(c, "Yeni klasör"));
+        File.WriteAllText(Path.Combine(masa, "sonradan gelen.txt"), "x"); Bekle(1200); Bak("sonradan düşen kendiliğinden görünür", Rozet() == "3" && Yazar(c, "sonradan gelen.txt"));
+        serit2().Koy([Kabuk.Yap(Path.Combine(masa, "yeni not.txt"))], ayar.Kategoriler[1]); Bekle(300);
+        Bak("kategoriye konan yenilerden çıkar, sayfa açık kalır, dosya yerinde", Rozet() == "2" && ReferenceEquals(c.AcikSahip, c.Masaustu) && !Yazar(c, "yeni not.txt") && File.Exists(Path.Combine(masa, "yeni not.txt")));
+        Tikla(Altlar<Button>(c).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == "Yerleşmiş olanları göster")); Bekle(500); Resim("masaustu-hepsi"); Bak("yerleşenler kategorisiyle görünür", Yazar(c, "yeni not.txt"));
+        serit2().Koy([Kabuk.Yap(Path.Combine(masa, "Yeni klasör")), Kabuk.Yap(Path.Combine(masa, "sonradan gelen.txt"))], ayar.Kategoriler[1]); Bekle(300); Bak("hepsi yerleşince sayı kaybolur", Rozet() is null);
+        ayar.Kategoriler[1].Ogeler.RemoveAll(o => o.Yol.StartsWith(masa)); c.Kaydet(); Bekle(200); Bak("panelden çıkarılan yeniden yeni sayılır", Rozet() == "3");
+        Kabuk.MasaustuYerleri = eskiYerler; c.Masaustu.Izle(); Bekle(300);
 
         // Kutu tasarımı: köşe, çerçeve, ara çizgi hemen uygulanır ve saklanır
         serit2().AyarAc(AyarBolumu.Kutu); Bekle(500); Resim("kutu-sade");

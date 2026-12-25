@@ -166,14 +166,15 @@ internal static class Kabuk
         return [.. liste.OrderBy(o => o.Ad, StringComparer.Create(new("tr-TR"), true))];
     }
 
+    /// <summary>Kullanıcının ve ortak masaüstünün klasörü. Testler değiştirebilir.</summary>
+    public static Func<IEnumerable<string>> MasaustuYerleri { get; set; } = () => new[] { Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.CommonDesktopDirectory }.Select(Environment.GetFolderPath).Where(Directory.Exists);
+
     /// <summary>Kullanıcının ve ortak masaüstünün içindekiler. Gizli dosyalar atlanır.</summary>
     public static List<Oge> Masaustundekiler()
     {
         var liste = new List<Oge>();
-        foreach (var k in new[] { Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.CommonDesktopDirectory })
+        foreach (var yol in MasaustuYerleri())
         {
-            var yol = Environment.GetFolderPath(k);
-            if (!Directory.Exists(yol)) continue;
             try
             {
                 foreach (var y in Directory.EnumerateFileSystemEntries(yol))

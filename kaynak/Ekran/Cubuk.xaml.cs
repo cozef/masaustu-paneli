@@ -12,6 +12,7 @@ using MasaustuPaneli.Moduller;
 using MasaustuPaneli.Moduller.Emoji;
 using MasaustuPaneli.Moduller.Araclar;
 using MasaustuPaneli.Moduller.Kategoriler;
+using MasaustuPaneli.Moduller.Masaustu;
 using MasaustuPaneli.Moduller.Menu;
 using MasaustuPaneli.Moduller.Raf;
 using MasaustuPaneli.Moduller.SonDosyalar;
@@ -31,6 +32,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     readonly RafSeridi raf;
     readonly AracDugmeleri araclar;
     readonly KareMenu kare;
+    readonly MasaustuSayfasi masaustu;
     readonly DispatcherTimer zaman = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
     readonly DispatcherTimer genislet = new() { Interval = TimeSpan.FromMilliseconds(200) }, daralt = new() { Interval = TimeSpan.FromMilliseconds(100) },
         kenar = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(120) },
@@ -63,7 +65,14 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         araclar = new AracDugmeleri(this, serit.AramaAc);
         Gizli.Children.Add(araclar.Kutu);
         AracYeri.Child = araclar.Altta;
-        kare = new KareMenu(this, Govde, serit);
+        masaustu = new MasaustuSayfasi(this, serit);
+        kare = new KareMenu(this, Govde, serit, masaustu);
+        masaustu.YeniSayisi += n =>
+        {
+            YeniSayi.Visibility = n > 0 ? Visibility.Visible : Visibility.Collapsed;
+            ((TextBlock)YeniSayi.Child).Text = n > 99 ? "99+" : $"{n}";
+            System.Windows.Automation.AutomationProperties.SetName(Kareler, n > 0 ? $"Menü, masaüstünde {n} yeni" : "Menü");
+        };
         MenuyuKur();
         Sira.Children.Add(olcerAyraci = Ayrac());
         foreach (var g in moduller.Gorunusler(true)) olcerler.Children.Add(g);
@@ -669,10 +678,12 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         sonra();
     }
 
+    public event Action? Kaydedildi;
     public void Kaydet()
     {
         KisayollariKur(); // kart veya program silinmiş olabilir
         if (!ayarlar.Yaz(Ayarlar.Klasor)) Bildir("Değişiklik kaydedilemedi. Disk dolu veya dosya kilitli olabilir.");
+        Kaydedildi?.Invoke();
     }
 
     public void Bildir(string yazi)
@@ -695,6 +706,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
 
     readonly DispatcherTimer menuBak = new() { Interval = TimeSpan.FromMilliseconds(60) };
     public KareMenu KareMenu => kare;
+    public MasaustuSayfasi Masaustu => masaustu;
 
     void MenuyuKur()
     {
@@ -779,7 +791,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     protected override void OnClosed(EventArgs e)
     {
         for (var i = 0; i < kurulu.Count; i++) KisayolTusu.Kaldir(pencere, i + 1);
-        kare.Kapat(); menuBak.Stop();
+        kare.Kapat(); masaustu.Dispose(); menuBak.Stop();
         zaman.Stop(); genislet.Stop(); daralt.Stop(); bosalt.Stop(); kenar.Stop();
         if (kanca != 0) Win.UnhookWinEvent(kanca);
         base.OnClosed(e);
