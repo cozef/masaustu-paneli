@@ -42,7 +42,6 @@ internal sealed class KategoriSeridi : WrapPanel
             dugmeler[k] = d;
             Children.Add(d);
         }
-        Children.Add(Kucuk("ara", "Ara", AramaAc));
         if (Hepsi.Count == 0) Children.Add(Kucuk("arti", "Yeni kategori", () => YeniKategori()));
         SeciliyiGoster();
         ev.CubuguKur();

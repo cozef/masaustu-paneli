@@ -22,6 +22,9 @@ internal sealed class RafSeridi : StackPanel
     readonly SimgeYukleyici simgeler = new(), resimler = new();
     List<Oge> sonCikan = [];
     Button dugme = null!;
+    Border simge = null!;
+    double boy = 48;
+    bool isik;
 
     public RafSeridi(IPanelEvi ev)
     {
@@ -38,17 +41,19 @@ internal sealed class RafSeridi : StackPanel
     void Yenile()
     {
         Children.Clear();
-        dugme = Parca.BuyukDugme(ev.Ayarlar.Renkler.RafKarti, "Raf", () => { if (Acik) ev.PanelKapat(); else Ac(); });
+        simge = new Border { RenderTransformOrigin = new(.5, .5), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        var ic = new Grid { Children = { simge } };
+        dugme = Parca.Dugme(ic, "Dugme", Raf.Count > 0 ? "Raf: hepsini götürmek için tutup sürükle, tek tek görmek için tıkla" : "Raf: dosyayı buraya bırak, sonra istediğin yere sürükle", () => { if (Acik) ev.PanelKapat(); else Ac(); });
+        dugme.HorizontalAlignment = HorizontalAlignment.Center;
+        HepsiniSurukle(dugme);
+        Ciz();
         if (Raf.Count > 0)
         {
-            var ic = (StackPanel)dugme.Content;
-            var kart = ic.Children[0];
-            ic.Children.RemoveAt(0);
-            var sayi = Parca.Yazi(Raf.Count > 99 ? "99+" : $"{Raf.Count}", 10, "Zemin", true);
+            var sayi = Parca.Yazi(Raf.Count > 99 ? "99+" : $"{Raf.Count}", 10.5, "Zemin", true);
             sayi.HorizontalAlignment = HorizontalAlignment.Center;
-            var isaret = new Border { MinWidth = 16, Height = 16, CornerRadius = new(8), Padding = new(4, 0, 4, 0), Margin = new(24, -4, -8, 0), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Child = sayi };
+            var isaret = new Border { MinWidth = 17, Height = 17, CornerRadius = new(8.5), Padding = new(4, 0, 4, 0), Margin = new(0, -1, -9, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Child = sayi };
             isaret.SetResourceReference(Border.BackgroundProperty, "Yazi");
-            ic.Children.Insert(0, new Grid { HorizontalAlignment = HorizontalAlignment.Center, Children = { kart, isaret } });
+            ic.Children.Add(isaret);
         }
         System.Windows.Automation.AutomationProperties.SetName(dugme, "Raf");
         Children.Add(dugme);
@@ -62,7 +67,40 @@ internal sealed class RafSeridi : StackPanel
     public static DragDropEffects Etki(DragEventArgs e) =>
         e.Data.GetDataPresent(RafVeri) || (e.Data.GetDataPresent(KategoriSeridi.IcVeri) && !e.Data.GetDataPresent(DataFormats.FileDrop)) ? DragDropEffects.None : KategoriSeridi.Etki(e.AllowedEffects, false);
 
-    public void Isik(bool ac) { if (ac) dugme.SetResourceReference(Control.BorderBrushProperty, "Vurgu"); else dugme.ClearValue(Control.BorderBrushProperty); }
+/// <summary>
+    /// Dosya çubuğun üstündeyken klasör büyür ve maviye döner. Fare çubuğun içinde gezerken "çıktı, girdi" haberleri
+    /// art arda gelir; titremesin diye sönme ancak yeni haber gelmezse yapılır.
+    /// </summary>
+    public void Isik(bool ac)
+    {
+        isik = ac;
+        if (ac) IsikGoster(); else Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, IsikGoster);
+    }
+
+    public bool Yaniyor { get; private set; }
+
+    void IsikGoster()
+    {
+        if (Yaniyor == isik) return;
+        Yaniyor = isik;
+        if (isik) dugme.SetResourceReference(Control.BorderBrushProperty, "Vurgu"); else dugme.ClearValue(Control.BorderBrushProperty);
+        Parca.Sec(dugme, isik || Acik);
+        Ciz();
+    }
+
+    void Ciz()
+    {
+        simge.Child = Simgeler.Raf(ev.Ayarlar.Renkler.RafKarti, boy, Raf.Count, Yaniyor);
+        simge.RenderTransform = Yaniyor ? new ScaleTransform(1.12, 1.12) : Transform.Identity; // çubuğun boyu değişmez
+    }
+
+    /// <summary>Öbür kartlardan büyüktür ve adı yazmaz; adlar kapalıyken çubuk alçalır, o da küçülür.</summary>
+    public void Boyla(double bosluk, bool adlar, bool dik)
+    {
+        var yeni = adlar ? 48 : 38;
+        if (boy != yeni) { boy = yeni; Ciz(); }
+        dugme.Padding = dik ? new(4, 3 + bosluk / 4, 4, 3 + bosluk / 4) : new(4 + bosluk / 2, 3, 4 + bosluk / 2, 3);
+    }
 
     public void Koy(List<Oge> gelen)
     {
@@ -100,6 +138,19 @@ internal sealed class RafSeridi : StackPanel
         return v;
     }
 
+    /// <summary>Birlikte gidebilenler: yerinde duran dosyalar, hiç dosya yoksa adresler. Gitmeyen raftan da çıkmaz.</summary>
+    public List<Oge> Gidecek()
+    {
+        var dosyalar = Raf.FindAll(o => !Kabuk.Internet(o.Yol) && Var(o));
+        return dosyalar.Count > 0 ? dosyalar : Raf.FindAll(o => Kabuk.Internet(o.Yol));
+    }
+
+    void HepsiniSurukle(Button d)
+    {
+        List<Oge> giden = [];
+        Parca.Surukle(d, () => (giden = Gidecek()).Count > 0 ? Veri(giden) : null, DragDropEffects.Copy | DragDropEffects.Link, e => Bitti(giden, e));
+    }
+
     /// <summary>Sürükleme bitti. Bir yere bırakıldıysa raftan çıkar; vazgeçildiyse kalır.</summary>
     public void Bitti(List<Oge> ogeler, DragDropEffects etki)
     {
@@ -135,7 +186,7 @@ internal sealed class RafSeridi : StackPanel
         if (Raf.Count > 1)
         {
             var hepsi = Parca.Dugme("Hepsini birden sürükle", "DoluDugme", "Buradan tutup sürükle. Tıklarsan hepsi kopyalanır.", () => Panoya([.. Raf], false));
-            Parca.Surukle(hepsi, () => Veri([.. Raf]), DragDropEffects.Copy | DragDropEffects.Link, e => Bitti([.. Raf], e));
+            HepsiniSurukle(hepsi);
             Sagda(hepsi);
         }
         ust.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { Parca.Yazi("Raf", 17, kalin: true), sayi } });

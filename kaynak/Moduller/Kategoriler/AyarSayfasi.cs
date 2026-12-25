@@ -369,6 +369,9 @@ internal sealed class AyarSayfasi
         govde.Children.Add(liste);
     }
 
+    /// <summary>Rafın simgesi sabittir, yalnız renkleri değişir.</summary>
+    FrameworkElement Resmi(Kart k, double boy) => k == A.Renkler.RafKarti ? Simgeler.Raf(k, boy) : Simgeler.Kart(k, boy);
+
     Border KartSatiri(Kart k, string ad, params UIElement[] sagda)
     {
         var satir = new DockPanel();
@@ -379,7 +382,7 @@ internal sealed class AyarSayfasi
         var y = Parca.Yazi(ad, 13.5);
         (y.Margin, y.TextTrimming) = (new(12, 0, 6, 0), TextTrimming.CharacterEllipsis);
         var ic = new DockPanel();
-        var resim = Simgeler.Kart(k, 30);
+        var resim = Resmi(k, 30);
         DockPanel.SetDock(resim, Dock.Left);
         ic.Children.Add(resim);
         ic.Children.Add(y);
@@ -406,12 +409,12 @@ internal sealed class AyarSayfasi
         var onizleme = new Border { Width = 58, Height = 58 };
         void Yenile()
         {
-            onizleme.Child = Simgeler.Kart(k, 58);
+            onizleme.Child = Resmi(k, 58);
             if (kategori is not null) seritYenile(); else Renkler.Uygula(A.Renkler);
             ev.Kaydet();
             ev.Bildir(RenkKodu.Karsitlik(k.Isaret ?? RenkKodu.SimgeCizgisi(k.Renk), k.Renk) < 1.6 ? "İşaret bu içte zor seçiliyor." : "");
         }
-        onizleme.Child = Simgeler.Kart(k, 58);
+        onizleme.Child = Resmi(k, 58);
 
         FrameworkElement ad;
         if (kategori is null) ad = Parca.Yazi(sabitAd, 15, kalin: true);
@@ -438,7 +441,7 @@ internal sealed class AyarSayfasi
         DockPanel.SetDock(solKayan, Dock.Left);
         var sayfa = new DockPanel();
         sayfa.Children.Add(solKayan);
-        sayfa.Children.Add(SimgeSecimi(k, Yenile));
+        if (k == A.Renkler.RafKarti) sayfa.LastChildFill = false; else sayfa.Children.Add(SimgeSecimi(k, Yenile));
         alan.Content = sayfa;
     }
 

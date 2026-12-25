@@ -124,6 +124,32 @@ internal static class Simgeler
         new Path { Data = Geometry.Parse("M2.5,6A2,2 0 0 1 4.500,4H9.500L12,6.500H19.500A2,2 0 0 1 21.500,8.500V12H2.500Z"), Fill = Renkler.Firca(RenkKodu.Karistir(renk, "#000000", .18)) },
         new Path { Data = Geometry.Parse("M2.5,10A1.500,1.500 0 0 1 4,8.500H20A1.500,1.500 0 0 1 21.500,10V18A2,2 0 0 1 19.500,20H4.500A2,2 0 0 1 2.500,18Z"), Fill = Renkler.Gecis(renk) });
 
+    static readonly string[] kagitlar = ["#378ADD", "#1D9E75", "#BA7517"];
+
+    /// <summary>Rafın büyük simgesi: ağzı açık klasör. Bekleyen dosyalar içinden başını çıkarır, gelen dosya ortada durur.</summary>
+    public static FrameworkElement Raf(Kart k, double boy, int dosya = 0, bool gelen = false)
+    {
+        var c = new Canvas { Width = 56, Height = 52 };
+        if (dosya == 0 && !gelen) c.RenderTransform = new TranslateTransform(0, -5); // boşken ortada dursun
+        void Kagit(double x, double y, string renk, double egim)
+        {
+            var g = new Canvas { RenderTransform = new RotateTransform(egim, x + 7.5, 40) };
+            var kagit = new Rectangle { Width = 15, Height = 30, RadiusX = 2.5, RadiusY = 2.5, Fill = Renkler.Firca(renk) };
+            Canvas.SetLeft(kagit, x); Canvas.SetTop(kagit, y);
+            g.Children.Add(kagit);
+            g.Children.Add(new Path { Data = Geometry.Parse(FormattableString.Invariant($"M{x + 3.5},{y + 6}h8M{x + 3.5},{y + 10}h5")), Stroke = Brushes.White, StrokeThickness = 1.6, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round });
+            c.Children.Add(g);
+        }
+        var cizgi = k.Cerceve is { } r ? Renkler.Firca(r) : null;
+        c.Children.Add(new Path { Data = Geometry.Parse("M5,17a4,4 0 0 1 4,-4h12l5,5h21a4,4 0 0 1 4,4v23a4,4 0 0 1 -4,4H9a4,4 0 0 1 -4,-4z"), Fill = Renkler.Firca(RenkKodu.Karistir(k.Renk, "#000000", .38)), Stroke = cizgi, StrokeThickness = 2 });
+        if (dosya > 1) Kagit(11, 9, kagitlar[0], -9);
+        if (dosya > 2) Kagit(30, 9, kagitlar[2], 9);
+        if (dosya > 0 || gelen) Kagit(20.5, gelen ? 1 : 5, kagitlar[dosya > 1 ? 1 : 0], 0);
+        c.Children.Add(new Path { Data = Geometry.Parse("M9.5,26H46.5a4.5,4.5 0 0 1 4.5,4.5V45.500a4.5,4.5 0 0 1 -4.5,4.5H9.500a4.5,4.5 0 0 1 -4.5,-4.5V30.500a4.5,4.5 0 0 1 4.5,-4.5z"), Fill = Renkler.Gecis(k.Renk), Stroke = cizgi, StrokeThickness = 2 });
+        c.Children.Add(new Path { Data = Geometry.Parse("M20,43h16"), Stroke = Renkler.Firca(k.Isaret ?? RenkKodu.Karistir(k.Renk, "#FFFFFF", .45)), StrokeThickness = 2.5, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round });
+        return new Viewbox { Width = boy, Height = boy * 52 / 56, Child = c };
+    }
+
     static Viewbox Kutula(double boy, params UIElement[] parcalar)
     {
         var c = new Canvas { Width = 24, Height = 24 };

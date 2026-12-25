@@ -9,7 +9,7 @@ using Is = MasaustuPaneli.Cekirdek.Araclar;
 
 namespace MasaustuPaneli.Moduller.Araclar;
 
-/// <summary>Çubuktaki iki küçük düğme (ekran resmi al, sesli yaz) ve panelin altındaki araç sırası.</summary>
+/// <summary>Çubuktaki araç kutusu (ara, ekran resmi al, sesli yaz) ve panelin altındaki araç sırası.</summary>
 internal sealed class AracDugmeleri
 {
     static readonly object NotSahibi = new();
@@ -19,11 +19,15 @@ internal sealed class AracDugmeleri
     Action? notKaydet;
 
     public StackPanel Cubukta { get; } = new() { Orientation = Orientation.Horizontal };
+    public Border Kutu { get; } = new() { CornerRadius = new(12), Padding = new(2), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     public WrapPanel Altta { get; } = new();
 
-    public AracDugmeleri(IPanelEvi ev)
+    public AracDugmeleri(IPanelEvi ev, Action ara)
     {
         this.ev = ev;
+        Kutu.SetResourceReference(Border.BackgroundProperty, "Ustunde");
+        Kutu.Child = Cubukta;
+        Cubukta.Children.Add(Kucuk("ara", "Ara", ara));
         Cubukta.Children.Add(Kucuk("kamera", "Ekran resmi al", () => ev.OncekineGec(() => Bas(Is.Win, Is.Shift, Is.S))));
         Cubukta.Children.Add(Kucuk("mikrofon", "Sesli yaz: önce yazacağın yere tıkla, sonra buna bas", () => ev.OncekineGec(() => Bas(Is.Win, Is.H))));
 

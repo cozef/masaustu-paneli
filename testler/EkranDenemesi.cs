@@ -643,11 +643,12 @@ static class EkranDenemesi
         var hedef = Altlar<Button>(c).First(b => b.ToolTip as string == ayar.Kategoriler[1].Ad);
         var hb = GetPropW(pencere, "OleDropTargetInterface");
         long Nokta(FrameworkElement e) { var p = e.PointToScreen(new Point(e.ActualWidth / 2, e.ActualHeight / 2)); return (uint)(int)p.X | (long)(int)p.Y << 32; }
+        var yandi = false; // sürüklenen şey üstündeyken raf ışıdı mı
         int Birak(DataObject v, FrameworkElement e, int izin)
         {
             var n = Nokta(e); var etki = izin;
             var pv = Marshal.GetComInterfaceForObject<DataObject, ComVeri>(v);
-            Cagri<GirdiCagri>(hb, 3)(hb, pv, 1, n, ref etki); etki = izin; Cagri<UstundeCagri>(hb, 4)(hb, 1, n, ref etki); var ust = etki; etki = izin; Cagri<GirdiCagri>(hb, 6)(hb, pv, 1, n, ref etki);
+            Cagri<GirdiCagri>(hb, 3)(hb, pv, 1, n, ref etki); etki = izin; Cagri<UstundeCagri>(hb, 4)(hb, 1, n, ref etki); var ust = etki; yandi = Altlar<RafSeridi>(c).First().Yaniyor; etki = izin; Cagri<GirdiCagri>(hb, 6)(hb, pv, 1, n, ref etki);
             Marshal.Release(pv);
             Bak("bırakırken ve üstündeyken aynı yanıt", ust == etki); Bekle(500); return etki;
         }
@@ -664,14 +665,21 @@ static class EkranDenemesi
         c.PanelKapat(); Bekle(200); var raf = Altlar<RafSeridi>(c).First(); Button RafD() => Altlar<Button>(raf).First();
         var rresim = Path.GetFullPath(Path.Combine(cikti, "raf-ornek.png")); { var bm = new RenderTargetBitmap(320, 200, 96, 96, PixelFormats.Pbgra32); var dv = new DrawingVisual(); using (var dc = dv.RenderOpen()) dc.DrawRectangle(new LinearGradientBrush(Colors.Orange, Colors.Purple, 45), null, new Rect(0, 0, 320, 200)); bm.Render(dv); var en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(bm)); using var w = File.Create(rresim); en.Save(w); }
         Bak("saatin üstüne bırakılan rafa konur, 'bağla' denir", Birak(new DataObject(DataFormats.FileDrop, new[] { dosya, @"C:\Windows" }), saat, 7) == (int)DragDropEffects.Link && ayar.Raf.Count == 2 && Yazar(RafD(), "2"));
+        Bak("dosya çubuğun üstündeyken raf ışır, bırakınca söner", yandi && !raf.Yaniyor);
+        Birak(new DataObject(DataFormats.FileDrop, new[] { dosya }), hedef, 2); Bak("alınmayacak şeyde raf ışımaz", !yandi);
+        var (rafEn, rafBoy) = (c.ActualWidth, c.ActualHeight); raf.Isik(true); Bekle(100); Bak("ışıyınca çubuğun boyu değişmez", (c.ActualWidth, c.ActualHeight) == (rafEn, rafBoy)); Resim("raf-isik");
+        raf.Isik(false); raf.Isik(true); Bekle(100); Bak("üstünde gezerken sönüp yanmaz", raf.Yaniyor); raf.Isik(false); Bekle(100); Bak("gidince söner", !raf.Yaniyor);
+        Bak("raf öbür kartlardan büyük, adı yazmaz", RafD().ActualHeight >= 45 && !Yazar(RafD(), "Raf"));
+        Bak("arama, ekran resmi ve mikrofon aynı kutuda", Altlar<Button>(c.AracDugmeleri.Kutu).Count() == 3);
         Bak("rafın üstüne de bırakılır, aynısı ikinci kez girmez", Birak(new DataObject(DataFormats.FileDrop, new[] { dosya, rresim }), RafD(), 7) != 0 && ayar.Raf.Count == 3);
         Bak("raf: yalnız taşımaya izin veren reddedilir", Birak(new DataObject(DataFormats.FileDrop, new[] { @"C:\Users" }), saat, 2) == 0 && ayar.Raf.Count == 3);
         Bak("raf: kategorideki öğe sürüklenince alınmaz", Birak(new DataObject("MasaustuPaneli.Oge", ayar.Kategoriler[1].Ogeler[0]), saat, 2) == 0 && ayar.Raf.Count == 3);
         Bak("raf saklanır, asıl dosya yerinde", Ayarlar.Oku(klasor).Raf.Count == 3 && File.Exists(dosya));
         ayar.Raf.Add(new Oge { Ad = "silinmiş.txt", Yol = @"C:\yok\silinmiş.txt" }); ayar.Raf.Add(new Oge { Ad = "Örnek site", Yol = "https://example.com" });
         raf.Ac(); Bekle(900); Bak("raf açılır, resmin küçüğü görünür", raf.Acik && Altlar<Border>(c).Any(b => b.IsVisible && b.Background is ImageBrush)); Resim("raf");
-        var rveri = (DataObject?)typeof(RafSeridi).GetMethod("Veri", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.Invoke(null, [ayar.Raf])!;
+        var rveri = (DataObject)(typeof(RafSeridi).GetMethod("Veri", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.Invoke(null, [ayar.Raf])!);
         Bak("hepsi birden: yalnız yerinde olan dosyalar gider", ((string[])rveri.GetData(DataFormats.FileDrop)).SequenceEqual([dosya, @"C:\Windows", rresim]));
+        Bak("çubuktan sürüklenince giden kadarı raftan çıkar", raf.Gidecek().Select(o => o.Yol).SequenceEqual([dosya, @"C:\Windows", rresim]));
         Bak("raftaki yeniden rafa konmaz", Birak(rveri, saat, 5) == 0 && ayar.Raf.Count == 5);
         raf.Bitti([ayar.Raf[0]], DragDropEffects.None); Bak("vazgeçilen sürükleme rafta bırakır", ayar.Raf.Count == 5);
         raf.Bitti([ayar.Raf[0]], DragDropEffects.Copy); Bekle(200); Bak("bırakılan raftan çıkar, dosya durur", ayar.Raf.Count == 4 && File.Exists(dosya));
@@ -817,6 +825,8 @@ static class EkranDenemesi
         Bak("simge değişir ve saklanır", Ayarlar.Oku(klasor).Kategoriler[2].Simge == ayar.Kategoriler[2].Simge && ayar.Kategoriler[2].Simge != "kare");
         Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First().AyarSayfasi!.Duzenle(ayar.Renkler.IndirilenlerKarti); Bekle(200);
         Renk("Çerçevesi").Text = "#22A873"; Bekle(200); Bak("İndirilenler kartının çerçevesi", Ayarlar.Oku(klasor).Renkler.IndirilenlerKarti.Cerceve == "#22A873");
+        Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First().AyarSayfasi!.Duzenle(ayar.Renkler.RafKarti); Bekle(200);
+        Renk("İçi").Text = "#2FA7E0"; Renk("Çerçevesi").Text = "#FFC65C"; Bekle(300); Bak("rafın rengi değişir, simge seçimi çıkmaz", Ayarlar.Oku(klasor).Renkler.RafKarti is { Renk: "#2FA7E0", Cerceve: "#FFC65C" } && !Altlar<TextBox>(c).Any(x => x.IsVisible && (x.Tag as string)?.StartsWith("Simge ara") == true)); Resim("raf-duzenle");
         Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First().AyarSayfasi!.Goster(AyarBolumu.Renkler); Bekle(200);
         Tikla(Altlar<Button>(c).First(b => b.Content as string == "İlk renklere dön")); Bekle(100);
         Bak("sıfırlama önce sorar", ayar.Renkler.Zemin == "#F4F1EA"); Tikla(Altlar<Button>(c).First(b => (b.Content as string)?.EndsWith("Evet") == true)); Bekle(300);

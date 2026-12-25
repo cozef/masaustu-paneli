@@ -35,6 +35,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     readonly Win.OlayIsleyici onDegisti; // Windows bunu saklar; silinmesin diye alanda durur
     nint pencere, kanca, onceki;
     readonly List<Rectangle> ayraclar = [];
+    readonly Rectangle olcerAyraci; // göstergelerin önündeki çizgi, onlarla birlikte gizlenir
     readonly StackPanel olcerler = new() { Name = "Olcerler" }; // CPU, RAM, GPU
     double olcek = Buyukluk;
     bool yerlesti, tasiniyor, ters, dik; // ters: panel yukarı veya sola açılır; dik: çubuk dikey
@@ -51,15 +52,14 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         (this.ayarlar, this.moduller) = (ayarlar, moduller);
         InitializeComponent();
         serit = new KategoriSeridi(this);
-        Gizli.Children.Add(Ayrac());
         Gizli.Children.Add(serit);
         Gizli.Children.Add(Ayrac());
         Gizli.Children.Add(sonDosyalar = new SonDosyalarSeridi(this));
         Gizli.Children.Add(raf = new RafSeridi(this));
-        araclar = new AracDugmeleri(this);
-        Gizli.Children.Add(araclar.Cubukta);
+        araclar = new AracDugmeleri(this, serit.AramaAc);
+        Gizli.Children.Add(araclar.Kutu);
         AracYeri.Child = araclar.Altta;
-        Sira.Children.Add(Ayrac());
+        Sira.Children.Add(olcerAyraci = Ayrac());
         foreach (var g in moduller.Gorunusler(true)) olcerler.Children.Add(g);
         olcerler.Children.Add(Ayrac());
         Sira.Children.Add(olcerler);
@@ -442,9 +442,12 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         Sira.Orientation = Gizli.Orientation = olcerler.Orientation = serit.Orientation = sonDosyalar.Orientation = araclar.Cubukta.Orientation = yon;
         Sira.Margin = dik ? new(5, 12, 5, 12) : new(12, 5, 12, 5);
         serit.HorizontalAlignment = HorizontalAlignment.Center;
+        serit.Margin = dik ? new(0, 9, 0, 0) : new(6, 0, 0, 0);
         var kucuk = new[] { 32d, 36, 40, 42 }[ayarlar.Aralik];
-        foreach (var d in serit.Children.OfType<Button>().Except(serit.Buyukler).Concat(araclar.Cubukta.Children.OfType<Button>()))
+        foreach (var d in serit.Children.OfType<Button>().Except(serit.Buyukler))
             (d.Width, d.Height, d.Padding, d.Margin, d.HorizontalAlignment) = (dik ? 42 : kucuk, dik ? kucuk : 42, new(2), new(0), HorizontalAlignment.Center);
+        foreach (var d in araclar.Cubukta.Children.OfType<Button>()) (d.Width, d.Height, d.Padding) = (dik ? 38 : kucuk - 2, dik ? kucuk - 2 : 38, new(2));
+        araclar.Kutu.Margin = dik ? new(0, 8, 0, 6) : new(8, 0, 8, 0);
         foreach (var r in ayraclar) (r.Width, r.Height, r.Margin) = dik ? (44, 1, new Thickness(0, 6, 0, 6)) : (1, 32, new Thickness(6, 0, 6, 0));
         Govde.CornerRadius = ayarlar.Kenar switch { "Ust" => new(0, 0, 18, 18), "Alt" => new(18, 18, 0, 0), "Sol" => new(0, 18, 18, 0), "Sag" => new(18, 0, 0, 18), _ => new(18) };
         if (sahip is null) DockPanel.SetDock(Sira, dik ? Dock.Left : Dock.Top);
@@ -455,7 +458,8 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         serit.MaxWidth = serit.MaxHeight = double.PositiveInfinity;
         double Gereken(double bosluk, bool adlar)
         {
-            foreach (var d in serit.Buyukler.Concat(sonDosyalar.Children.OfType<Button>()).Concat(raf?.Children.OfType<Button>() ?? [])) Parca.Olcule(d, bosluk, adlar, dik);
+            foreach (var d in serit.Buyukler.Concat(sonDosyalar.Children.OfType<Button>())) Parca.Olcule(d, bosluk, adlar, dik);
+            raf?.Boyla(bosluk, adlar, dik);
             Olculsun(Sira);
             Sira.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             return (dik ? Sira.DesiredSize.Height : Sira.DesiredSize.Width) + 2;
@@ -506,7 +510,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     void HaliGoster(bool genis)
     {
         Gizli.Visibility = genis ? Visibility.Visible : Visibility.Collapsed;
-        olcerler.Visibility = genis && ayarlar.OlcerleriGizle ? Visibility.Collapsed : Visibility.Visible;
+        olcerAyraci.Visibility = olcerler.Visibility = genis && ayarlar.OlcerleriGizle ? Visibility.Collapsed : Visibility.Visible;
     }
 
     public void Genislet()
