@@ -54,6 +54,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         (this.ayarlar, this.moduller) = (ayarlar, moduller);
         InitializeComponent();
         serit = new KategoriSeridi(this);
+        Gizli.Children.Add(Ayrac());
         Gizli.Children.Add(serit);
         Gizli.Children.Add(Ayrac());
         Gizli.Children.Add(sonDosyalar = new SonDosyalarSeridi(this));
@@ -458,7 +459,8 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         Sira.Orientation = Gizli.Orientation = olcerler.Orientation = serit.Orientation = sonDosyalar.Orientation = araclar.Cubukta.Orientation = yon;
         Sira.Margin = dik ? new(5, 12, 5, 12) : new(12, 5, 12, 5);
         serit.HorizontalAlignment = HorizontalAlignment.Center;
-        serit.Margin = dik ? new(0, 9, 0, 0) : new(6, 0, 0, 0);
+        serit.Margin = new(0);
+        Kareler.Margin = dik ? new(0, -4, 0, 0) : new(-4, 0, 0, 0);
         var kucuk = new[] { 32d, 36, 40, 42 }[ayarlar.Aralik];
         foreach (var d in serit.Children.OfType<Button>().Except(serit.Buyukler))
             (d.Width, d.Height, d.Padding, d.Margin, d.HorizontalAlignment) = (dik ? 42 : kucuk, dik ? kucuk : 42, new(2), new(0), HorizontalAlignment.Center);

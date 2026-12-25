@@ -16,4 +16,7 @@
     <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
     <ApplicationIcon>panel.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Resimler\kurt.png" />
+  </ItemGroup>
 </Project>

@@ -8,13 +8,11 @@
   <Border x:Name="Govde" CornerRadius="18" Background="{DynamicResource Zemin}" BorderBrush="{DynamicResource Kenar}" BorderThickness="1">
     <DockPanel>
       <StackPanel x:Name="Sira" DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Center" Margin="12,5">
-        <Button x:Name="Kareler" Style="{DynamicResource Dugme}" Padding="5" Margin="-4,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="Menü">
-          <Grid Width="26" Height="26">
-            <Rectangle Fill="#B18CFF" Width="11" Height="11" RadiusX="3.5" RadiusY="3.5" HorizontalAlignment="Left" VerticalAlignment="Top"/>
-            <Rectangle Fill="#6DA2FF" Width="11" Height="11" RadiusX="3.5" RadiusY="3.5" HorizontalAlignment="Right" VerticalAlignment="Top"/>
-            <Rectangle Fill="#6DA2FF" Width="11" Height="11" RadiusX="3.5" RadiusY="3.5" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
-            <Rectangle Fill="#7FE3FF" Width="11" Height="11" RadiusX="3.5" RadiusY="3.5" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
-          </Grid>
+        <!-- Baştaki kurt: tıklayınca menü açılır. Kendi kutusunda durur, kategorilerden ayrıdır. -->
+        <Button x:Name="Kareler" Style="{DynamicResource Dugme}" Padding="1" Margin="-6,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="Menü">
+          <Border Width="46" Height="46" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource Kenar}">
+            <Border.Background><ImageBrush ImageSource="/MasaustuPaneli;component/Resimler/kurt.png" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/></Border.Background>
+          </Border>
         </Button>
         <StackPanel x:Name="Gizli" Orientation="Horizontal" Visibility="Collapsed"/>
       </StackPanel>
