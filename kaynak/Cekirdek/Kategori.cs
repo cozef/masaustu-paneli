@@ -65,7 +65,7 @@ internal sealed class Kategori : Kart
 
 internal sealed class PanelRenkleri
 {
-    public const string IndirilenlerIlk = "#5468E8", EkranIlk = "#B85CD6";
+    public const string IndirilenlerIlk = "#5468E8", EkranIlk = "#B85CD6", RafIlk = "#E05252";
     public string Zemin { get; set; } = "#131828";
     /// <summary>Panelin çevresi; boşsa zemine göre soluk bir çizgi.</summary>
     public string? Cerceve { get; set; }
@@ -74,6 +74,7 @@ internal sealed class PanelRenkleri
     public string CokYuksek { get; set; } = "#FF6B5C";
     public Kart IndirilenlerKarti { get; set; } = null!; // Ayarlar.Tamamla() doldurur
     public Kart EkranKarti { get; set; } = null!;
+    public Kart RafKarti { get; set; } = null!;
     // 0.4 öncesinin yalnız renk tutan alanları: okunur, karta çevrilir, bir daha yazılmaz
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Indirilenler { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? EkranResimleri { get; set; }

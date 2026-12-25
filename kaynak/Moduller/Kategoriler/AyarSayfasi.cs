@@ -127,6 +127,7 @@ internal sealed class AyarSayfasi
         Grup(
             Satir("Bilgisayarla birlikte başlasın", "Windows açılınca panel kendiliğinden gelir.", Anahtar("Bilgisayarla birlikte başlasın", Acilis.Acik, x => { if (!Acilis.Ayarla(x)) ev.Bildir("Açılış ayarı değiştirilemedi."); })),
             Satir("Açık programı öne getirsin", "Açık programa basınca ikinci kez açılmaz, penceresi gelir. Yenisi için sağ tıkla.", Anahtar("Açık programı öne getirsin", A.AcigiOneGetir, x => { A.AcigiOneGetir = x; ev.Kaydet(); })),
+            Satir("Raftan sürükleyince çıksın", "Bir yere bıraktığın dosya raftan kalkar. Kapatırsan sen çıkarana kadar durur.", Anahtar("Raftan sürükleyince çıksın", A.RaftanCiksin, x => { A.RaftanCiksin = x; ev.Kaydet(); })),
             Satir("Pencerelerin önünde kalsın", "Kapalıyken arkada durur, fare kenarda bekleyince öne çıkar.", Anahtar("Pencerelerin önünde kalsın", A.HepUstte, x => { ev.OndeKalsin(x); Ac(!x); })),
             bekleme);
     }
@@ -364,6 +365,7 @@ internal sealed class AyarSayfasi
         }
         liste.Children.Add(KartSatiri(A.Renkler.IndirilenlerKarti, "İndirilenler"));
         liste.Children.Add(KartSatiri(A.Renkler.EkranKarti, "Ekran resmi"));
+        liste.Children.Add(KartSatiri(A.Renkler.RafKarti, "Raf"));
         govde.Children.Add(liste);
     }
 
@@ -397,7 +399,7 @@ internal sealed class AyarSayfasi
         enCok = DuzenlemeEni;
         Genislik();
         var kategori = k as Kategori;
-        var sabitAd = k == A.Renkler.IndirilenlerKarti ? "İndirilenler" : "Ekran resmi";
+        var sabitAd = k == A.Renkler.IndirilenlerKarti ? "İndirilenler" : k == A.Renkler.RafKarti ? "Raf" : "Ekran resmi";
         Baslik(kategori?.Ad ?? sabitAd, "Her değişiklik çubukta hemen görünür.", Parca.Dugme("‹ Bütün kartlar", "DoluDugme", null, () => Goster(AyarBolumu.Kartlar)));
         var baslikYazisi = (TextBlock)((StackPanel)baslik.Children[1]).Children[0];
 
@@ -724,10 +726,11 @@ internal sealed class AyarSayfasi
     {
         var l = A.Kategoriler;
         for (var i = 0; i < l.Count; i++) l[i].IlkRengeDon(Kategori.IlkRenk(l[i].Ad, i));
-        var (ind, ekr) = (A.Renkler.IndirilenlerKarti, A.Renkler.EkranKarti);
+        var (ind, ekr, raf) = (A.Renkler.IndirilenlerKarti, A.Renkler.EkranKarti, A.Renkler.RafKarti);
         ind.IlkRengeDon(PanelRenkleri.IndirilenlerIlk);
         ekr.IlkRengeDon(PanelRenkleri.EkranIlk);
-        A.Renkler = new PanelRenkleri { IndirilenlerKarti = ind, EkranKarti = ekr };
+        raf.IlkRengeDon(PanelRenkleri.RafIlk);
+        A.Renkler = new PanelRenkleri { IndirilenlerKarti = ind, EkranKarti = ekr, RafKarti = raf };
         Renkler.Uygula(A.Renkler);
         Degisti();
         Goster(AyarBolumu.Renkler);

@@ -23,6 +23,10 @@ internal sealed class Ayarlar
     public bool OlcerleriGizle { get; set; } = true;
     /// <summary>Program zaten açıksa ikinci kez açılmaz, penceresi öne gelir.</summary>
     public bool AcigiOneGetir { get; set; } = true;
+    /// <summary>Rafta bekleyen dosyaların yerleri; dosyaların kendisi taşınmaz.</summary>
+    public List<Oge> Raf { get; set; } = [];
+    /// <summary>Raftan sürüklenip bir yere bırakılan, raftan çıksın.</summary>
+    public bool RaftanCiksin { get; set; } = true;
     /// <summary>Kartların arası: 0 bitişik, 1 dar, 2 orta, 3 geniş.</summary>
     public int Aralik { get; set; } = 1;
     public bool Adlar { get; set; } = true;
@@ -93,6 +97,10 @@ internal sealed class Ayarlar
         r.Cerceve = RenkKodu.Duzelt(r.Cerceve);
         (r.IndirilenlerKarti ??= new() { Renk = r.Indirilenler!, Simge = "indir" }).Duzelt(PanelRenkleri.IndirilenlerIlk, "indir");
         (r.EkranKarti ??= new() { Renk = r.EkranResimleri!, Simge = "resim" }).Duzelt(PanelRenkleri.EkranIlk, "resim");
+        (r.RafKarti ??= new() { Renk = PanelRenkleri.RafIlk, Simge = "E81E" }).Duzelt(PanelRenkleri.RafIlk, "E81E");
+        Raf ??= [];
+        Raf.RemoveAll(o => string.IsNullOrWhiteSpace(o?.Yol));
+        foreach (var o in Raf) if (string.IsNullOrWhiteSpace(o.Ad)) o.Ad = Kabuk.AdBul(o.Yol);
         r.Indirilenler = r.EkranResimleri = null;
         if (hazir is not null) // bir kez alınır, kısayolların kopyası da saklanır
         {

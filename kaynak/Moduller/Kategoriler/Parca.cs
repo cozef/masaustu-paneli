@@ -74,7 +74,7 @@ internal static class Parca
     }
 
     /// <summary>Tutup çekince sürüklemeyi başlatır; kısa tıklamayı bozmaz.</summary>
-    public static void Surukle(ButtonBase d, Func<DataObject> veri, DragDropEffects izin = DragDropEffects.Move)
+    public static void Surukle(ButtonBase d, Func<DataObject?> veri, DragDropEffects izin = DragDropEffects.Move, Action<DragDropEffects>? bitti = null)
     {
         Point? ilk = null;
         d.PreviewMouseLeftButtonDown += (_, e) => ilk = e.GetPosition(d);
@@ -86,7 +86,9 @@ internal static class Parca
             if (Math.Abs(f.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(f.Y) < SystemParameters.MinimumVerticalDragDistance) return;
             ilk = null;
             d.ReleaseMouseCapture();
-            DragDrop.DoDragDrop(d, veri(), izin);
+            if (veri() is not { } v) return;
+            var etki = DragDrop.DoDragDrop(d, v, izin);
+            bitti?.Invoke(etki);
         };
     }
 }

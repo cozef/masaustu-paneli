@@ -11,6 +11,7 @@ using MasaustuPaneli.Cekirdek;
 using MasaustuPaneli.Moduller;
 using MasaustuPaneli.Moduller.Araclar;
 using MasaustuPaneli.Moduller.Kategoriler;
+using MasaustuPaneli.Moduller.Raf;
 using MasaustuPaneli.Moduller.SonDosyalar;
 
 namespace MasaustuPaneli.Ekran;
@@ -25,6 +26,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     readonly ModulListesi moduller;
     readonly KategoriSeridi serit;
     readonly SonDosyalarSeridi sonDosyalar;
+    readonly RafSeridi raf;
     readonly AracDugmeleri araclar;
     readonly DispatcherTimer zaman = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
     readonly DispatcherTimer genislet = new() { Interval = TimeSpan.FromMilliseconds(200) }, daralt = new() { Interval = TimeSpan.FromMilliseconds(100) },
@@ -53,6 +55,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         Gizli.Children.Add(serit);
         Gizli.Children.Add(Ayrac());
         Gizli.Children.Add(sonDosyalar = new SonDosyalarSeridi(this));
+        Gizli.Children.Add(raf = new RafSeridi(this));
         araclar = new AracDugmeleri(this);
         Gizli.Children.Add(araclar.Cubukta);
         AracYeri.Child = araclar.Altta;
@@ -82,11 +85,20 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         Deactivated += (_, _) => Dispatcher.BeginInvoke(() => { if (Tutuluyor || IsActive) return; PanelKapat(); if (Genis && !FareIceride(0)) Daralt(); });
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && sahip is not null && !TusDinleniyor) { GeriDon(); e.Handled = true; } };
 
-        // Dışarıdan bir şey sürüklenince kategoriler çıkar; kategori dışına bırakılan alınmaz.
+        // Dışarıdan bir şey sürüklenince kategoriler çıkar; kategori dışına bırakılan rafa konur.
         PreviewDragEnter += (_, _) => Genislet();
         PreviewDragOver += (_, _) => sonIceride = Simdi;
-        DragOver += (_, e) => { e.Effects = DragDropEffects.None; e.Handled = true; };
-        Drop += (_, e) => { e.Effects = DragDropEffects.None; e.Handled = true; };
+        DragOver += (_, e) => { e.Effects = RafSeridi.Etki(e); raf.Isik(e.Effects != DragDropEffects.None); e.Handled = true; };
+        PreviewDragLeave += (_, _) => raf.Isik(false);
+        PreviewDrop += (_, _) => raf.Isik(false);
+        Drop += (_, e) =>
+        {
+            e.Effects = RafSeridi.Etki(e);
+            e.Handled = true;
+            if (e.Effects == DragDropEffects.None) return;
+            var gelen = Kabuk.VeridenOku(e.Data);
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, () => raf.Koy(gelen)); // sürükleyen program beklemesin
+        };
 
         Sira.SizeChanged += (_, _) => PanelEni();
         kenar.Tick += (_, _) => KenaraBak();
@@ -195,6 +207,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         foreach (var k in ayarlar.Kategoriler) yield return Karttan(k, k.Ad, () => sahip == k, () => serit.KategoriAc(k));
         yield return Karttan(ayarlar.Renkler.IndirilenlerKarti, "İndirilenler", () => Equals(sahip, DosyaYeri.Indirilenler), () => sonDosyalar.Ac(DosyaYeri.Indirilenler));
         yield return Karttan(ayarlar.Renkler.EkranKarti, "Ekran resmi", () => Equals(sahip, DosyaYeri.EkranResimleri), () => sonDosyalar.Ac(DosyaYeri.EkranResimleri));
+        yield return Karttan(ayarlar.Renkler.RafKarti, "Raf", () => raf.Acik, raf.Ac);
         foreach (var o in ayarlar.Kategoriler.SelectMany(k => k.Ogeler))
             yield return new(o.Ad, o, () => o.Kisayol, t => o.Kisayol = t, () => { if (serit.Calistir(o) is { } hata) { OneGel(); Bildir(hata); } else if (Genis) Cekil(); });
     }
@@ -442,7 +455,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         serit.MaxWidth = serit.MaxHeight = double.PositiveInfinity;
         double Gereken(double bosluk, bool adlar)
         {
-            foreach (var d in serit.Buyukler.Concat(sonDosyalar.Children.OfType<Button>())) Parca.Olcule(d, bosluk, adlar, dik);
+            foreach (var d in serit.Buyukler.Concat(sonDosyalar.Children.OfType<Button>()).Concat(raf?.Children.OfType<Button>() ?? [])) Parca.Olcule(d, bosluk, adlar, dik);
             Olculsun(Sira);
             Sira.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
             return (dik ? Sira.DesiredSize.Height : Sira.DesiredSize.Width) + 2;

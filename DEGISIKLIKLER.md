@@ -1,6 +1,7 @@
 # Değişiklikler
 
 ## 0.5.0 (deneniyor)
+- Raf kartı: çubuğa bırakılan dosya, klasör veya adres orada bekler, sonra istenen yere sürüklenir. Dosya taşınmaz, aslı yerinde kalır. Bırakılan raftan çıkar (Ayarlar > Davranış), "Geri koy" ile döner. Hepsi birden de sürüklenir; taşımak için sağ tık > Taşımak için kes.
 - Açık programın simgesinin altında çizgi durur. Basınca ikinci kez açılmaz, penceresi öne gelir; yenisi için sağ tık > Yeni pencere aç (Ayarlar > Davranış'tan kapatılabilir).
 - Programın veya klasörün simgesi değiştirilebilir (sağ tık > Simgesini değiştir): hazır simgeler, renkler veya kendi resmin. Dosyanın kendisi değişmez.
 - Bilgisayarla birlikte başlama (Ayarlar > Davranış). Kapalı gelir.
