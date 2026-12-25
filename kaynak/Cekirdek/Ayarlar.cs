@@ -46,6 +46,12 @@ internal sealed class Ayarlar
     public KisayolTusu? AramaTusu { get; set; }
     /// <summary>Seçili yazıyı internette arayan tuşlar.</summary>
     public KisayolTusu? SeciliTusu { get; set; }
+    /// <summary>Emoji ve mesaj kartını açan tuşlar. İlk hâli Alt + E.</summary>
+    public KisayolTusu? EmojiTusu { get; set; } = new(KisayolTusu.Alt, 0x45);
+    public List<Mesaj> Mesajlar { get; set; } = Mesaj.Ilk();
+    public const int EnCokSon = 27;
+    /// <summary>Son kullanılan emojiler, en yenisi başta.</summary>
+    public List<string> SonEmojiler { get; set; } = [];
     public PanelRenkleri Renkler { get; set; } = new();
     public List<Kategori> Kategoriler { get; set; } = null!; // Tamamla() doldurur
 
@@ -84,7 +90,12 @@ internal sealed class Ayarlar
     {
         Surum = 2;
         if (string.IsNullOrWhiteSpace(Tarayici)) Tarayici = null;
-        (TarayiciTusu, AramaTusu, SeciliTusu) = (KisayolTusu.Duzelt(TarayiciTusu), KisayolTusu.Duzelt(AramaTusu), KisayolTusu.Duzelt(SeciliTusu));
+        (TarayiciTusu, AramaTusu, SeciliTusu, EmojiTusu) = (KisayolTusu.Duzelt(TarayiciTusu), KisayolTusu.Duzelt(AramaTusu), KisayolTusu.Duzelt(SeciliTusu), KisayolTusu.Duzelt(EmojiTusu));
+        Mesajlar ??= [];
+        Mesajlar.RemoveAll(m => string.IsNullOrWhiteSpace(m?.Metin));
+        foreach (var m in Mesajlar) m.Kisayol = KisayolTusu.Duzelt(m.Kisayol);
+        SonEmojiler ??= [];
+        SonEmojiler.RemoveAll(string.IsNullOrWhiteSpace);
         Aralik = Math.Clamp(Aralik, 0, 3);
         (Kose, CizgiKalinligi) = (Math.Clamp(Kose, 0, 30), Math.Clamp(CizgiKalinligi, 0, 4));
         KenarBekleme = Math.Clamp(KenarBekleme, 100, 5000);

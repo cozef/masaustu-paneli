@@ -108,7 +108,7 @@ internal static class Kategoriler
         || Turkce.IndexOf(Sade(metin), Sade(aranan.Trim()), CompareOptions.IgnoreCase) >= 0;
 
     // "koy" yazınca "Köy", "ilham" yazınca "İlham" da bulunsun
-    static string Sade(string s) => s.Replace('ı', 'i').Replace('İ', 'i').Replace('I', 'i').ToLowerInvariant()
+    internal static string Sade(string s) => s.Replace('ı', 'i').Replace('İ', 'i').Replace('I', 'i').ToLowerInvariant()
         .Replace('ö', 'o').Replace('ü', 'u').Replace('ş', 's').Replace('ç', 'c').Replace('ğ', 'g').Replace('â', 'a');
 
     public static List<(Kategori K, Oge O)> Ara(IEnumerable<Kategori> liste, string aranan) =>

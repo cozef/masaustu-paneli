@@ -7,7 +7,7 @@ namespace MasaustuPaneli.Cekirdek;
 internal static class Araclar
 {
     [StructLayout(LayoutKind.Explicit, Size = 40)]
-    struct Girdi { [FieldOffset(0)] public int Tur; [FieldOffset(8)] public ushort Tus; [FieldOffset(12)] public uint Bayrak; }
+    struct Girdi { [FieldOffset(0)] public int Tur; [FieldOffset(8)] public ushort Tus; [FieldOffset(10)] public ushort Harf; [FieldOffset(12)] public uint Bayrak; }
     [StructLayout(LayoutKind.Sequential)] struct CopBilgisi { public int Boyut; public long Bayt, Adet; }
 
     [DllImport("user32.dll")] static extern uint SendInput(uint adet, Girdi[] g, int boyut);
@@ -21,6 +21,20 @@ internal static class Araclar
 
     /// <summary>Testler gerçek tuş göndermesin diye değiştirilebilir.</summary>
     public static Action<ushort[]> TusGonder { get; set; } = Bas;
+
+    public static Action<string> MetinGonder { get; set; } = Yaz;
+
+    /// <summary>Yazıyı harf harf gönderir, panoya dokunmaz. Satır başı Shift+Enter olur: sohbet programlarında mesajı göndermez.</summary>
+    static void Yaz(string metin)
+    {
+        var satirlar = metin.ReplaceLineEndings("\n").Split('\n');
+        for (var i = 0; i < satirlar.Length; i++)
+        {
+            if (i > 0) TusGonder([Shift, 0x0D]);
+            var g = satirlar[i].SelectMany(h => new[] { new Girdi { Tur = 1, Harf = h, Bayrak = 4 }, new Girdi { Tur = 1, Harf = h, Bayrak = 4 | 2 } }).ToArray();
+            if (g.Length > 0 && SendInput((uint)g.Length, g, Marshal.SizeOf<Girdi>()) != g.Length) throw new InvalidOperationException("yazı gönderilemedi");
+        }
+    }
 
     /// <summary>Tuşlara sırayla basar, ters sırayla bırakır.</summary>
     static void Bas(ushort[] tuslar)

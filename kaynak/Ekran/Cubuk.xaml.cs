@@ -9,6 +9,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using MasaustuPaneli.Cekirdek;
 using MasaustuPaneli.Moduller;
+using MasaustuPaneli.Moduller.Emoji;
 using MasaustuPaneli.Moduller.Araclar;
 using MasaustuPaneli.Moduller.Kategoriler;
 using MasaustuPaneli.Moduller.Menu;
@@ -215,6 +216,8 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         yield return new("Tarayıcıyı aç", Kisayol.Tarayici, () => ayarlar.TarayiciTusu, t => ayarlar.TarayiciTusu = t, () => TarayiciAc(""));
         yield return new("Panelde ara", Kisayol.Ara, () => ayarlar.AramaTusu, t => ayarlar.AramaTusu = t, () => SayfaAc(serit.AramaAcik, serit.AramaAc));
         yield return new("Seçili yazıyı ara", Kisayol.Secili, () => ayarlar.SeciliTusu, t => ayarlar.SeciliTusu = t, SeciliyiAra);
+        yield return new("Emoji ve mesaj kartı", Kisayol.Emoji, () => ayarlar.EmojiTusu, t => ayarlar.EmojiTusu = t, EmojiAc);
+        foreach (var m in ayarlar.Mesajlar) yield return new("Mesaj: " + SeciliYazi.Duzelt(m.Metin), m, () => m.Kisayol, t => m.Kisayol = t, () => MesajYaz(m));
         foreach (var k in ayarlar.Kategoriler) yield return Karttan(k, k.Ad, () => sahip == k, () => serit.KategoriAc(k));
         yield return Karttan(ayarlar.Renkler.IndirilenlerKarti, "İndirilenler", () => Equals(sahip, DosyaYeri.Indirilenler), () => sonDosyalar.Ac(DosyaYeri.Indirilenler));
         yield return Karttan(ayarlar.Renkler.EkranKarti, "Ekran resmi", () => Equals(sahip, DosyaYeri.EkranResimleri), () => sonDosyalar.Ac(DosyaYeri.EkranResimleri));
@@ -262,6 +265,30 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         finally { seciliSuruyor = false; }
     }
 
+    // ---- Emoji ve mesaj kartı ----
+
+    EmojiKarti? emoji;
+    long emojiKapandi;
+    public EmojiKarti? EmojiKarti => emoji;
+
+    public void EmojiAc()
+    {
+        if (emoji is not null) { emoji.Close(); return; }
+        if (!IsVisible || Simdi - emojiKapandi < 300) return; // açıkken düğmeye basınca kapanır, aynı tıklamayla yeniden açılmaz
+        var hedef = Win.GetForegroundWindow() is var o && o != pencere ? o : onceki;
+        if (Genis) Cekil(); else MenuKapat();
+        emoji = new(this, hedef, Buyukluk) { FareYeri = () => FareYeri(), FareBasili = () => FareBasili() };
+        emoji.Closed += (_, _) => { emoji = null; emojiKapandi = Simdi; bosalt.Stop(); bosalt.Start(); };
+        emoji.AyarIstendi += () => { OneGel(); serit.AyarAc(AyarBolumu.Emoji); };
+        emoji.Show();
+    }
+
+    async void MesajYaz(Mesaj m)
+    {
+        try { await Yazici.Yaz(Win.GetForegroundWindow(), m.Metin); }
+        catch (Exception h) { Kayit.Yaz("mesaj yazılamadı", h); }
+    }
+
     /// <summary>Ayardaki bütün kısayolları Windows'a bildirir. Başka programın kullandıkları Alinamayan içinde kalır.</summary>
     void KisayollariKur()
     {
@@ -287,7 +314,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     void TamEkranaBak()
     {
         var gizle = TamEkran.Var(pencere);
-        if (gizle && IsVisible) { MenuKapat(); PanelKapat(); Hide(); }
+        if (gizle && IsVisible) { emoji?.Close(); MenuKapat(); PanelKapat(); Hide(); }
         else if (!gizle && !IsVisible) { Show(); SirayaGec(); Yenile(); }
     }
 

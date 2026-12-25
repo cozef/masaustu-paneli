@@ -19,6 +19,8 @@ internal interface IPanelEvi
     /// <summary>Paneli kapatır, kullanıcının önceki penceresini öne alır, sonra işi yapar (ses ve pano oraya yazsın diye).</summary>
     void OncekineGec(Action sonra);
     void Kaydet();
+    /// <summary>Emoji ve mesaj kartını, yazı yazılan yerin üstünde açar; açıksa kapatır.</summary>
+    void EmojiAc();
     /// <summary>Düğmeler, aralık veya kenar değişince çubuğu yeniden ölçer.</summary>
     void CubuguKur();
     /// <summary>Ekran verilmezse çubuk durduğu ekranda kalır.</summary>

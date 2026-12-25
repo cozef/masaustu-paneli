@@ -13,6 +13,7 @@ Console.OutputEncoding = Encoding.UTF8;
 var klasor = Path.Combine(Path.GetTempPath(), "panel-test-" + Guid.NewGuid().ToString("N"));
 Environment.SetEnvironmentVariable("MASAUSTUPANELI_VERI", klasor);
 if (args is ["ekran", var cikti]) return EkranDenemesi.Calistir(klasor, cikti);
+if (args is ["emoji", var ec]) return EkranDenemesi.Emoji(klasor, ec);
 if (args is ["bellek"]) return EkranDenemesi.Calistir(klasor, "", false);
 if (args is ["kenarlar", var kc]) return EkranDenemesi.Calistir(klasor, kc, false, true);
 if (args is ["arkada", var ac]) return EkranDenemesi.Calistir(klasor, ac, true, true);
@@ -32,6 +33,14 @@ if (args is ["cop"]) // gerçek çöp kutusu: kendi küçük dosyamızı atar, k
         File.Delete(asil); File.Delete(bilgi);
     }
     Console.WriteLine(oldu ? "çöp kutusu: 1 geçti" : "KALDI: çöp kutusuna gitmedi"); return oldu ? 0 : 1;
+}
+if (args is ["emojiler", var emojiYolu]) // bütün emojiler tek resimde
+{
+    using var o = new StreamReader(typeof(MasaustuPaneli.Ekran.EmojiCizer).Assembly.GetManifestResourceStream("emojiler.txt")!);
+    var liste = o.ReadToEnd().Split('\n').Where(x => x.Length > 0 && !x.StartsWith("# ")).Select(x => x.Split(' ')[0]).ToList();
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    var r = MasaustuPaneli.Ekran.EmojiCizer.Izgara(liste, 36, 46, 32); Console.WriteLine($"{liste.Count} emoji, {sw.ElapsedMilliseconds} ms");
+    var e = new System.Windows.Media.Imaging.PngBitmapEncoder(); e.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(r)); using var d = File.Create(emojiYolu); e.Save(d); return 0;
 }
 if (args is ["ates", var atesYolu]) // kurdun alevi: ardışık kareler tek resimde
 {
@@ -165,6 +174,12 @@ var t = new Thread(() =>
     Bak("eski sürümün kart renkleri korunur", eskiR.Renkler is { Zemin: "#010203", Cerceve: null, IndirilenlerKarti: { Renk: "#AABBCC", Simge: "indir", Cerceve: null }, EkranKarti.Renk: "#B85CD6" } && eskiR.Kategoriler[0] is { Renk: "#112233", Simge: "kod", Cerceve: null });
     eskiR.Renkler.IndirilenlerKarti.Cerceve = "#FFFFFF"; eskiR.Yaz(ek); var yeniR = Ayarlar.Oku(ek);
     Bak("eski ayarda çerçeve görünüşü korunur", eskiR is { CerceveKalinligi: 1, Kose: 18, CizgiKalinligi: 1, KenardaYuvarlak: false } && eskiR.Renkler.Cizgi is null);
+    Bak("emoji ve mesaj ilk hâli", eskiR is { EmojiTusu: { Ek: 1, Tus: 0x45 }, Mesajlar.Count: 2, SonEmojiler.Count: 0 });
+    eskiR.EmojiTusu = null; eskiR.SonEmojiler.Add("❤️‍🔥"); eskiR.Mesajlar.Add(new() { Metin = "a\nb 🐺", Kisayol = new(1, 0x31) }); eskiR.Mesajlar.Add(new() { Metin = " " }); eskiR.Yaz(ek);
+    Bak("emoji ve mesaj saklanır, boş mesaj atılır, kaldırılan tuş geri gelmez", Ayarlar.Oku(ek) is { EmojiTusu: null, SonEmojiler: ["❤️‍🔥"], Mesajlar: [_, _, { Metin: "a\nb 🐺", Kisayol.Tus: 0x31 }] });
+    { var hepsi = MasaustuPaneli.Moduller.Emoji.Emojiler.Gruplar.SelectMany(g => g.Liste).ToList(); string Ilki(string s) => MasaustuPaneli.Moduller.Emoji.Emojiler.Ara(s).FirstOrDefault() ?? "";
+      Bak("emoji listesi: 9 grup, tekrar yok, hepsinin adı var", MasaustuPaneli.Moduller.Emoji.Emojiler.Gruplar.Count == 9 && hepsi.Count == hepsi.Distinct().Count() && hepsi.All(x => MasaustuPaneli.Moduller.Emoji.Emojiler.Ad(x).Length > 1));
+      Bak("emoji araması", (Ilki("ateş"), Ilki("ates"), Ilki("kurt"), Ilki("kırmızı kalp"), Ilki("çay"), Ilki("GÜL"), Ilki("alkis")) == ("🔥", "🔥", "🐺", "❤️", "🍵", "🌹", "👏") && Ilki("zzzq") == "" && Ilki("  ") == ""); }
     Bak("yeni biçim saklanır", yeniR.Renkler.IndirilenlerKarti is { Renk: "#AABBCC", Cerceve: "#FFFFFF" } && !File.ReadAllText(Path.Combine(ek, "ayarlar.json")).Contains("\"Indirilenler\""));
     var simgeler = MasaustuPaneli.Ekran.SimgeListesi.Hepsi.SelectMany(x => x.Simgeler).ToList();
     Bak($"bütün simgeler var ({simgeler.Count})", simgeler.All(x => MasaustuPaneli.Ekran.Simgeler.Var(x.Kod)) && simgeler.Select(x => x.Kod).Distinct().Count() == simgeler.Count);

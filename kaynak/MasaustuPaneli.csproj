@@ -4,6 +4,7 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>MasaustuPaneli</RootNamespace>
     <AssemblyName>MasaustuPaneli</AssemblyName>
@@ -18,5 +19,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Resimler\kurt.png" />
+    <EmbeddedResource Include="Moduller\Emoji\emojiler.txt" LogicalName="emojiler.txt" />
   </ItemGroup>
 </Project>

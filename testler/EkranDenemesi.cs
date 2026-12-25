@@ -16,7 +16,7 @@ using MasaustuPaneli.Moduller;
 using MasaustuPaneli.Moduller.Raf;
 using ComVeri = System.Runtime.InteropServices.ComTypes.IDataObject;
 
-static class EkranDenemesi
+static partial class EkranDenemesi
 {
     // Windows'un bırakma arayüzü (IDropTarget), sürükleyen programın çağırdığı gibi çağrılır.
     delegate int GirdiCagri(nint bu, nint veri, int tus, long yer, ref int etki);
@@ -613,7 +613,7 @@ static class EkranDenemesi
         u.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/MasaustuPaneli;component/Ekran/Stiller.xaml", UriKind.Relative) });
         TamEkran.Bakilsin = false;
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext()); // uygulamadaki tıklamalar gibi
-        var ayar = Ayarlar.Oku(klasor);
+        var ayar = Ayarlar.Oku(klasor); ayar.EmojiTusu = null; // açık duran asıl panelin tuşuyla çakışmasın
         (ayar.OranX, ayar.OranY, ayar.HepUstte) = (0, 1, false);
         if (Environment.GetEnvironmentVariable("IKINCI_EKRAN") == "1" && Win.Ekranlar().Find(e => !e.Ana) is { Boyut: > 0 } ie) ayar.Ekran = ie.Ad;
         Renkler.Uygula(ayar.Renkler);
@@ -680,7 +680,7 @@ static class EkranDenemesi
         var (rafEn, rafBoy) = (c.ActualWidth, c.ActualHeight); raf.Isik(true); Bekle(100); Bak("ışıyınca çubuğun boyu değişmez", (c.ActualWidth, c.ActualHeight) == (rafEn, rafBoy)); Resim("raf-isik");
         raf.Isik(false); raf.Isik(true); Bekle(100); Bak("üstünde gezerken sönüp yanmaz", raf.Yaniyor); raf.Isik(false); Bekle(100); Bak("gidince söner", !raf.Yaniyor);
         Bak("raf öbür kartlardan büyük, adı yazmaz", RafD().ActualHeight >= 45 && !Yazar(RafD(), "Raf"));
-        Bak("arama, ekran resmi ve mikrofon aynı kutuda", Altlar<Button>(c.AracDugmeleri.Kutu).Count() == 3);
+        Bak("arama, ekran resmi, mikrofon ve emoji aynı kutuda", Altlar<Button>(c.AracDugmeleri.Kutu).Count() == 4);
         Bak("rafın üstüne de bırakılır, aynısı ikinci kez girmez", Birak(new DataObject(DataFormats.FileDrop, new[] { dosya, rresim }), RafD(), 7) != 0 && ayar.Raf.Count == 3);
         Bak("raf: yalnız taşımaya izin veren reddedilir", Birak(new DataObject(DataFormats.FileDrop, new[] { @"C:\Users" }), saat, 2) == 0 && ayar.Raf.Count == 3);
         Bak("raf: kategorideki öğe sürüklenince alınmaz", Birak(new DataObject("MasaustuPaneli.Oge", ayar.Kategoriler[1].Ogeler[0]), saat, 2) == 0 && ayar.Raf.Count == 3);

@@ -9,7 +9,7 @@ using Is = MasaustuPaneli.Cekirdek.Araclar;
 
 namespace MasaustuPaneli.Moduller.Araclar;
 
-/// <summary>Çubuktaki araç kutusu (ara, ekran resmi al, sesli yaz) ve panelin altındaki araç sırası.</summary>
+/// <summary>Çubuktaki araç kutusu (ara, ekran resmi al, sesli yaz, emoji) ve panelin altındaki araç sırası.</summary>
 internal sealed class AracDugmeleri
 {
     static readonly object NotSahibi = new();
@@ -30,6 +30,8 @@ internal sealed class AracDugmeleri
         Cubukta.Children.Add(Kucuk("ara", "Ara", ara));
         Cubukta.Children.Add(Kucuk("kamera", "Ekran resmi al", () => ev.OncekineGec(() => Bas(Is.Win, Is.Shift, Is.S))));
         Cubukta.Children.Add(Kucuk("mikrofon", "Sesli yaz: önce yazacağın yere tıkla, sonra buna bas", () => ev.OncekineGec(() => Bas(Is.Win, Is.H))));
+
+        Cubukta.Children.Add(Kucuk("gulen", "Emoji ve hazır mesaj", ev.EmojiAc));
 
         Alt("pano", "Pano geçmişi", () => ev.OncekineGec(() => Bas(Is.Win, Is.V)));
         (not, _) = Alt("kalem", "Hızlı not", NotAc);

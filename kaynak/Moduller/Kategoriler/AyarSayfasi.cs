@@ -11,7 +11,7 @@ using MasaustuPaneli.Ekran;
 
 namespace MasaustuPaneli.Moduller.Kategoriler;
 
-internal enum AyarBolumu { Gorunum, Kutu, Konum, Davranis, Tarayici, Kisayollar, Kartlar, Renkler }
+internal enum AyarBolumu { Gorunum, Kutu, Konum, Davranis, Tarayici, Emoji, Kisayollar, Kartlar, Renkler }
 
 /// <summary>Solda bölümler, sağda yalnız seçilen bölüm. Her değişiklik hemen uygulanır ve kaydedilir.</summary>
 internal sealed class AyarSayfasi
@@ -42,7 +42,7 @@ internal sealed class AyarSayfasi
         var ad = Parca.Yazi("Ayarlar", 17, kalin: true);
         ad.Margin = new(10, 4, 0, 12);
         sol.Children.Add(ad);
-        foreach (var (b, yazi, simge) in new[] { (AyarBolumu.Gorunum, "Görünüm", "goz"), (AyarBolumu.Kutu, "Kutu", "cerceve"), (AyarBolumu.Konum, "Konum", "konum"), (AyarBolumu.Davranis, "Davranış", "pencere"), (AyarBolumu.Tarayici, "Tarayıcı", "dunya"), (AyarBolumu.Kisayollar, "Kısayollar", "E765"), (AyarBolumu.Kartlar, "Kartlar", "kare"), (AyarBolumu.Renkler, "Renkler", "palet") })
+        foreach (var (b, yazi, simge) in new[] { (AyarBolumu.Gorunum, "Görünüm", "goz"), (AyarBolumu.Kutu, "Kutu", "cerceve"), (AyarBolumu.Konum, "Konum", "konum"), (AyarBolumu.Davranis, "Davranış", "pencere"), (AyarBolumu.Tarayici, "Tarayıcı", "dunya"), (AyarBolumu.Emoji, "Emoji ve mesaj", "gulen"), (AyarBolumu.Kisayollar, "Kısayollar", "E765"), (AyarBolumu.Kartlar, "Kartlar", "kare"), (AyarBolumu.Renkler, "Renkler", "palet") })
         {
             var y = Parca.Yazi(yazi, 13.5);
             y.Margin = new(9, 0, 0, 0);
@@ -88,6 +88,7 @@ internal sealed class AyarSayfasi
             case AyarBolumu.Konum: Konum(); break;
             case AyarBolumu.Davranis: Davranis(); break;
             case AyarBolumu.Tarayici: TarayiciSecimi(); break;
+            case AyarBolumu.Emoji: EmojiVeMesaj(); break;
             case AyarBolumu.Kisayollar: KisayolListesi(); break;
             case AyarBolumu.Kartlar: KartListesi(); break;
             default: RenkListesi(); break;
@@ -256,6 +257,37 @@ internal sealed class AyarSayfasi
         if (A.TarayiciTusu is { } tt && ev.Alinamayan.Contains(tt)) ev.Bildir($"{tt} şu an başka bir programda kullanılıyor, burada çalışmaz. Başka bir tuş seç.");
     }
 
+    void EmojiVeMesaj()
+    {
+        Baslik("Emoji ve mesaj", "Yazı yazarken tuşa bas: kart yazdığın yerin üstünde açılır, seçtiğin oraya girer.");
+        Grup(Satir("Kısayol tuşu", "Aynı tuş kartı kapatır. Resim ve GIF'leri kartın içinden yüklersin.", TusKutusu(Bul(Kisayol.Emoji))));
+        AltBaslik("Hazır mesajlar. Tuş verirsen kart açılmadan yazılır, kendiliğinden gönderilmez.");
+        var liste = new StackPanel();
+        govde.Children.Add(liste);
+        TextBox Ekle(Mesaj m)
+        {
+            var kutu = Parca.Kutu(m.Metin, "Mesajını yaz…", double.NaN);
+            (kutu.AcceptsReturn, kutu.TextWrapping, kutu.MaxHeight, kutu.VerticalScrollBarVisibility) = (true, TextWrapping.Wrap, 110, ScrollBarVisibility.Auto);
+            // Boş mesaj saklanmaz; yazılınca listeye girer
+            kutu.TextChanged += (_, _) => { m.Metin = kutu.Text; if (!A.Mesajlar.Contains(m) && kutu.Text.Trim().Length > 0) A.Mesajlar.Add(m); };
+            kutu.LostKeyboardFocus += (_, _) => { if (kutu.Text.Trim().Length == 0) A.Mesajlar.Remove(m); ev.Kaydet(); };
+            var satir = new DockPanel();
+            var sagda = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new(10, 0, 0, 0) };
+            var kap = Cerceveli(satir, new(10, 8, 4, 8), new(0, 0, 0, 8));
+            sagda.Children.Add(TusKutusu(new Kisayol("Mesaj: " + m.Metin, m, () => m.Kisayol, t => m.Kisayol = t, () => { }), 118));
+            sagda.Children.Add(Dugmecik("cop", "Mesajı sil", () => { A.Mesajlar.Remove(m); liste.Children.Remove(kap); ev.Kaydet(); }, true));
+            DockPanel.SetDock(sagda, Dock.Right);
+            satir.Children.Add(sagda);
+            satir.Children.Add(kutu);
+            liste.Children.Add(kap);
+            return kutu;
+        }
+        foreach (var m in A.Mesajlar) Ekle(m);
+        var yeniDugme = Parca.Dugme("Yeni mesaj", "DoluDugme", null, () => { var k = Ekle(new()); Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Input, () => { k.Focus(); k.BringIntoView(); }); });
+        yeniDugme.HorizontalAlignment = HorizontalAlignment.Left;
+        govde.Children.Add(yeniDugme);
+    }
+
     Kisayol Bul(object sahip) => ev.Kisayollar().First(k => Equals(k.Sahip, sahip));
 
     /// <summary>Genel işler, kartlar ve tuş verilmiş programlar tek yerde.</summary>
@@ -265,7 +297,8 @@ internal sealed class AyarSayfasi
         Grup(
             Satir("Panelde ara", "Panel arama kutusu hazır açılır. İki harf yaz, Enter'a bas.", TusKutusu(Bul(Kisayol.Ara))),
             Satir("Seçili yazıyı ara", "Seçtiğin yazıyı tarayıcıda arar. Seçili bir şey yoksa boş arama açılır.", TusKutusu(Bul(Kisayol.Secili))),
-            Satir("Tarayıcıyı aç", "İmleç arama çubuğunda hazır bekler.", TusKutusu(Bul(Kisayol.Tarayici))));
+            Satir("Tarayıcıyı aç", "İmleç arama çubuğunda hazır bekler.", TusKutusu(Bul(Kisayol.Tarayici))),
+            Satir("Emoji ve mesaj kartı", "Yazdığın yerin üstünde açılır.", TusKutusu(Bul(Kisayol.Emoji))));
         AltBaslik("Kartlar");
         var liste = IkiSutun();
         foreach (var k in ev.Kisayollar().Where(k => k.Sahip is Kart)) liste.Children.Add(TusSatiri(k, Resmi((Kart)k.Sahip, 28)));
