@@ -1,7 +1,7 @@
 # Değişiklikler
 
 ## 0.5.0 (deneniyor)
-- Çubuğun başında dört kare yerine kullanıcının seçtiği kurt resmi var; kategorilerden çizgiyle ayrılır.
+- Çubuğun başında kullanıcının seçtiği kurt var: kutusuz, her zemin renginde durur, üstüne gelince gözlerinden alev çıkar. Kategorilerden çizgiyle ayrılır.
 - Baştaki simgenin menüsü: tıklayınca küçük bir menü açılır (bilgisayar, oturum klasörü, ayarlar, hesap makinesi). Üstüne gelince çubuk büyümez. Ekle, Düzenle ve simgeye dosya bırakma ile doldurulur; kategorilerden ayrıdır.
 - Eski indirilenler: İndirilenler > Eskileri temizle. 1, 3 veya 6 aydan eskiler listelenir; seçilenler sorulduktan sonra Geri Dönüşüm Kutusu'na gider.
 - Çubuğun yeni düzeni: kategoriler, dosyalar ve tek kutuda toplanan araçlar (arama, ekran resmi, sesli yazı); fazla çizgiler kalktı. Raf büyük bir açık klasör oldu: dosya gelince ışır, bekleyenler içinden görünür, tutup sürükleyince hepsi birden gider.

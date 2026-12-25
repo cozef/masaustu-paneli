@@ -23,6 +23,12 @@
       </ControlTemplate.Triggers>
     </ControlTemplate></Setter.Value></Setter>
   </Style>
+  <!-- Zemini hiç değişmeyen düğme -->
+  <Style x:Key="Yalin" TargetType="Button">
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Odak}"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><ContentPresenter/></ControlTemplate></Setter.Value></Setter>
+  </Style>
   <Style x:Key="DoluDugme" TargetType="Button" BasedOn="{StaticResource Dugme}">
     <Setter Property="Background" Value="{DynamicResource Ustunde}"/>
     <Setter Property="Padding" Value="12,6"/>

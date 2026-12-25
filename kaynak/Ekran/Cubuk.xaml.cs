@@ -435,7 +435,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         if (kenarda == 0) kenarda = Simdi;
         // Bir şey sürüklenirken daha uzun beklenir: pencereyi kenara yaslarken çubuk araya girmesin.
         if (Simdi - kenarda < (FareBasili() ? Math.Max(1500, ayarlar.KenarBekleme) : ayarlar.KenarBekleme)) return;
-        if (KarelerUstunde()) { if (!kucukOnde) OneAl(); kucukOnde = true; return; } // orası tıklanınca açılır
+        if (KarelerUstunde()) { if (!kucukOnde) OneAl(); kucukOnde = true; Ates.Bak(); return; } // orası tıklanınca açılır
         Genislet();
         sonIceride = Simdi + 1200; // altta görev çubuğunu geçip çubuğa varacak kadar
     }
@@ -460,7 +460,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         Sira.Margin = dik ? new(5, 12, 5, 12) : new(12, 5, 12, 5);
         serit.HorizontalAlignment = HorizontalAlignment.Center;
         serit.Margin = new(0);
-        Kareler.Margin = dik ? new(0, -4, 0, 0) : new(-4, 0, 0, 0);
+        Kareler.Margin = dik ? new(0, -5, 0, 0) : new(-5, 0, 0, 0);
         var kucuk = new[] { 32d, 36, 40, 42 }[ayarlar.Aralik];
         foreach (var d in serit.Children.OfType<Button>().Except(serit.Buyukler))
             (d.Width, d.Height, d.Padding, d.Margin, d.HorizontalAlignment) = (dik ? 42 : kucuk, dik ? kucuk : 42, new(2), new(0), HorizontalAlignment.Center);
@@ -670,6 +670,8 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     void MenuyuKur()
     {
         Point? ilk = null;
+        Ates.Sursun = () => IsVisible && (Kareler.IsMouseOver || kare.Acik || kucukOnde && KarelerUstunde());
+        Kareler.MouseEnter += (_, _) => Ates.Bak();
         Kareler.Click += (_, _) => { if (kare.Acik) MenuKapat(true); else MenuAc(); };
         // Kilit açıkken çubuk karelerinden tutulup da taşınabilsin
         Kareler.PreviewMouseLeftButtonDown += (_, e) => ilk = e.GetPosition(this);
@@ -704,7 +706,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         Activate();
         var boy = Ekranim() is { } e ? (e.Calisma.Boy / VisualTreeHelper.GetDpi(this).DpiScaleY - (dik ? 20 : ActualHeight + 30)) / olcek : 600;
         kare.Ac(ayarlar.Kenar, olcek, Math.Max(200, boy));
-        Parca.Sec(Kareler, true);
+        Ates.Bak();
         menuBak.Start();
     }
 
@@ -714,7 +716,6 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         if (!kare.Acik) return;
         menuBak.Stop();
         kare.Kapat();
-        Parca.Sec(Kareler, false);
         OneGecebilir(sahip is not null);
         sonIceride = Simdi;
         if (!Genis) SirayaGec();

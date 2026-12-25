@@ -173,8 +173,8 @@ static class EkranDenemesi
         Bak("kenara uğrayıp geçince çıkmaz", !c.Genis);
         basili = true; f = (q.Sol + 260, 0); Bekle(1000); Bak("bir şey sürüklerken daha uzun bekler", !c.Genis);
         Bekle(900); Bak("dosya sürüklerken de çıkar", c.Genis); basili = false; f = (-9999, -9999); Bekle(1900);
-        Win.SetWindowPos(o, 0, q.Sol, q.Ust, q.En, q.Boy, Win.Etkinlestirme); Bekle(100); f = (q.Sol + 40, 0); Bekle(1000); Bak("kenarda karelerin üstünde beklenince öne gelir, büyümez", Onde() && !c.Genis);
-        f = (-9999, -9999); Bekle(500); Bak("tıklanmazsa arkaya döner", !Onde() && !c.Genis);
+        Win.SetWindowPos(o, 0, q.Sol, q.Ust, q.En, q.Boy, Win.Etkinlestirme); Bekle(100); f = (q.Sol + 40, 0); Bekle(1000); Bak("kenarda karelerin üstünde beklenince öne gelir, gözler yanar, büyümez", Onde() && !c.Genis && c.Ates.Yaniyor);
+        f = (-9999, -9999); Bekle(500); Bekle(500); Bak("tıklanmazsa arkaya döner, ateş söner", !Onde() && !c.Genis && !c.Ates.Yaniyor);
         c.OneGel(); Bekle(100); Bak("kısayola basınca öne gelir", Onde() && c.Genis); Bekle(3000); Bak("sonra arkaya döner", !Onde() && !c.Genis);
         c.OndeKalsin(true); Bekle(100); Bak("önde kalsın seçilince hep önde", Onde() && !c.Genis);
         f = (q.Sol + 260, 0); Bekle(900); Bak("önde kalırken kenar beklemesi çalışmaz", !c.Genis); f = (-9999, -9999);
@@ -706,7 +706,9 @@ static class EkranDenemesi
         Bak("karelere tıklayınca menü açılır, çubuk büyümez", c.KareMenu.Acik && !c.Genis && Yer().En == kucukHal.En && Yer().Boy == kucukHal.Boy);
         Bak("menüde bilgisayar, oturum klasörü, ayarlar, hesap makinesi", ayar.Menu.Ogeler.Count == 4 && Altlar<Button>(c.KareMenu.Gorunus).Count() == 6 && ayar.Menu.Ogeler.All(o => Kabuk.AcilacakYol(o) is not null));
         { var g = c.KareMenu.Gorunus; g.UpdateLayout(); var kr = new RenderTargetBitmap((int)((g.ActualWidth + 12) * 1.5), (int)((g.ActualHeight + 12) * 1.5), 144, 144, PixelFormats.Pbgra32); kr.Render(g); var en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(kr)); using var w = File.Create(Path.Combine(cikti, "kare-menu.png")); en.Save(w); }
-        Tikla(karoD); Bekle(100); Bak("ikinci tık kapatır", !c.KareMenu.Acik);
+        Bak("menü açıkken kurdun gözleri yanar", c.Ates.Yaniyor);
+        for (var n = 0; n < 4; n++) { Resim($"ates-{n}"); Bekle(130); }
+        Tikla(karoD); Bekle(100); Bak("ikinci tık kapatır", !c.KareMenu.Acik); Bekle(700); Bak("sonra söner, saat durur", !c.Ates.Yaniyor);
         var acilanlar = new List<System.Diagnostics.ProcessStartInfo>(); var eskiBaslat = Kabuk.Baslat; Kabuk.Baslat = acilanlar.Add;
         Tikla(karoD); Bekle(200); Tikla(MenuSatir("Bu bilgisayar")); Bekle(200);
         Bak("satır açılır, menü kapanır", acilanlar is [{ FileName: Kabuk.Bilgisayar }] && !c.KareMenu.Acik && !c.Genis); Kabuk.Baslat = eskiBaslat;
