@@ -1,0 +1,30 @@
+# Plan
+
+Her sürüm tek başına kullanılabilir. Biri denenip beğenilmeden sonrakine geçilmez.
+
+## 0.1 Küçük çubuk
+Üstte duran gösterge: işlemci, bellek, ekran kartı, saat.
+- Amaç: bu yolun gerçekten hafif olduğunu görmek.
+- Dene: boşta bellek ve işlemci; iki ekran; farklı ekran ölçeği; uyku sonrası; tam ekran oyunda gizlenme.
+- Ölçü: Görev Yöneticisi'nin gösterdiği bellek (yalnız programın kendisinin). Başlangıç noktası, 2026-12-25: boş WPF penceresi .NET 10 ile 59 MB, .NET Framework 4.8 ile 67 MB; Nexus 16 MB. Bu yüzden .NET 10 seçildi.
+- Karar: hedef boşta 100 MB altı bellek ve %1 altı işlemci. Tutmazsa devam etmeden yol yeniden konuşulur.
+
+## 0.2 Kategoriler
+Kategori ekleme, silme, adlandırma; öğeyi sürükleyip ekleme ve taşıma; tıklayınca açma; arama.
+- Mağaza uygulamaları (`shell:AppsFolder`) da açılır.
+- Dene: Türkçe harfli ve boşluklu yollar; silinmiş klasör; bozuk ayar dosyası; bilgisayar yeniden başlayınca kategorilerin durması.
+
+## 0.3 İndirilenler ve ekran resimleri
+Son dosyalar, küçük resimler, aç, kopyala, klasörde göster.
+- Dene: boş klasör, çok sayıda resim, o anda inen dosya.
+
+## 0.4 Hızlı araçlar
+Ekran resmi alma, sesli yazma, pano geçmişi, hızlı not, masaüstü simgelerini gizle ve göster, kilitle, çöpü boşalt (sorarak).
+- Dene: Türkçe sesli yazma; sesli yazarken yazının doğru pencereye gitmesi.
+
+## 0.5 Nexus'un yerine geçme
+Açık programın altında nokta, açık olanı öne getirme, dosyayı simgeye bırakıp açma, simge değiştirme, kısayol tuşu, bilgisayarla birlikte açılma.
+- Dene: birkaç gün Nexus ile yan yana kullanım. Eksik yoksa ve kullanıcı isterse Nexus kaldırılır.
+
+## 1.0 Günlük kullanım
+Ayar ekranı, yedek alma ve geri yükleme, kurulum dosyası, simge.

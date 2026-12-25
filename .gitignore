@@ -1,0 +1,12 @@
+# Derleme çıktıları
+bin/
+obj/
+yayin/
+*.user
+.vs/
+
+# Kişisel veriler: kategoriler, notlar ve ayarlar AppData içinde durur, buraya girmez
+*.kisisel.json
+
+# İlk tasarım denemesi: kişisel klasör adları ve telifli duvar kâğıdı içerir
+tasarim/
