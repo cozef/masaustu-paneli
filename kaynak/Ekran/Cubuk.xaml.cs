@@ -38,6 +38,9 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     long sonIceride, acilmasin, kenarda; // milisaniye
     Point? basilan;
     int tutan;
+    bool kenardanAyrilsin;
+    ContextMenu? acikMenu;
+    bool Tutuluyor => tutan > 0 || acikMenu is { IsOpen: true };
     object? sahip;
 
     public Cubuk(Ayarlar ayarlar, ModulListesi moduller)
@@ -67,15 +70,16 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         daralt.Tick += (_, _) =>
         {
             if (!Genis) { daralt.Stop(); return; }
-            if (sahip is not null || tutan > 0 || tasiniyor || FareIceride(KenarPayi)) sonIceride = Simdi;
+            if (sahip is not null || Tutuluyor || tasiniyor || FareIceride(KenarPayi)) sonIceride = Simdi;
             else if (Simdi - sonIceride >= KapanmaSuresi) Daralt();
         };
         // Panel kapandıktan sonra resimlerin ve simgelerin belleği Windows'a geri verilir.
         bosalt.Tick += (_, _) => { bosalt.Stop(); if (sahip is null) BellegiBosalt(); };
         MouseEnter += (_, _) => genislet.Start();
-        ContextMenuOpening += (_, _) => tutan++;
-        ContextMenuClosing += (_, _) => { tutan = Math.Max(0, tutan - 1); sonIceride = Simdi; };
-        Deactivated += (_, _) => Dispatcher.BeginInvoke(() => { if (tutan == 0 && !IsActive) PanelKapat(); });
+        // Menünün açık olup olmadığı kendisine sorulur. "Kapandı" haberi beklenmez: menüden bir şey açılınca
+        // sayfa o an kapanır, haber çubuğa hiç ulaşmaz ve çubuk açık kalırdı.
+        EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler((m, _) => acikMenu = (ContextMenu)m));
+        Deactivated += (_, _) => Dispatcher.BeginInvoke(() => { if (Tutuluyor || IsActive) return; PanelKapat(); if (Genis && !FareIceride(0)) Daralt(); });
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && sahip is not null) { PanelKapat(); e.Handled = true; } };
 
         // Dışarıdan bir şey sürüklenince kategoriler çıkar; kategori dışına bırakılan alınmaz.
@@ -338,7 +342,8 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     {
         if (!yerlesti || !IsVisible || Genis || tasiniyor || Simdi < acilmasin || Ekranim() is not { } e || !Win.GetWindowRect(pencere, out var c)) { kenarda = 0; return; }
         var ((x, y), k) = (FareYeri(), VisualTreeHelper.GetDpi(this).DpiScaleX);
-        if (!Yerlesim.KenardaMi(Yerlesim.EnYakinKenar(e.Calisma, c), e.Tamami, c, x, y, (int)(3 * k), (int)(12 * k), (int)(150 * k), Win.Ekranlar().Select(z => z.Tamami))) { kenarda = 0; return; }
+        if (!Yerlesim.KenardaMi(Yerlesim.EnYakinKenar(e.Calisma, c), e.Tamami, c, x, y, (int)(3 * k), (int)(12 * k), (int)(150 * k), Win.Ekranlar().Select(z => z.Tamami))) { kenarda = 0; kenardanAyrilsin = false; return; }
+        if (kenardanAyrilsin) return;
         if (kenarda == 0) kenarda = Simdi;
         // Bir şey sürüklenirken daha uzun beklenir: pencereyi kenara yaslarken çubuk araya girmesin.
         if (Simdi - kenarda < (FareBasili() ? Math.Max(1500, ayarlar.KenarBekleme) : ayarlar.KenarBekleme)) return;
@@ -514,12 +519,18 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         sonIceride = Simdi;
     }
 
+    public void Cekil()
+    {
+        PanelKapat();
+        acilmasin = Simdi + 1500;
+        kenardanAyrilsin = true;
+        Daralt();
+    }
+
     public async void OncekineGec(Action sonra)
     {
         var hedef = sahip is null ? 0 : onceki; // panel kapalıysa öndeki pencere zaten yerinde
-        PanelKapat();
-        acilmasin = Simdi + 1500;
-        Daralt(); // ekran resminde yer kaplamasın
+        Cekil(); // ekran resminde yer kaplamasın
         if (hedef != 0 && hedef != pencere) Win.SetForegroundWindow(hedef);
         await Task.Delay(220);
         sonra();

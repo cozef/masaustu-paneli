@@ -128,7 +128,7 @@ internal sealed class SonDosyalarSeridi : StackPanel
 
     static Oge OgeYap(SonDosya d) => new() { Yol = d.Yol, Ad = Kabuk.AdBul(d.Yol) };
 
-    void Calistir(Oge o) { if (Kabuk.Ac(o) is { } hata) ev.Bildir(hata); else ev.PanelKapat(); }
+    void Calistir(Oge o) { if (Kabuk.Ac(o) is { } hata) ev.Bildir(hata); else ev.Cekil(); }
 
     static ContextMenu Menu(params (string Ad, Action Is)[] secenekler)
     {
@@ -153,7 +153,7 @@ internal sealed class SonDosyalarSeridi : StackPanel
         var zaman = Parca.Yazi(d.Iniyor ? "İniyor…" : Dosyalar.ZamanYazisi(d.Zaman, DateTime.Now), 12.5, "SonukYazi");
         var boyut = Parca.Yazi(d.Klasor ? "Klasör" : Dosyalar.BoyutYazisi(d.Boyut), 12.5, "SonukYazi");
         (zaman.Width, boyut.Width) = (130, 76);
-        var goster = Parca.Dugme("Yerini göster", "DoluDugme", null, () => Kabuk.KlasordeGoster(OgeYap(d)));
+        var goster = Parca.Dugme("Yerini göster", "DoluDugme", null, () => { Kabuk.KlasordeGoster(OgeYap(d)); ev.Cekil(); });
         (goster.Padding, goster.FontSize) = (new(10, 4, 10, 4), 12.5);
         var p = new DockPanel();
         DockPanel.SetDock(simge, Dock.Left);
@@ -164,7 +164,7 @@ internal sealed class SonDosyalarSeridi : StackPanel
         var b = Parca.Dugme(p, "Dugme", d.Ad, () => { if (d.Iniyor) ev.Bildir("Bu dosya hâlâ iniyor."); else Calistir(OgeYap(d)); });
         (b.HorizontalContentAlignment, b.Padding, b.Margin, b.ToolTip) = (HorizontalAlignment.Stretch, new(10, 5, 8, 5), new(0, 0, 0, 5), d.Yol);
         b.SetResourceReference(Control.BackgroundProperty, "Kutu");
-        b.ContextMenu = Menu(("Aç", () => Calistir(OgeYap(d))), ("Yerini göster", () => Kabuk.KlasordeGoster(OgeYap(d))));
+        b.ContextMenu = Menu(("Aç", () => Calistir(OgeYap(d))), ("Yerini göster", () => { Kabuk.KlasordeGoster(OgeYap(d)); ev.Cekil(); }));
         if (!d.Iniyor) Parca.Surukle(b, () => Veri(d), DragDropEffects.Copy | DragDropEffects.Link);
         istek.Add((OgeYap(d), (_, k, resim) => simge.Child = k ? Simgeler.Klasor(ev.Ayarlar.Renkler.Indirilenler, 28) : resim is not null ? new Image { Source = resim } : Simgeler.Duz(d.Iniyor ? "indir" : "belge", 26)));
         return b;
@@ -190,7 +190,7 @@ internal sealed class SonDosyalarSeridi : StackPanel
         alt.Children.Add(zaman);
         var kart = new Border { Width = 178, CornerRadius = new(11), Margin = new(0, 0, 8, 8), Child = new StackPanel { Children = { ac, alt } } };
         kart.SetResourceReference(Border.BackgroundProperty, "Kutu");
-        kart.ContextMenu = Menu(("Aç", () => Calistir(OgeYap(d))), ("Kopyala", () => Kopyala(d, kopya)), ("Yerini göster", () => Kabuk.KlasordeGoster(OgeYap(d))));
+        kart.ContextMenu = Menu(("Aç", () => Calistir(OgeYap(d))), ("Kopyala", () => Kopyala(d, kopya)), ("Yerini göster", () => { Kabuk.KlasordeGoster(OgeYap(d)); ev.Cekil(); }));
         return kart;
     }
 

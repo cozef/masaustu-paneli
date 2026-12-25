@@ -176,7 +176,7 @@ internal sealed class KategoriSeridi : WrapPanel
         d.ContextMenu = new ContextMenu { Items =
         {
             Parca.Secenek("Aç", () => Ac(o)),
-            Parca.Secenek("Bulunduğu klasörü göster", () => Kabuk.KlasordeGoster(o)),
+            Parca.Secenek("Bulunduğu klasörü göster", () => { Kabuk.KlasordeGoster(o); ev.Cekil(); }),
             new Separator(),
             Parca.Secenek("Paneldeki adını değiştir", () => AdDegistir(o, kutu, ad)),
             tasi,
@@ -191,7 +191,7 @@ internal sealed class KategoriSeridi : WrapPanel
     void Ac(Oge o)
     {
         if (Kabuk.Ac(o) is { } hata) ev.Bildir(hata);
-        else ev.PanelKapat();
+        else ev.Cekil();
     }
 
     void Tazele() { if (ev.AcikSahip is Kategori k) KategoriAc(k); else if (ev.AcikSahip == AramaSahibi) AramaAc(); }

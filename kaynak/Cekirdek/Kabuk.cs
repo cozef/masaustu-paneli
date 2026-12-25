@@ -151,13 +151,16 @@ internal static class Kabuk
     }
 
     /// <summary>Açar. Olmazsa kullanıcıya söylenecek yazıyı döndürür.</summary>
+    /// <summary>Testler gerçekten program açmasın diye değiştirilebilir.</summary>
+    public static Action<ProcessStartInfo> Baslat { get; set; } = b => { using var _ = Process.Start(b); };
+
     public static string? Ac(Oge o)
     {
         if (AcilacakYol(o) is not { } yol) return $"\"{o.Ad}\" yerinde yok. Taşınmış veya silinmiş olabilir.";
         try
         {
             var klasor = File.Exists(yol) ? Path.GetDirectoryName(yol) ?? "" : "";
-            using var _ = Process.Start(new ProcessStartInfo(yol) { UseShellExecute = true, WorkingDirectory = klasor });
+            Baslat(new ProcessStartInfo(yol) { UseShellExecute = true, WorkingDirectory = klasor });
             return null;
         }
         catch (System.ComponentModel.Win32Exception h) when (h.NativeErrorCode == 1223) { return null; } // kullanıcı izin penceresinde vazgeçti
@@ -170,7 +173,7 @@ internal static class Kabuk
 
     public static void KlasordeGoster(Oge o)
     {
-        if (AcilacakYol(o) is { } yol) using (Process.Start("explorer.exe", $"/select,\"{yol}\"")) { }
+        if (AcilacakYol(o) is { } yol) Baslat(new ProcessStartInfo("explorer.exe", $"/select,\"{yol}\""));
     }
 
     /// <summary>Kısayolun küçük bir kopyasını panelin kendi klasörüne koyar; asıl dosyaya dokunmaz.</summary>

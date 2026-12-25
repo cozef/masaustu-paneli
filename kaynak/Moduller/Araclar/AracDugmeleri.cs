@@ -30,7 +30,7 @@ internal sealed class AracDugmeleri
         Alt("pano", "Pano geçmişi", () => ev.OncekineGec(() => Bas(Is.Win, Is.V)));
         (not, _) = Alt("kalem", "Hızlı not", NotAc);
         (simge, simgeYazi) = Alt("goz", "Simgeleri gizle", SimgeDegistir);
-        Alt("kilit", "Kilitle", () => { ev.PanelKapat(); if (!Is.Kilitle()) Kayit.Yaz("kilitlenemedi", new Win32Exception()); });
+        Alt("kilit", "Kilitle", () => { ev.Cekil(); if (!Is.Kilitle()) Kayit.Yaz("kilitlenemedi", new Win32Exception()); });
         (cop, copYazi) = Alt("cop", "Çöpü boşalt…", CopBosalt);
         ev.SahipDegisti += () => { if (ev.AcikSahip != NotSahibi) { notKaydet?.Invoke(); notKaydet = null; } Parca.Sec(not, ev.AcikSahip == NotSahibi); if (ev.AcikSahip is not null) Yenile(); };
     }

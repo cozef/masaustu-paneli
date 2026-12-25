@@ -93,6 +93,34 @@ static class EkranDenemesi
         f = (q.Sol + 50, 0); Bekle(900); Bak("önde kalırken kenar beklemesi çalışmaz", !c.Genis); f = (-9999, -9999);
         Bak("saklanır", Ayarlar.Oku(klasor) is { HepUstte: true, KenarBekleme: 500 });
 
+        // Bir şey açınca hemen küçülme
+        var acilan = new List<string>(); Kabuk.Baslat = b => acilan.Add(b.FileName + b.Arguments);
+        ayar.Kategoriler[0].Ogeler.Add(new Oge { Ad = "Windows", Yol = @"C:\Windows" });
+        var sr = Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First();
+        foreach (var onde in new[] { true, false })
+        {
+            c.OndeKalsin(onde); var hal = onde ? "önde" : "arkada";
+            Button Karo() => Altlar<Button>(c).First(b => b.ToolTip as string == @"C:\Windows");
+            f = (q.Sol + 50, 0); sr.KategoriAc(ayar.Kategoriler[0]); Bekle(300);
+            Tikla(Karo()); Bekle(60);
+            Bak($"{hal}: açınca hemen küçülür", acilan.Count == 1 && !c.Genis && c.AcikSahip is null);
+            Bekle(3000); Bak($"{hal}: fare kenarda kalsa da yeniden çıkmaz", !c.Genis);
+            f = (-9999, -9999); Bekle(300);
+            foreach (var sira in new[] { 0, 1 }) // sağ tık menüsünden: Aç, Yerini göster
+            {
+                sr.KategoriAc(ayar.Kategoriler[0]); Bekle(300);
+                var menu = Karo().ContextMenu!; menu.PlacementTarget = Karo(); menu.IsOpen = true; Bekle(1100);
+                Bak($"{hal}: menü açıkken bekler", c.Genis && c.AcikSahip is not null);
+                ((MenuItem)menu.Items[sira]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); menu.IsOpen = false; Bekle(60);
+                Bak($"{hal}: menüden '{((MenuItem)menu.Items[sira]).Header}' deyince hemen küçülür", acilan.Count == 2 + sira && !c.Genis);
+                Bekle(1600); c.Genislet(); Bekle(1000); Bak($"{hal}: sonrasında takılı kalmaz", !c.Genis);
+            }
+            acilan.Clear();
+        }
+        ayar.Kategoriler[0].Ogeler.Add(new Oge { Ad = "Yok", Yol = @"C:\yok\yok.lnk" });
+        sr.KategoriAc(ayar.Kategoriler[0]); Bekle(300); Tikla(Altlar<Button>(c).First(b => Yazar(b, "Yok"))); Bekle(100);
+        Bak("açılamayınca açık kalır ve söyler", c.Genis && c.AcikSahip is not null); c.PanelKapat(); Bekle(1000);
+
         // Konum menüsü
         var m = c.KonumMenusu(); var hepsi = m.Items.OfType<MenuItem>().ToList();
         string[] Gorunen() => [.. hepsi.Where(x => x.Visibility == Visibility.Visible).Select(x => (string)x.Header)];
@@ -388,6 +416,7 @@ static class EkranDenemesi
         if (kenar && !fare) { TitremeDene(c, ayar); return; }
         if (kenar) { KenarDene(c, ayar); return; }
         if (fare) { FareDene(c, ayar, klasor); return; }
+        c.FareYeri = () => (-9999, -9999); // gerçek fare üstünden geçerse sonuç değişmesin
         c.PreviewMouseLeftButtonDown += (_, e) => e.Handled = true; // deneme sürerken kullanıcının faresi karışmasın
         var tut = c.Tut(); // başka pencere öne geçince panel kapanmasın, testler yan yana çalışabilsin
         c.Show(); Bekle(2600);

@@ -13,6 +13,8 @@ internal interface IPanelEvi
     event Action? SahipDegisti;
     void PanelAc(object sahip, FrameworkElement icerik);
     void PanelKapat();
+    /// <summary>Bir şey açıldı: panel kapanır, çubuk beklemeden küçülür ve fare kenardan ayrılmadan yeniden çıkmaz.</summary>
+    void Cekil();
     /// <summary>Paneli kapatır, kullanıcının önceki penceresini öne alır, sonra işi yapar (ses ve pano oraya yazsın diye).</summary>
     void OncekineGec(Action sonra);
     void Kaydet();

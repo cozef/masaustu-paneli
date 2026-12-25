@@ -1,6 +1,8 @@
 # Değişiklikler
 
 ## 0.4.0 (deneniyor)
+- Bir şey açılınca çubuk beklemeden küçülür (veya arkaya geçer); fare kenarda kalsa da ayrılmadan yeniden çıkmaz.
+- Düzeltme: sağ tık menüsünden bir şey seçince çubuk açık takılıp kalıyordu.
 - "Öbür pencerelerin önünde kalsın" kapalıyken çubuk pencerelerin arkasında durur; fare ekranın o kenarında, çubuğun hizasında bekleyince öne çıkar, çekilince arkaya döner. Bekleme Ayarlar'da: Kısa 0,4, Orta 0,8, Uzun 1,5 saniye. Bir şey sürüklenirken en az 1,5 saniye.
 - Sağ tık menüsünde Konum: ekranlar alt alta durur, birine basınca Üst, Alt, Sol, Sağ onun altında açılır. Ayarlar'da da ekran seçilir.
 - Uygulamanın simgesi var. Kısayola basınca çubuk pencerelerin önüne gelir ve kısa süre açılır; panel zaten açıksa da böyledir.
