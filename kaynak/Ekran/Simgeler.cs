@@ -40,6 +40,9 @@ internal static class Simgeler
         ["goz"] = "M3,12C3,12 6.5,6 12,6C17.5,6 21,12 21,12C21,12 17.5,18 12,18C6.5,18 3,12 3,12ZM9.5,12A2.5,2.5 0 1 0 14.5,12A2.5,2.5 0 1 0 9.5,12Z",
         ["kilit"] = "M7,11H17A2,2 0 0 1 19,13V18A2,2 0 0 1 17,20H7A2,2 0 0 1 5,18V13A2,2 0 0 1 7,11ZM8,11V8A4,4 0 0 1 16,8V11",
         ["cop"] = "M5,7H19M10,7V4.5H14V7M7,7L8,19.5H16L17,7M10.5,10.5V16M13.5,10.5V16",
+        ["konum"] = "M12,21C12,21 5.5,14.5 5.5,9.5A6.5,6.5 0 0 1 18.5,9.5C18.5,14.5 12,21 12,21ZM9.7,9.5A2.3,2.3 0 1 0 14.3,9.5A2.3,2.3 0 1 0 9.7,9.5Z",
+        ["pencere"] = "M5.5,5H18.5A1.5,1.5 0 0 1 20,6.5V17.5A1.5,1.5 0 0 1 18.5,19H5.5A1.5,1.5 0 0 1 4,17.5V6.5A1.5,1.5 0 0 1 5.5,5ZM4,9H20",
+        ["palet"] = "M12,4C12,4 6,10.5 6,14.5A6,6 0 0 0 18,14.5C18,10.5 12,4 12,4ZM9,14.5A3,3 0 0 0 12,17.5",
         ["arti"] = "M12,6V18M6,12H18",
         ["sol"] = "M14,7L9,12L14,17",
         ["sag"] = "M10,7L15,12L10,17",
@@ -48,7 +51,7 @@ internal static class Simgeler
     static readonly Dictionary<string, Geometry> hazir = [];
 
     /// <summary>Kategori için seçilebilen simgeler.</summary>
-    public static IEnumerable<string> Secilebilir => Cizgiler.Keys.Except(["ara", "arti", "sol", "sag", "carpi", "kamera", "mikrofon", "pano", "kalem", "goz", "kilit", "cop"]);
+    public static IEnumerable<string> Secilebilir => Cizgiler.Keys.Except(["ara", "arti", "sol", "sag", "carpi", "kamera", "mikrofon", "pano", "kalem", "goz", "kilit", "cop", "konum", "pencere", "palet"]);
 
     static Geometry Cizgi(string ad)
     {

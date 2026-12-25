@@ -454,8 +454,9 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     public event Action? SahipDegisti;
     public Ayarlar Ayarlar => ayarlar;
 
-    public void PanelAc(object kim, FrameworkElement icerik)
+    public void PanelAc(object kim, FrameworkElement icerik, bool aracSirasi = true)
     {
+        AracYeri.Visibility = aracSirasi ? Visibility.Visible : Visibility.Collapsed;
         Genislet();
         Bildir("");
         if (sahip is null)

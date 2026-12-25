@@ -34,7 +34,7 @@ internal sealed class KategoriSeridi : WrapPanel
             var d = Parca.BuyukDugme(k.Simge, k.Renk, k.Ad, () => { if (ev.AcikSahip == kat) ev.PanelKapat(); else KategoriAc(kat); });
             d.ContextMenu = new ContextMenu { Items =
             {
-                Parca.Secenek("Adını, rengini, sırasını değiştir…", AyarAc),
+                Parca.Secenek("Adını, rengini, sırasını değiştir…", () => AyarAc(AyarBolumu.Kategoriler)),
                 Parca.Secenek("Yeni kategori", () => YeniKategori()),
                 Parca.Secenek("Kategoriyi sil…", () => KategoriSil(kat)),
             } };
@@ -57,6 +57,7 @@ internal sealed class KategoriSeridi : WrapPanel
 
     void SeciliyiGoster()
     {
+        if (ev.AcikSahip != AyarSahibi) AyarSayfasi = null;
         if (ev.AcikSahip is null) simgeler.Birak();
         foreach (var (k, d) in dugmeler) Parca.Sec(d, k == ev.AcikSahip);
     }
@@ -285,12 +286,16 @@ internal sealed class KategoriSeridi : WrapPanel
         return d;
     }
 
-    // ---- Renkler ve kategoriler ----
+    // ---- Ayarlar ----
+
+    public AyarSayfasi? AyarSayfasi { get; private set; }
+    public void AyarAc(AyarBolumu bolum) { AyarAc(); AyarSayfasi!.Goster(bolum); }
 
     public void AyarAc()
     {
         simgeler.Birak();
-        ev.PanelAc(AyarSahibi, new RenkSayfasi(ev, Yenile, YeniKategori, KategoriSil) { TazeleIste = AyarAc }.Gorunus);
+        AyarSayfasi = new AyarSayfasi(ev, Yenile, AyarAc, YeniKategori, KategoriSil);
+        ev.PanelAc(AyarSahibi, AyarSayfasi.Gorunus, aracSirasi: false);
     }
 
     void YeniKategori()
@@ -298,7 +303,7 @@ internal sealed class KategoriSeridi : WrapPanel
         Hepsi.Add(new Kategori { Ad = "Yeni kategori", Renk = Kategori.IlkRenk("", Hepsi.Count), Simge = "yildiz" });
         ev.Kaydet();
         Yenile();
-        AyarAc();
+        AyarAc(AyarBolumu.Kategoriler);
     }
 
     bool KategoriSil(Kategori k)

@@ -1,6 +1,7 @@
 # Değişiklikler
 
 ## 0.4.0 (deneniyor)
+- Ayarlar baştan tasarlandı: solda Görünüm, Konum, Davranış, Kategoriler, Renkler; sağda yalnız seçilen bölüm. Konum'da ekranların küçük resmi var, istenen kenara basılır. Alttaki araç sırası bu sayfada görünmez.
 - Bir şey açılınca çubuk beklemeden küçülür (veya arkaya geçer); fare kenarda kalsa da ayrılmadan yeniden çıkmaz.
 - Düzeltme: sağ tık menüsünden bir şey seçince çubuk açık takılıp kalıyordu.
 - "Öbür pencerelerin önünde kalsın" kapalıyken çubuk pencerelerin arkasında durur; fare ekranın o kenarında, çubuğun hizasında bekleyince öne çıkar, çekilince arkaya döner. Bekleme Ayarlar'da: Kısa 0,4, Orta 0,8, Uzun 1,5 saniye. Bir şey sürüklenirken en az 1,5 saniye.

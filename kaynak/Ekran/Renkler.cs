@@ -37,6 +37,8 @@ internal static class Renkler
             k["Ustunde"] = Firca(yazi, .11);
             k["Secili"] = Firca(r.Vurgu, .28);
             k["Uyari"] = Uyari;
+            k["Vurgulu"] = Firca(r.Vurgu, .5);
+            k["Bos"] = Brushes.Transparent;
         }
         Degisti?.Invoke();
     }

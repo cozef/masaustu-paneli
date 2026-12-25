@@ -11,7 +11,8 @@ internal interface IPanelEvi
     object? AcikSahip { get; }
     /// <summary>Panel açılınca, kapanınca veya başka sayfaya geçince.</summary>
     event Action? SahipDegisti;
-    void PanelAc(object sahip, FrameworkElement icerik);
+    /// <summary>aracSirasi: alttaki pano, not, kilit sırası görünsün mü?</summary>
+    void PanelAc(object sahip, FrameworkElement icerik, bool aracSirasi = true);
     void PanelKapat();
     /// <summary>Bir şey açıldı: panel kapanır, çubuk beklemeden küçülür ve fare kenardan ayrılmadan yeniden çıkmaz.</summary>
     void Cekil();

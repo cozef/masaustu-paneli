@@ -11,6 +11,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using MasaustuPaneli.Cekirdek;
 using MasaustuPaneli.Ekran;
+using MasaustuPaneli.Moduller.Kategoriler;
 using MasaustuPaneli.Moduller;
 using ComVeri = System.Runtime.InteropServices.ComTypes.IDataObject;
 
@@ -189,17 +190,33 @@ static class EkranDenemesi
                 Resim($"{no}-{k}-sayfa"); c.PanelKapat(); Bekle(150);
             }
         }
+        // Ayarlar: her bölüm, yatay ve dikey
+        foreach (var k in new[] { "Ust", "Sag" })
+        {
+            var a0 = Win.Ekranlar().Find(e => e.Ana); Kucult(); c.Yapistir(k, a0.Ad); c.Genislet();
+            foreach (var b in Enum.GetValues<AyarBolumu>())
+            {
+                serit.AyarAc(b); Bekle(250); Resim($"ayar-{k}-{(int)b}-{b}");
+                var y = Yer(); var tasan = Altlar<FrameworkElement>(c).Where(x => x is Button or TextBox or CheckBox && x.IsVisible).Count(x => { var (s, t) = (x.PointToScreen(new Point(0, 0)), x.PointToScreen(new Point(x.ActualWidth, x.ActualHeight))); return s.X < y.Sol - 1 || t.X > y.Sag + 1; });
+                Bak($"ayar {k} {b}: yana taşan yok ({tasan})", tasan == 0 && Icinde(y, a0.Calisma));
+            }
+            c.PanelKapat();
+        }
+        serit.AyarAc(AyarBolumu.Konum); Bekle(200);
+        var hd = Win.Ekranlar()[^1]; Tikla(Altlar<Button>(c).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == Win.EkranAdi(Win.Ekranlar(), hd) + ": Alt")); Bekle(300);
+        Bak("haritadan kenar seçilir, sayfa Konum'da kalır", ayar.Kenar == "Alt" && ayar.Ekran == hd.Ad && Yer().Alt == hd.Calisma.Alt && Yazar(c, "Konum")); c.PanelKapat();
+
         // Aralık ve adlar
         var ana = Win.Ekranlar().Find(e => e.Ana); ayar.Ekran = ana.Ad; Kucult(); c.Yapistir("Ust"); c.Genislet(); Bekle(150);
         Button Dg(string ad) => Altlar<Button>(c).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == ad);
-        serit.AyarAc(); Bekle(200); Tikla(Dg("Kartların arası: Geniş")); Bekle(200);
+        serit.AyarAc(AyarBolumu.Gorunum); Bekle(200); Tikla(Dg("Kartların arası: Geniş")); Bekle(200);
         var x0 = Dg("Kartların arası: Dar").PointToScreen(new Point(0, 0)); var enler = new List<int>();
         foreach (var ad in new[] { "Geniş", "Orta", "Dar", "Bitişik" }) { Tikla(Dg("Kartların arası: " + ad)); Bekle(200); enler.Add((int)Altlar<StackPanel>(c).First(s => s.Name == "Sira").ActualWidth); }
         Bak($"aralık kısıldıkça daralır ({string.Join(" > ", enler)})", enler.Zip(enler.Skip(1)).All(z => z.First > z.Second));
         Bak("daraltırken ayar düğmesi yerinden oynamaz", (Dg("Kartların arası: Dar").PointToScreen(new Point(0, 0)) - x0).Length < 3);
         Bak("adlar kesilmez", serit.Buyukler.All(b => { var t = Altlar<TextBlock>(b).First(); t.Measure(new Size(9999, 99)); return t.ActualWidth >= t.DesiredSize.Width - 1; }));
         Bak("aralık saklanır", Ayarlar.Oku(klasor) is { Aralik: 0, Kenar: "Ust" });
-        Tikla(Dg("Adları: Gizlensin")); Bekle(200); var adsiz = (int)Altlar<StackPanel>(c).First(s => s.Name == "Sira").ActualWidth;
+        var an = Altlar<CheckBox>(c).First(); an.IsChecked = false; an.RaiseEvent(new RoutedEventArgs(CheckBox.ClickEvent)); Bekle(200); var adsiz = (int)Altlar<StackPanel>(c).First(s => s.Name == "Sira").ActualWidth;
         Bak($"adlar gizlenince daha da daralır ({adsiz})", adsiz < enler[^1]); c.PanelKapat(); Bekle(100); Resim("adsiz");
         ayar.Adlar = true;
         foreach (var i in new[] { 0, 1, 2, 3 }) { ayar.Aralik = i; c.CubuguKur(); Bekle(150); Resim($"aralik-{i}"); Console.WriteLine($"  aralık {i}: {Yer().En} piksel"); }
@@ -578,14 +595,16 @@ static class EkranDenemesi
         c.PanelKapat();
 
         c.Genislet(); // Renkler
-        Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First().AyarAc(); Bekle(400); Resim("6-renkler");
+        Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First().AyarAc(AyarBolumu.Renkler); Bekle(400); Resim("6-renkler");
         TextBox Kod(string deger) => Altlar<TextBox>(c).First(x => x.Text == deger);
         var z = Kod("#131828");
         z.Text = "#zz"; Bak("yanlış kod rengi değiştirmez", ayar.Renkler.Zemin == "#131828");
         z.Text = "f4f1ea"; Bekle(300);
         Bak("açık zeminde yazı koyu", ayar.Renkler.Zemin == "#F4F1EA" && ((SolidColorBrush)c.Foreground).Color.R < 60); Resim("7-acik-zemin");
+        Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First().AyarSayfasi!.Goster(AyarBolumu.Kategoriler); Bekle(200);
         Kod("#22A873").Text = "#FFFFFF"; Bekle(200);
         Bak("kategori rengi değişir ve saklanır", Ayarlar.Oku(klasor) is { Renkler.Zemin: "#F4F1EA" } s && s.Kategoriler[2].Renk == "#FFFFFF");
+        Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First().AyarSayfasi!.Goster(AyarBolumu.Renkler); Bekle(200);
         Tikla(Altlar<Button>(c).First(b => b.Content as string == "İlk renklere dön")); Bekle(300);
         Bak("ilk renklere döner, öğeler kalır", ayar.Renkler.Zemin == "#131828" && ayar.Kategoriler[2] is { Renk: "#22A873", Ogeler.Count: > 5 });
 
