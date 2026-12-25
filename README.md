@@ -19,12 +19,12 @@ Durum: 0.4 deneniyor (gösterge, kategoriler, arama, renk ayarı, indirilenler, 
 | Ekran testi (resim kaydeder) | `dotnet run --project testler -c Release -- ekran <klasör>` |
 | Açılıp kapanma testi (sahte fareyle) | `dotnet run --project testler -c Release -- titreme` |
 | Kenarlara yapışma ve aralık testi | `dotnet run --project testler -c Release -- kenarlar <resim klasörü>` |
-| Arkada durma ve Konum testi | `dotnet run --project testler -c Release -- arkada <resim klasörü>` |
+| Arkada durma, menü ve tarayıcı seçimi testi | `dotnet run --project testler -c Release -- arkada <resim klasörü>` |
 | Bellek testi (her sayfada ölçer) | `dotnet run --project testler -c Release -- bellek` |
 | Fare testi (15 sn dokunulmamışsa çalışır) | `dotnet run --project testler -c Release -- fare` |
 | Bellek ölçümü (panel açıkken) | `powershell -ExecutionPolicy Bypass -File araclar\olc.ps1` |
 
-Çubuk sürüklenince yerini hatırlar. Sağ tık menüsünde "Renkler ve kategoriler", "Hep üstte dursun", "Üst ortaya al" ve "Kapat" vardır.
+Çubuk sürüklenince yerini hatırlar. Sağ tık menüsünde yalnız "Ayarlar" ve "Kapat" vardır; görünüm, konum, davranış, tarayıcı, kartlar ve renkler Ayarlar'dadır.
 
 | Belge | İçinde ne var |
 |---|---|
