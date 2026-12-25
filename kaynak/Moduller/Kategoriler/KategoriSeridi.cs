@@ -191,7 +191,7 @@ internal sealed class KategoriSeridi : WrapPanel
 
     void Ac(Oge o)
     {
-        if (Kabuk.Ac(o) is { } hata) ev.Bildir(hata);
+        if (Kabuk.Ac(o, ev.Ayarlar.Tarayici) is { } hata) ev.Bildir(hata);
         else ev.Cekil();
     }
 

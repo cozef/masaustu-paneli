@@ -61,7 +61,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
             if (sira++ is 0 or 3) Sira.Children.Add(Ayrac());
             Sira.Children.Add(g);
         }
-        UstteSecenegi.IsChecked = Topmost = ayarlar.HepUstte;
+        Topmost = ayarlar.HepUstte;
 
         onDegisti = (_, _, _, _, _, _, _) => TamEkranaBak();
         zaman.Tick += (_, _) => Yenile();
@@ -80,7 +80,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         // sayfa o an kapanır, haber çubuğa hiç ulaşmaz ve çubuk açık kalırdı.
         EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler((m, _) => acikMenu = (ContextMenu)m));
         Deactivated += (_, _) => Dispatcher.BeginInvoke(() => { if (Tutuluyor || IsActive) return; PanelKapat(); if (Genis && !FareIceride(0)) Daralt(); });
-        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && sahip is not null) { PanelKapat(); e.Handled = true; } };
+        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && sahip is not null && !TusDinleniyor) { PanelKapat(); e.Handled = true; } };
 
         // Dışarıdan bir şey sürüklenince kategoriler çıkar; kategori dışına bırakılan alınmaz.
         PreviewDragEnter += (_, _) => Genislet();
@@ -89,7 +89,6 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         Drop += (_, e) => { e.Effects = DragDropEffects.None; e.Handled = true; };
 
         Sira.SizeChanged += (_, _) => PanelEni();
-        ContextMenu.Opened += (_, _) => KonumMenusu();
         kenar.Tick += (_, _) => KenaraBak();
         // Pencere ancak ilk çizimden sonra yerleştirilebilir; o ana kadar görünmez durur.
         ContentRendered += (_, _) => { yerlesti = true; CubuguKur(); Yerlestir(); Opacity = 1; Yenile(); zaman.Start(); SirayaGec(); };
@@ -138,6 +137,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         OneGecebilir(false);
         CubuguKur();
         HwndSource.FromHwnd(pencere)!.AddHook(Mesaj);
+        if (!KisayoluKur()) Kayit.Yaz("tarayıcı kısayolu alınamadı, başka bir program kullanıyor", new InvalidOperationException(ayarlar.TarayiciTusu!.ToString()));
         kanca = Win.SetWinEventHook(3, 3, 0, onDegisti, 0, 0, 0);
     }
 
@@ -153,6 +153,12 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     {
         // Ekran takıldı, çıkarıldı veya görev çubuğu değişti
         if (mesaj is 0x007E or 0x001A) Dispatcher.BeginInvoke(() => { CubuguKur(); Yerlestir(); }, DispatcherPriority.Background);
+        else if (mesaj == 0x0312 && w == TarayiciKisayolu) // kısayol tuşu
+        {
+            if (Tarayicilar.AramayaGit(ayarlar.Tarayici) is { } hata) { OneGel(); serit.AyarAc(AyarBolumu.Tarayici); Bildir(hata); }
+            else if (Genis) Cekil();
+            bitti = true;
+        }
         // Boy değişirken yer de aynı anda değişsin; yoksa çubuk bir an kayar.
         else if (mesaj == 0x0046 && yerlesti && !tasiniyor)
         {
@@ -165,6 +171,23 @@ internal sealed partial class Cubuk : Window, IPanelEvi
             }
         }
         return 0;
+    }
+
+    const int TarayiciKisayolu = 1;
+    bool tusDinleniyor;
+    /// <summary>Ayarlarda yeni kısayol beklenirken eskisi bırakılır, Esc de paneli kapatmaz.</summary>
+    public bool TusDinleniyor
+    {
+        get => tusDinleniyor;
+        set { tusDinleniyor = value; if (value) KisayolTusu.Kaldir(pencere, TarayiciKisayolu); else KisayoluKur(); }
+    }
+
+    /// <summary>Ayardaki kısayolu Windows'a bildirir. Başka program almışsa hayır döner.</summary>
+    public bool KisayoluKur()
+    {
+        if (pencere == 0) return true;
+        KisayolTusu.Kaldir(pencere, TarayiciKisayolu);
+        return ayarlar.TarayiciTusu is not { } t || t.Kur(pencere, TarayiciKisayolu);
     }
 
     async void Yenile()
@@ -293,35 +316,6 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         sonIceride = Simdi;
     }
 
-    /// <summary>Konum'da ekranlar alt alta durur; birine basınca kenarlar onun altında açılır. Tek ekran varsa yalnız kenarlar çıkar.</summary>
-    public MenuItem KonumMenusu()
-    {
-        Konum.Items.Clear();
-        var ekranlar = Win.Ekranlar();
-        var simdiki = Ekranim()?.Ad;
-        var gruplar = new List<(MenuItem Ekran, List<MenuItem> Kenarlar)>();
-        foreach (var e in ekranlar)
-        {
-            var kenarlar = new List<MenuItem>();
-            if (ekranlar.Count > 1)
-            {
-                var ust = new MenuItem { Header = Win.EkranAdi(ekranlar, e), FontWeight = FontWeights.SemiBold, StaysOpenOnClick = true };
-                ust.Click += (_, _) => { foreach (var (_, l) in gruplar) foreach (var m in l) m.Visibility = l == kenarlar ? Visibility.Visible : Visibility.Collapsed; };
-                gruplar.Add((ust, kenarlar));
-                Konum.Items.Add(ust);
-            }
-            foreach (var (kenar, ad) in new[] { ("Ust", "Üst"), ("Alt", "Alt"), ("Sol", "Sol"), ("Sag", "Sağ") })
-            {
-                var m = Moduller.Kategoriler.Parca.Secenek(ad, () => Yapistir(kenar, e.Ad));
-                m.IsChecked = e.Ad == simdiki && kenar == ayarlar.Kenar;
-                if (ekranlar.Count > 1) (m.Padding, m.Visibility) = (new(18, 0, 0, 0), e.Ad == simdiki ? Visibility.Visible : Visibility.Collapsed);
-                kenarlar.Add(m);
-                Konum.Items.Add(m);
-            }
-        }
-        return Konum;
-    }
-
     // ---- Önde veya arkada durma ----
 
     const uint YerindeKal = Win.YerDegistirme | Win.BoyDegistirme | Win.Etkinlestirme;
@@ -353,7 +347,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
 
     public void OndeKalsin(bool evet)
     {
-        ayarlar.HepUstte = Topmost = UstteSecenegi.IsChecked = evet;
+        ayarlar.HepUstte = Topmost = evet;
         SirayaGec();
         Kaydet();
     }
@@ -562,11 +556,6 @@ internal sealed partial class Cubuk : Window, IPanelEvi
 
     void AyarAc(object s, RoutedEventArgs e) => serit.AyarAc();
 
-    void UstteDegisti(object s, RoutedEventArgs e)
-    {
-        OndeKalsin(UstteSecenegi.IsChecked);
-    }
-
     void Kapat(object s, RoutedEventArgs e) => Close();
 
     protected override void OnClosing(CancelEventArgs e)
@@ -579,6 +568,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
 
     protected override void OnClosed(EventArgs e)
     {
+        KisayolTusu.Kaldir(pencere, TarayiciKisayolu);
         zaman.Stop(); genislet.Stop(); daralt.Stop(); bosalt.Stop(); kenar.Stop();
         if (kanca != 0) Win.UnhookWinEvent(kanca);
         base.OnClosed(e);

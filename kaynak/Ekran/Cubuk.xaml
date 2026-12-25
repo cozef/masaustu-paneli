@@ -32,9 +32,6 @@
     <ContextMenu>
       <MenuItem Header="Ayarlar…" Click="AyarAc"/>
       <Separator/>
-      <MenuItem x:Name="UstteSecenegi" Header="Öbür pencerelerin önünde kalsın" IsCheckable="True" Click="UstteDegisti"/>
-      <MenuItem x:Name="Konum" Header="Konum"/>
-      <Separator/>
       <MenuItem Header="Kapat" Click="Kapat"/>
     </ContextMenu>
   </Window.ContextMenu>

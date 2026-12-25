@@ -24,6 +24,10 @@ internal interface IPanelEvi
     /// <summary>Ekran verilmezse çubuk durduğu ekranda kalır.</summary>
     void Yapistir(string kenar, string? ekran = null);
     void OndeKalsin(bool evet);
+    /// <summary>Yeni kısayol tuşu beklenirken evet yapılır.</summary>
+    bool TusDinleniyor { get; set; }
+    /// <summary>Tarayıcı kısayolunu ayara göre yeniden kurar; başka program kullanıyorsa hayır döner.</summary>
+    bool KisayoluKur();
     void Bildir(string yazi);
     /// <summary>Pencere veya menü açıkken panel kapanmasın: using (ev.Tut()) { ... }</summary>
     IDisposable Tut();

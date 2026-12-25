@@ -1,6 +1,8 @@
 # Değişiklikler
 
 ## 0.4.0 (deneniyor)
+- Ayarlar > Tarayıcı: panelin kullanacağı tarayıcı seçilir. Atanan kısayol tuşu her yerden yeni sekme açar, imleç arama çubuğunda bekler. Paneldeki internet adresleri de o tarayıcıda açılır; Windows'un ayarı değişmez.
+- Çubuğun sağ tık menüsünde yalnız Ayarlar ve Kapat var; konum ve önde kalma Ayarlar'dadır.
 - Kartların içi, çerçevesi ve işareti ayrı ayrı renklenir; İndirilenler ve Ekran resmi kartları da dahil. Panelin çerçevesi de renk alır. Karta basınca kendi sayfası açılır.
 - 200'den fazla simge: Windows'un kendi simge yazı tipinden, gruplu ve aranabilir. Dışarıdan bir şey indirilmez.
 - "İlk renklere dön" artık önce sorar; simgelere dokunmaz.

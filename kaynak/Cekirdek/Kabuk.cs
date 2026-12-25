@@ -150,15 +150,22 @@ internal static class Kabuk
         return o.Kopya is { Length: > 0 } k && File.Exists(k) ? k : null;
     }
 
-    /// <summary>Açar. Olmazsa kullanıcıya söylenecek yazıyı döndürür.</summary>
     /// <summary>Testler gerçekten program açmasın diye değiştirilebilir.</summary>
     public static Action<ProcessStartInfo> Baslat { get; set; } = b => { using var _ = Process.Start(b); };
 
-    public static string? Ac(Oge o)
+    /// <summary>Açar. Olmazsa kullanıcıya söylenecek yazıyı döndürür. İnternet adresi verilen tarayıcıda, yoksa Windows'un varsayılanında açılır.</summary>
+    public static string? Ac(Oge o, string? tarayici = null)
     {
         if (AcilacakYol(o) is not { } yol) return $"\"{o.Ad}\" yerinde yok. Taşınmış veya silinmiş olabilir.";
         try
         {
+            if (Internet(yol) && File.Exists(tarayici))
+            {
+                var b = new ProcessStartInfo(tarayici) { UseShellExecute = true };
+                b.ArgumentList.Add(new Uri(yol).AbsoluteUri);
+                Baslat(b);
+                return null;
+            }
             var klasor = File.Exists(yol) ? Path.GetDirectoryName(yol) ?? "" : "";
             Baslat(new ProcessStartInfo(yol) { UseShellExecute = true, WorkingDirectory = klasor });
             return null;

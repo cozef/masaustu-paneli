@@ -53,6 +53,44 @@ static class EkranDenemesi
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(nint p);
 
     [DllImport("user32.dll")] static extern nint GetWindow(nint p, uint yon);
+    [DllImport("user32.dll")] static extern nint SendMessageW(nint p, uint m, nint w, nint l);
+
+    /// <summary>Gerçek tarayıcıyı boş, geçici bir profille kısayoldan açar ve imlecin nerede olduğuna bakar. Klavye boşta kalmadan başlamaz.</summary>
+    public static int GercekTarayici(string klasor, string profil)
+    {
+        var t = new Thread(() =>
+        {
+            var son = new SonGirdi { Boyut = 8 }; var bas = Environment.TickCount64;
+            while (true) { GetLastInputInfo(ref son); if ((uint)Environment.TickCount - son.Zaman > 8000) break; if (Environment.TickCount64 - bas > 60000) { Console.WriteLine("klavye boşta kalmadı, denenmedi"); return; } Thread.Sleep(500); }
+            var u = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            u.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/MasaustuPaneli;component/Ekran/Stiller.xaml", UriKind.Relative) });
+            var ayar = Ayarlar.Oku(klasor); ayar.TarayiciTusu = new KisayolTusu(0, 0x85); // F22
+            using var moduller = new ModulListesi(ModulListesi.Hepsi());
+            var c = new Cubuk(ayar, moduller); c.Show(); Bekle(1200);
+            var asil = Kabuk.Baslat;
+            Kabuk.Baslat = b =>
+            {
+                var d = Path.Combine(profil, Path.GetFileNameWithoutExtension(b.FileName)); Directory.CreateDirectory(d);
+                if (Tarayicilar.FirefoxMu(b.FileName)) { b.ArgumentList.Insert(0, "-profile"); b.ArgumentList.Insert(1, d); }
+                else { b.ArgumentList.Insert(0, "--user-data-dir=" + d); b.ArgumentList.Insert(1, "--no-first-run"); b.ArgumentList.Insert(2, "--no-default-browser-check"); }
+                asil(b);
+            };
+            string Odak() { try { var e = System.Windows.Automation.AutomationElement.FocusedElement; return $"{System.Diagnostics.Process.GetProcessById(e.Current.ProcessId).ProcessName} | {e.Current.ControlType.ProgrammaticName} | {e.Current.Name} | {e.Current.AutomationId}"; } catch (Exception h) { return "okunamadı: " + h.Message; } }
+            foreach (var x in Tarayicilar.Kurulu().Where(x => Environment.GetEnvironmentVariable("YALNIZ") is not { } y || x.Yol.Contains(y)))
+            {
+                ayar.Tarayici = x.Yol; Console.WriteLine(x.Ad);
+                foreach (var (hal, sure) in new[] { ("kapalıyken", 6000), ("açıkken", 1500) })
+                {
+                    if (hal == "açıkken") { var baska = new Window { Width = 300, Height = 200 }; baska.Show(); baska.Activate(); Bekle(500); Araclar.TusGonder([0x85]); Bekle(sure); baska.Close(); }
+                    else { Araclar.TusGonder([0x85]); Bekle(sure); }
+                    Console.WriteLine($"  {hal}: {Odak()}");
+                }
+            }
+            c.Close();
+        });
+        t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join();
+        return 0;
+    }
 
     /// <summary>Arkada durma, kenarda bekleyince öne çıkma ve Konum menüsü; sahte fareyle, bütün ekranlarda.</summary>
     static void ArkadaDene(Cubuk c, Ayarlar ayar, string klasor, string cikti)
@@ -110,11 +148,14 @@ static class EkranDenemesi
             foreach (var sira in new[] { 0, 1 }) // sağ tık menüsünden: Aç, Yerini göster
             {
                 sr.KategoriAc(ayar.Kategoriler[0]); Bekle(300);
-                var menu = Karo().ContextMenu!; menu.PlacementTarget = Karo(); menu.IsOpen = true; Bekle(1100);
-                Bak($"{hal}: menü açıkken bekler", c.Genis && c.AcikSahip is not null);
+                var menu = Karo().ContextMenu!; menu.PlacementTarget = Karo(); var acildi = Environment.TickCount; menu.IsOpen = true; Bekle(1100);
+                // Kullanıcı o sırada bir yere tıklar veya yazarsa Windows menüyü kapatır; bu panelin hatası değildir.
+                var sg = new SonGirdi { Boyut = 8 }; GetLastInputInfo(ref sg); var dokunuldu = (int)(sg.Zaman - (uint)acildi) > 0;
+                if (!c.Genis || !menu.IsOpen) Console.WriteLine($"  {hal}: menü {menu.IsOpen}, çubuk {c.Genis}, kullanıcı dokundu {dokunuldu}, etkin {c.IsActive}");
+                Bak($"{hal}: menü açıkken bekler", c.Genis && c.AcikSahip is not null || dokunuldu && !menu.IsOpen);
                 ((MenuItem)menu.Items[sira]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); menu.IsOpen = false; Bekle(60);
                 Bak($"{hal}: menüden '{((MenuItem)menu.Items[sira]).Header}' deyince hemen küçülür", acilan.Count == 2 + sira && !c.Genis);
-                Bekle(1600); c.Genislet(); Bekle(1000); Bak($"{hal}: sonrasında takılı kalmaz", !c.Genis);
+                Bekle(1600); c.Genislet(); var gb = Environment.TickCount64; while (c.Genis && Environment.TickCount64 - gb < 2500) Bekle(50); Bak($"{hal}: sonrasında takılı kalmaz", !c.Genis); if (Environment.TickCount64 - gb > 1000) Console.WriteLine($"  küçülme {Environment.TickCount64 - gb} ms");
             }
             acilan.Clear();
         }
@@ -122,27 +163,29 @@ static class EkranDenemesi
         sr.KategoriAc(ayar.Kategoriler[0]); Bekle(300); Tikla(Altlar<Button>(c).First(b => Yazar(b, "Yok"))); Bekle(100);
         Bak("açılamayınca açık kalır ve söyler", c.Genis && c.AcikSahip is not null); c.PanelKapat(); Bekle(1000);
 
-        // Konum menüsü
-        var m = c.KonumMenusu(); var hepsi = m.Items.OfType<MenuItem>().ToList();
-        string[] Gorunen() => [.. hepsi.Where(x => x.Visibility == Visibility.Visible).Select(x => (string)x.Header)];
-        Console.WriteLine("  menü: " + string.Join(" | ", Gorunen()));
-        if (ekranlar.Count > 1)
-        {
-            var oteki = ekranlar.Find(e => !e.Ana); var sira = hepsi.FindIndex(x => (string)x.Header == Win.EkranAdi(ekranlar, oteki));
-            hepsi[sira].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
-            Bak("ekrana basınca kenarlar onun altında açılır", Gorunen().Length == ekranlar.Count + 4 && hepsi.Skip(sira + 1).Take(4).All(x => x.Visibility == Visibility.Visible) && hepsi[sira].StaysOpenOnClick);
-            hepsi[sira + 4].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Bekle(200);
-            Bak("Sağ deyince o ekranın sağına gider", ayar.Ekran == oteki.Ad && ayar.Kenar == "Sag" && Yer().Sag == oteki.Calisma.Sag);
-            using var tut = c.Tut(); c.ContextMenu!.PlacementTarget = c; c.ContextMenu.IsOpen = true; Bekle(300);
-            m.IsSubmenuOpen = true; Bekle(400);
-            var kok = (FrameworkElement)PresentationSource.FromVisual(hepsi.Count > 0 ? (Visual)m.Items[0]! : c)!.RootVisual;
-            var r = new RenderTargetBitmap((int)(kok.ActualWidth * 2), (int)(kok.ActualHeight * 2), 192, 192, PixelFormats.Pbgra32); r.Render(kok);
-            var en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(r)); using (var w = File.Create(Path.Combine(cikti, "menu.png"))) en.Save(w);
-            c.ContextMenu.IsOpen = false; Bekle(100);
-            c.Yapistir("Ust", ana.Ad); Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First().AyarAc(); Bekle(300);
-            var s = new RenderTargetBitmap((int)(c.ActualWidth * 1.3), (int)(c.ActualHeight * 1.3), 125, 125, PixelFormats.Pbgra32); s.Render((Visual)c.Content);
-            en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(s)); using (var w = File.Create(Path.Combine(cikti, "ayar.png"))) en.Save(w);
-        }
+        // Sağ tık menüsü: yalnız Ayarlar ve Kapat
+        Bak("sağ tıkta yalnız Ayarlar ve Kapat var", c.ContextMenu!.Items.OfType<MenuItem>().Select(x => (string)x.Header).SequenceEqual(["Ayarlar…", "Kapat"]));
+
+        // Tarayıcı: gerçekten açmadan
+        var baslayan = new List<System.Diagnostics.ProcessStartInfo>(); Kabuk.Baslat = baslayan.Add;
+        var kurulu = Tarayicilar.Kurulu(); var sec = kurulu[^1];
+        Button Adli(string ad) => Altlar<Button>(c).First(b => b.IsVisible && System.Windows.Automation.AutomationProperties.GetName(b) == ad);
+        sr.AyarAc(AyarBolumu.Tarayici); Bekle(700); Tikla(Adli("Tarayıcı: " + sec.Ad)); Bekle(100);
+        Bak("seçilen tarayıcı saklanır", Ayarlar.Oku(klasor).Tarayici == sec.Yol);
+        var tusKutusu = Adli("Kısayol tuşu"); var ilk = int.TryParse(Environment.GetEnvironmentVariable("TUS"), out var tn) ? Key.F13 + tn : Key.F22;
+        void TusBas(Key k) { tusKutusu.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(c)!, 0, k) { RoutedEvent = Keyboard.PreviewKeyDownEvent }); Bekle(80); }
+        Tikla(tusKutusu); Bekle(100); if (c.TusDinleniyor) TusBas(Key.B);
+        Bak("tek harf kabul edilmez, sebebi yazar", ayar.TarayiciTusu is null && Altlar<TextBlock>(c).Any(x => x.IsVisible && x.Text.Contains("tek başına olmaz")));
+        if (!c.TusDinleniyor) Tikla(tusKutusu); TusBas(Key.Escape); Bak("Esc yalnız dinlemeyi bitirir", !c.TusDinleniyor && c.AcikSahip is not null);
+        Tikla(tusKutusu); TusBas(ilk); Bak("kısayol saklanır", !c.TusDinleniyor && Ayarlar.Oku(klasor).TarayiciTusu == new KisayolTusu(0, KeyInterop.VirtualKeyFromKey(ilk)) && Yazar(c, ilk.ToString()));
+        Bak("tuş gerçekten bizde", !new KisayolTusu(0, KeyInterop.VirtualKeyFromKey(ilk)).Kur(o, 7));
+        { c.UpdateLayout(); Bekle(200); var s = new RenderTargetBitmap((int)(c.ActualWidth * 1.5), (int)(c.ActualHeight * 1.5), 144, 144, PixelFormats.Pbgra32); s.Render((Visual)c.Content); var en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(s)); using var w = File.Create(Path.Combine(cikti, "tarayici.png")); en.Save(w); }
+        SendMessageW(p, 0x0312, 1, 0); Bekle(100);
+        Bak("kısayol seçilen tarayıcıda yeni sekme açar, panel çekilir", baslayan is [{ } b0] && b0.FileName == sec.Yol && b0.ArgumentList[^1].Contains("newtab") && c.AcikSahip is null && !c.Genis);
+        Bak("internet adresi seçilen tarayıcıda", Kabuk.Ac(new Oge { Ad = "x", Yol = "https://example.com/a b?c=\"d" }, ayar.Tarayici) is null && baslayan[^1].FileName == sec.Yol && baslayan[^1].ArgumentList is ["https://example.com/a%20b?c=%22d"]);
+        ayar.Tarayici = @"C:\yok\yok.exe"; Bak("tarayıcı kaldırılmışsa varsayılan açılır", Kabuk.Ac(new Oge { Ad = "x", Yol = "https://example.com" }, ayar.Tarayici) is null && baslayan[^1].FileName == "https://example.com" && Tarayicilar.AramayaGit(ayar.Tarayici) is null && File.Exists(baslayan[^1].FileName));
+        Bekle(1700); sr.AyarAc(AyarBolumu.Tarayici); Bekle(300); Tikla(Adli("Kısayolu kaldır")); Bekle(100);
+        Bak("kısayol kaldırılır", Ayarlar.Oku(klasor).TarayiciTusu is null && new KisayolTusu(0, KeyInterop.VirtualKeyFromKey(ilk)).Kur(o, 7)); KisayolTusu.Kaldir(o, 7);
         ortu.Close(); c.Close();
     }
 

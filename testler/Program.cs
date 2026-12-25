@@ -18,6 +18,7 @@ if (args is ["kenarlar", var kc]) return EkranDenemesi.Calistir(klasor, kc, fals
 if (args is ["arkada", var ac]) return EkranDenemesi.Calistir(klasor, ac, true, true);
 if (args is ["titreme"]) return EkranDenemesi.Calistir(klasor, klasor, false, true);
 if (args is ["kenar"]) return EkranDenemesi.Calistir(klasor, klasor, true, true);
+if (args is ["tarayici", var pr]) return EkranDenemesi.GercekTarayici(klasor, pr);
 if (args is ["fare"]) return EkranDenemesi.Calistir(klasor, klasor, true);
 int gecen = 0, kalan = 0;
 void Bak(string ad, bool dogru) { if (dogru) gecen++; else { kalan++; Console.WriteLine("KALDI: " + ad); } }
@@ -88,6 +89,13 @@ var t = new Thread(() =>
     var g = Path.Combine(klasor, "gecis"); Directory.CreateDirectory(g);
     var gy = Path.Combine(g, "ayarlar.json");
     File.WriteAllText(gy, """{"Surum":1,"Ekran":"E","OranX":0.3,"OranY":0.4,"HepUstte":false}""");
+    Bak("tarayıcı yolu tırnaklı", Tarayicilar.YolAl("\"C:\\a b\\x.exe\" -- \"%1\"") == @"C:\a b\x.exe");
+    Bak("tarayıcı yolu tırnaksız", Tarayicilar.YolAl(@"C:\a b\x.exe %1") == @"C:\a b\x.exe" && Tarayicilar.YolAl("") is null && Tarayicilar.YolAl(null) is null);
+    Bak("kurulu tarayıcılar", Tarayicilar.Kurulu() is { Count: > 0 } kt && kt.All(x => File.Exists(x.Yol) && !x.Yol.Contains("iexplore")) && kt.Select(x => x.Yol.ToLower()).Distinct().Count() == kt.Count && Tarayicilar.Varsayilan(kt) is not null && Tarayicilar.Secili(@"C:\yok.exe") == Tarayicilar.Varsayilan(kt));
+    const int A = KisayolTusu.Alt, C = KisayolTusu.Ctrl, W = KisayolTusu.Win, Sh = KisayolTusu.Shift;
+    foreach (var (yan, tus, olur) in new[] { (0, 'B', false), (Sh, 'B', false), (C, 'C', false), (A, 'B', true), (W, 'B', true), (W, 'L', false), (0, 0x78, true), (A, 0x73, false), (A, 0x09, false), (A, 0x20, true), (C, 0x20, true), (C | Sh, 'B', true) })
+        Bak($"kısayol {new KisayolTusu(yan, tus)}", new KisayolTusu(yan, tus).Sorun() is null == olur);
+    Console.WriteLine("  AltGr+Q: " + new KisayolTusu(C | A, 'Q').Sorun() + " / AltGr+B: " + (new KisayolTusu(C | A, 'B').Sorun() ?? "olur") + " / ad: " + new KisayolTusu(C | A, 0xBA) + ", " + new KisayolTusu(A, 0x24));
     var ek = Path.Combine(g, "eski-renk"); Directory.CreateDirectory(ek);
     File.WriteAllText(Path.Combine(ek, "ayarlar.json"), """{"Surum":2,"Kategoriler":[{"Ad":"A","Renk":"#112233","Simge":"kod","Ogeler":[]}],"Renkler":{"Zemin":"#010203","Indirilenler":"#AABBCC","EkranResimleri":"bozuk"}}""");
     var eskiR = Ayarlar.Oku(ek);

@@ -19,6 +19,10 @@ internal sealed class Ayarlar
     /// <summary>Kartların arası: 0 bitişik, 1 dar, 2 orta, 3 geniş.</summary>
     public int Aralik { get; set; } = 1;
     public bool Adlar { get; set; } = true;
+    /// <summary>Paneldeki internet adresleri ve kısayol için tarayıcının yolu. Boş: Windows'un varsayılanı.</summary>
+    public string? Tarayici { get; set; }
+    /// <summary>Tarayıcıyı arama çubuğu hazır açan tuşlar. Boş: kısayol yok.</summary>
+    public KisayolTusu? TarayiciTusu { get; set; }
     public PanelRenkleri Renkler { get; set; } = new();
     public List<Kategori> Kategoriler { get; set; } = null!; // Tamamla() doldurur
 
@@ -53,6 +57,8 @@ internal sealed class Ayarlar
     Ayarlar Tamamla(string klasor)
     {
         Surum = 2;
+        if (string.IsNullOrWhiteSpace(Tarayici)) Tarayici = null;
+        if (TarayiciTusu is { } tt && (tt.Tus is <= 0 or > 254 || tt.Ek is < 0 or > 15)) TarayiciTusu = null;
         Aralik = Math.Clamp(Aralik, 0, 3);
         KenarBekleme = Math.Clamp(KenarBekleme, 100, 5000);
         if (Kenar is not ("Ust" or "Alt" or "Sol" or "Sag")) Kenar = null;
