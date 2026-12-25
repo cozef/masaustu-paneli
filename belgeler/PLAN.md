@@ -7,6 +7,9 @@ Her sürüm tek başına kullanılabilir. Biri denenip beğenilmeden sonrakine g
 - Amaç: bu yolun gerçekten hafif olduğunu görmek.
 - Dene: boşta bellek ve işlemci; iki ekran; farklı ekran ölçeği; uyku sonrası; tam ekran oyunda gizlenme.
 - Ölçü: Görev Yöneticisi'nin gösterdiği bellek (yalnız programın kendisinin). Başlangıç noktası, 2026-12-25: boş WPF penceresi .NET 10 ile 59 MB, .NET Framework 4.8 ile 67 MB; Nexus 16 MB. Bu yüzden .NET 10 seçildi.
+- Sonuç, 2026-12-25: 24 MB (en çok 28), işlemci %0,04. Hedef tuttu. Çizim ekran kartı yerine işlemciyle yapılıyor, bellek bu yüzden de az.
+- Denendi: iki ekran, %175 ve %150 ölçek, takılı olmayan ekran, sürükleme, tam ekran pencere, bozuk ayar dosyası.
+- Denenmedi: uyku sonrası, gerçek oyun, ekranı çalışırken takıp çıkarma.
 - Karar: hedef boşta 100 MB altı bellek ve %1 altı işlemci. Tutmazsa devam etmeden yol yeniden konuşulur.
 
 ## 0.2 Kategoriler

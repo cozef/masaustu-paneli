@@ -6,7 +6,19 @@ Masaüstündeki klasörleri ve programları kategorilere ayıran, Windows 11 iç
 - **Üstüne gelince:** kategoriler çıkar.
 - **Tıklayınca:** kategorinin içi açılır.
 
-Durum: plan aşaması. Kod henüz yazılmadı.
+Durum: 0.1 yapıldı (yalnız gösterge). Kategoriler 0.2'de gelecek.
+
+## Çalıştırma
+.NET 10 SDK gerekir.
+
+| İş | Komut |
+|---|---|
+| Derle | `dotnet publish kaynak -c Release -o yayin` |
+| Aç | `yayin\MasaustuPaneli.exe` |
+| Testler | `dotnet run --project testler -c Release` |
+| Bellek ölçümü (panel açıkken) | `powershell -ExecutionPolicy Bypass -File araclar\olc.ps1` |
+
+Çubuk sürüklenince yerini hatırlar. Sağ tık menüsünde "Hep üstte dursun", "Üst ortaya al" ve "Kapat" vardır.
 
 | Belge | İçinde ne var |
 |---|---|

@@ -1,0 +1,26 @@
+<Window x:Class="MasaustuPaneli.Ekran.Cubuk" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:e="clr-namespace:MasaustuPaneli.Ekran"
+        Title="Masaüstü Paneli" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" SizeToContent="WidthAndHeight" ShowInTaskbar="False" ShowActivated="False" Opacity="0"
+        FontFamily="Segoe UI Variable Text, Segoe UI" UseLayoutRounding="True">
+  <Border CornerRadius="18" Background="{x:Static e:Renkler.Zemin}" BorderBrush="{x:Static e:Renkler.Kenar}" BorderThickness="1" Padding="12,5">
+    <StackPanel x:Name="Sira" Orientation="Horizontal">
+      <Grid Width="26" Height="26" Margin="2,0,6,0">
+        <Rectangle Fill="{x:Static e:Renkler.LogoMor}" Width="11" Height="11" RadiusX="3.5" RadiusY="3.5" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+        <Rectangle Fill="{x:Static e:Renkler.LogoMavi}" Width="11" Height="11" RadiusX="3.5" RadiusY="3.5" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+        <Rectangle Fill="{x:Static e:Renkler.LogoMavi}" Width="11" Height="11" RadiusX="3.5" RadiusY="3.5" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
+        <Rectangle Fill="{x:Static e:Renkler.LogoTurkuaz}" Width="11" Height="11" RadiusX="3.5" RadiusY="3.5" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+      </Grid>
+    </StackPanel>
+  </Border>
+  <Window.ContextMenu>
+    <ContextMenu>
+      <MenuItem x:Name="UstteSecenegi" Header="Hep üstte dursun" IsCheckable="True" Click="UstteDegisti"/>
+      <MenuItem Header="Üst ortaya al" Click="OrtayaAl"/>
+      <Separator/>
+      <MenuItem Header="Kapat" Click="Kapat"/>
+    </ContextMenu>
+  </Window.ContextMenu>
+</Window>

@@ -16,15 +16,17 @@ Her özellik bir **modüldür** ve aynı küçük kalıba uyar:
 
 | Kalıp | Ne söyler |
 |---|---|
-| Ad ve simge | Çubukta nasıl görünür |
-| Çubuk görünüşü | Gösterge veya düğme (isteğe bağlı) |
-| Panel görünüşü | Tıklayınca açılan yer (isteğe bağlı) |
-| Başlat ve durdur | Yalnız gerektiğinde çalışır, boşta yormaz |
+| `Ad` | Hata defterinde ve ayarlarda görünen ad |
+| `CubukGorunusu` | Çubukta duran gösterge veya düğme |
+| `Olc` | Bilgiyi arka planda toplar, ekrana dokunmaz (2 saniyede bir, çubuk gizliyken çalışmaz) |
+| `Goster` | Toplanan bilgiyi ekrana yazar |
 
-Yeni özellik `Moduller/` içine bir klasör eklemek ve listeye bir satır yazmaktır. Bir modül hata verirse yalnız o kapanır, panel çalışmayı sürdürür. Modüller ayarlardan açılıp kapatılabilir.
+Kalıp `kaynak/Moduller/IModul.cs`, liste `ModulListesi.cs` içindedir. Panel görünüşü 0.2'de eklenecek.
+
+Yeni özellik `Moduller/` içine bir klasör eklemek ve listeye bir satır yazmaktır. Bir modül üst üste üç kez hata verirse yalnız o kapanır, panel çalışmayı sürdürür. Hatalar `%APPDATA%\MasaustuPaneli\hata.log` dosyasına yazılır.
 
 ## Renkler
-Bütün renkler tek yerde tutulur; kodun başka yerine renk yazılmaz.
+Bütün renkler tek yerde, `kaynak/Ekran/Renkler.cs` içinde tutulur; kodun başka yerine renk yazılmaz.
 
 | Grup | Renkler |
 |---|---|
