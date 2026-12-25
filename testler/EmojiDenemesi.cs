@@ -37,6 +37,7 @@ static partial class EkranDenemesi
             c.Close();
         });
         t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join();
+        if (Path.Combine(klasor, "hata.log") is var log && File.Exists(log)) { kalan++; Console.WriteLine(File.ReadAllText(log)); }
         Console.WriteLine($"emoji: {gecen} geçti, {kalan} kaldı");
         return kalan;
     }

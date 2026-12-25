@@ -124,7 +124,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         Sira.SizeChanged += (_, _) => PanelEni();
         kenar.Tick += (_, _) => KenaraBak();
         // Pencere ancak ilk çizimden sonra yerleştirilebilir; o ana kadar görünmez durur.
-        ContentRendered += (_, _) => { yerlesti = true; CubuguKur(); Yerlestir(); Opacity = 1; Yenile(); zaman.Start(); SirayaGec(); };
+        ContentRendered += (_, _) => { yerlesti = true; CubuguKur(); Yerlestir(); Opacity = 1; Yenile(); zaman.Start(); SirayaGec(); masaustu.Izle(); };
         SizeChanged += (_, _) => Yerlestir();
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(() => { CubuguKur(); Yerlestir(); });
     }

@@ -33,9 +33,9 @@ internal sealed class MasaustuSayfasi : IDisposable
         (this.ev, this.serit) = (ev, serit);
         bekle.Tick += (_, _) => { bekle.Stop(); Oku(); };
         ev.Kaydedildi += Goster; // kategoriye konmuş veya oradan çıkarılmış olabilir
-        Izle();
     }
 
+    /// <summary>Pencere göründükten sonra çağrılır: daha önce, arka plandan ekranın iş parçacığına dönülemez.</summary>
     public void Izle()
     {
         Birak();

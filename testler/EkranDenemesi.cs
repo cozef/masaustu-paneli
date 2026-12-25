@@ -612,12 +612,12 @@ static partial class EkranDenemesi
         var u = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         u.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/MasaustuPaneli;component/Ekran/Stiller.xaml", UriKind.Relative) });
         TamEkran.Bakilsin = false;
-        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext()); // uygulamadaki tıklamalar gibi
         var ayar = Ayarlar.Oku(klasor); ayar.EmojiTusu = null; // açık duran asıl panelin tuşuyla çakışmasın
         (ayar.OranX, ayar.OranY, ayar.HepUstte) = (0, 1, false);
         if (Environment.GetEnvironmentVariable("IKINCI_EKRAN") == "1" && Win.Ekranlar().Find(e => !e.Ana) is { Boyut: > 0 } ie) ayar.Ekran = ie.Ad;
         Renkler.Uygula(ayar.Renkler);
         var c = new Cubuk(ayar, new ModulListesi(ModulListesi.Hepsi()));
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext()); // uygulamadaki gibi: pencere kurulurken yok, sonra var
         if (cikti == "") { BellekDene(c, ayar); return; }
         if (TusDenemesi) { TuslarDene(c, ayar, klasor, cikti); return; }
         if (kenar && fare && cikti != klasor) { ArkadaDene(c, ayar, klasor, cikti); return; }
