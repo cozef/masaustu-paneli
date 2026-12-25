@@ -18,6 +18,7 @@ Durum: 0.4 deneniyor (gösterge, kategoriler, arama, renk ayarı, indirilenler, 
 | Kural testleri | `dotnet run --project testler -c Release` |
 | Ekran testi (resim kaydeder) | `dotnet run --project testler -c Release -- ekran <klasör>` |
 | Açılıp kapanma testi (sahte fareyle) | `dotnet run --project testler -c Release -- titreme` |
+| Kenarlara yapışma ve aralık testi | `dotnet run --project testler -c Release -- kenarlar <resim klasörü>` |
 | Bellek testi (her sayfada ölçer) | `dotnet run --project testler -c Release -- bellek` |
 | Fare testi (15 sn dokunulmamışsa çalışır) | `dotnet run --project testler -c Release -- fare` |
 | Bellek ölçümü (panel açıkken) | `powershell -ExecutionPolicy Bypass -File araclar\olc.ps1` |

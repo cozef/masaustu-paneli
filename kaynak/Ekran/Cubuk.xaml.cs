@@ -19,7 +19,7 @@ namespace MasaustuPaneli.Ekran;
 internal sealed partial class Cubuk : Window, IPanelEvi
 {
     const double Buyukluk = 1.12; // her şey bu oranda büyür
-    const double PanelBoyu = 392;
+    const double PanelBoyu = 392, DikPanelEni = 800;
 
     readonly Ayarlar ayarlar;
     readonly ModulListesi moduller;
@@ -31,7 +31,9 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         bosalt = new(DispatcherPriority.ApplicationIdle) { Interval = TimeSpan.FromSeconds(4) };
     readonly Win.OlayIsleyici onDegisti; // Windows bunu saklar; silinmesin diye alanda durur
     nint pencere, kanca, onceki;
-    bool yerlesti, tasiniyor, yukari;
+    readonly List<Rectangle> ayraclar = [];
+    double olcek = Buyukluk;
+    bool yerlesti, tasiniyor, ters, dik; // ters: panel yukarı veya sola açılır; dik: çubuk dikey
     long sonIceride, acilmasin; // milisaniye
     Point? basilan;
     int tutan;
@@ -41,7 +43,6 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     {
         (this.ayarlar, this.moduller) = (ayarlar, moduller);
         InitializeComponent();
-        Govde.LayoutTransform = new ScaleTransform(Buyukluk, Buyukluk);
         serit = new KategoriSeridi(this);
         Gizli.Children.Add(Ayrac());
         Gizli.Children.Add(serit);
@@ -83,11 +84,12 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         DragOver += (_, e) => { e.Effects = DragDropEffects.None; e.Handled = true; };
         Drop += (_, e) => { e.Effects = DragDropEffects.None; e.Handled = true; };
 
-        Sira.SizeChanged += (_, _) => Icerik.Width = Math.Max(660, Sira.ActualWidth + 24);
+        Sira.SizeChanged += (_, _) => PanelEni();
+        ContextMenu.Opened += (_, _) => { foreach (var m in ContextMenu.Items.OfType<MenuItem>()) if (m.Tag is string k) m.IsChecked = k == ayarlar.Kenar; };
         // Pencere ancak ilk çizimden sonra yerleştirilebilir; o ana kadar görünmez durur.
-        ContentRendered += (_, _) => { yerlesti = true; Yerlestir(); Opacity = 1; Yenile(); zaman.Start(); };
+        ContentRendered += (_, _) => { yerlesti = true; CubuguKur(); Yerlestir(); Opacity = 1; Yenile(); zaman.Start(); };
         SizeChanged += (_, _) => Yerlestir();
-        DpiChanged += (_, _) => Dispatcher.BeginInvoke(Yerlestir);
+        DpiChanged += (_, _) => Dispatcher.BeginInvoke(() => { CubuguKur(); Yerlestir(); });
     }
 
     /// <summary>Resimlerin asıl belleği .NET'in dışındadır ve ancak ikinci geçişte bırakılır.</summary>
@@ -113,10 +115,11 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         return x >= c.Sol - p && x < c.Sag + p && y >= c.Ust - p && y < c.Alt + p;
     }
 
-    static Rectangle Ayrac()
+    Rectangle Ayrac()
     {
         var r = new Rectangle { Width = 1, Height = 32, Margin = new Thickness(6, 0, 6, 0) };
         r.SetResourceReference(Shape.FillProperty, "Ayrac");
+        ayraclar.Add(r);
         return r;
     }
 
@@ -126,6 +129,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         pencere = new WindowInteropHelper(this).Handle;
         Win.SetWindowLongPtr(pencere, -20, Win.GetWindowLongPtr(pencere, -20) | 0x80); // Alt+Tab'da görünmesin
         OneGecebilir(false);
+        CubuguKur();
         HwndSource.FromHwnd(pencere)!.AddHook(Mesaj);
         kanca = Win.SetWinEventHook(3, 3, 0, onDegisti, 0, 0, 0);
     }
@@ -141,7 +145,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     nint Mesaj(nint p, int mesaj, nint w, nint l, ref bool bitti)
     {
         // Ekran takıldı, çıkarıldı veya görev çubuğu değişti
-        if (mesaj is 0x007E or 0x001A) Dispatcher.BeginInvoke(Yerlestir, DispatcherPriority.Background);
+        if (mesaj is 0x007E or 0x001A) Dispatcher.BeginInvoke(() => { CubuguKur(); Yerlestir(); }, DispatcherPriority.Background);
         // Boy değişirken yer de aynı anda değişsin; yoksa çubuk bir an kayar.
         else if (mesaj == 0x0046 && yerlesti && !tasiniyor)
         {
@@ -180,10 +184,15 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         return e.Boyut == 0 ? ekranlar[0] : e;
     }
 
-    int PanelPikseli => sahip is null ? 0 : (int)Math.Round(Icerik.Height * Buyukluk * VisualTreeHelper.GetDpi(this).DpiScaleY);
+    int PanelPikseli => sahip is null ? 0 : (int)Math.Round((dik ? Icerik.Width : Icerik.Height) * olcek * VisualTreeHelper.GetDpi(this).DpiScaleY);
 
-    (int, int)? Hedef(int en, int boy) => Ekranim() is { } e
-        ? Yerlesim.PanelleYer(e.Calisma, en, boy, Math.Min(PanelPikseli, boy), yukari, ayarlar.OranX, ayarlar.OranY) : null;
+    (int, int)? Hedef(int en, int boy)
+    {
+        if (Ekranim() is not { } e) return null;
+        if (!dik) return Yerlesim.PanelleYer(e.Calisma, en, boy, Math.Min(PanelPikseli, boy), ters, ayarlar.OranX, ayarlar.OranY);
+        var (y, x) = Yerlesim.PanelleYer(Yerlesim.Cevir(e.Calisma), boy, en, Math.Min(PanelPikseli, en), ters, ayarlar.OranY, ayarlar.OranX);
+        return (x, y);
+    }
 
     void Yerlestir()
     {
@@ -218,21 +227,132 @@ internal sealed partial class Cubuk : Window, IPanelEvi
             if (Genis && Win.GetWindowRect(pencere, out var g))
             {
                 var (fx, fy) = FareYeri();
-                var oran = Math.Clamp((fx - g.Sol) / (double)Math.Max(1, g.En), .1, .9);
+                var (ox, oy) = (Math.Clamp((fx - g.Sol) / (double)Math.Max(1, g.En), .1, .9), Math.Clamp((fy - g.Ust) / (double)Math.Max(1, g.Boy), .1, .9));
                 Daralt();
                 UpdateLayout();
                 Win.GetWindowRect(pencere, out var k);
-                Win.SetWindowPos(pencere, 0, fx - (int)(k.En * oran), fy - Math.Clamp(fy - g.Ust, 8, Math.Max(8, k.Boy - 8)), 0, 0, Win.BoyDegistirme | Win.SiraDegistirme | Win.Etkinlestirme);
+                Win.SetWindowPos(pencere, 0, fx - (int)(k.En * ox), fy - (int)(k.Boy * oy), 0, 0, Win.BoyDegistirme | Win.SiraDegistirme | Win.Etkinlestirme);
             }
             surukle();
+            KenardanAyril();
         }
         finally { tasiniyor = false; }
         if (!Win.GetWindowRect(pencere, out var c) || Win.Ekran(Win.MonitorFromWindow(pencere, 2)) is not { } b) return;
         ayarlar.Ekran = b.Ad;
         (ayarlar.OranX, ayarlar.OranY) = Yerlesim.Oran(b.Calisma, c);
+        KenaraOturt();
+        CubuguKur(); // başka ekrana taşınmış olabilir
         Kaydet();
         Yerlestir();
         genislet.Start();
+    }
+
+    // ---- Kenara yapışma ----
+
+    /// <summary>Yapışıkken kenar boyunca kaydırınca yapışık kalır; kenardan uzağa bırakılınca serbest olur ve yatay döner.</summary>
+    void KenardanAyril()
+    {
+        if (ayarlar.Kenar is null || !Win.GetWindowRect(pencere, out var c) || Win.Ekran(Win.MonitorFromWindow(pencere, 2)) is not { } b) return;
+        var a = b.Calisma;
+        var uzak = ayarlar.Kenar switch { "Ust" => c.Ust - a.Ust, "Alt" => a.Alt - c.Alt, "Sol" => c.Sol - a.Sol, _ => a.Sag - c.Sag };
+        if (uzak < 40 * VisualTreeHelper.GetDpi(this).DpiScaleX) return;
+        ayarlar.Kenar = null;
+        CubuguKur();
+        UpdateLayout();
+        if (!Win.GetWindowRect(pencere, out var y) || (y.En == c.En && y.Boy == c.Boy)) return;
+        var (fx, fy) = FareYeri();
+        Win.SetWindowPos(pencere, 0, fx - y.En / 2, fy - y.Boy / 2, 0, 0, Win.BoyDegistirme | Win.SiraDegistirme | Win.Etkinlestirme);
+    }
+
+    void KenaraOturt()
+    {
+        if (ayarlar.Kenar is "Ust" or "Alt") ayarlar.OranY = ayarlar.Kenar == "Ust" ? 0 : 1;
+        else if (ayarlar.Kenar is "Sol" or "Sag") ayarlar.OranX = ayarlar.Kenar == "Sol" ? 0 : 1;
+    }
+
+    /// <summary>Çubuğu durduğu ekranın o kenarına, ortalayarak yapıştırır.</summary>
+    public void Yapistir(string kenar)
+    {
+        PanelKapat();
+        ayarlar.Ekran ??= Ekranim()?.Ad;
+        ayarlar.Kenar = kenar;
+        (ayarlar.OranX, ayarlar.OranY) = (.5, .5);
+        KenaraOturt();
+        CubuguKur();
+        UpdateLayout();
+        Yerlestir();
+        Kaydet();
+        sonIceride = Simdi;
+    }
+
+    void KenarSec(object s, RoutedEventArgs e) => Yapistir((string)((MenuItem)s).Tag);
+
+    /// <summary>
+    /// Çubuğun yönünü ve boyunu kurar. Ekrana sığmazsa sırayla aralığı kısar, biraz küçültür, adları gizler, daha da küçültür.
+    /// Açık ve kapalı hâl aynı ölçekte kalır; yoksa küçülen çubuk farenin altından kaçar.
+    /// </summary>
+    public void CubuguKur()
+    {
+        if (pencere == 0 || Ekranim() is not { } e) return;
+        dik = ayarlar.Kenar is "Sol" or "Sag";
+        var yon = dik ? Orientation.Vertical : Orientation.Horizontal;
+        Sira.Orientation = Gizli.Orientation = serit.Orientation = sonDosyalar.Orientation = araclar.Cubukta.Orientation = yon;
+        Sira.Margin = dik ? new(5, 12, 5, 12) : new(12, 5, 12, 5);
+        serit.HorizontalAlignment = HorizontalAlignment.Center;
+        var kucuk = new[] { 32d, 36, 40, 42 }[ayarlar.Aralik];
+        foreach (var d in serit.Children.OfType<Button>().Except(serit.Buyukler).Concat(araclar.Cubukta.Children.OfType<Button>()))
+            (d.Width, d.Height, d.Padding, d.Margin, d.HorizontalAlignment) = (dik ? 42 : kucuk, dik ? kucuk : 42, new(2), new(0), HorizontalAlignment.Center);
+        foreach (var r in ayraclar) (r.Width, r.Height, r.Margin) = dik ? (44, 1, new Thickness(0, 6, 0, 6)) : (1, 32, new Thickness(6, 0, 6, 0));
+        Govde.CornerRadius = ayarlar.Kenar switch { "Ust" => new(0, 0, 18, 18), "Alt" => new(18, 18, 0, 0), "Sol" => new(0, 18, 18, 0), "Sag" => new(18, 0, 0, 18), _ => new(18) };
+        if (sahip is null) DockPanel.SetDock(Sira, dik ? Dock.Left : Dock.Top);
+
+        var alan = (dik ? e.Calisma.Boy : e.Calisma.En) / VisualTreeHelper.GetDpi(this).DpiScaleX - 2;
+        var gorunen = Gizli.Visibility;
+        Gizli.Visibility = Visibility.Visible;
+        serit.MaxWidth = serit.MaxHeight = double.PositiveInfinity;
+        double Gereken(double bosluk, bool adlar)
+        {
+            foreach (var d in serit.Buyukler.Concat(sonDosyalar.Children.OfType<Button>())) Parca.Olcule(d, bosluk, adlar, dik);
+            Olculsun(Sira);
+            Sira.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            return (dik ? Sira.DesiredSize.Height : Sira.DesiredSize.Width) + 2;
+        }
+        var istenen = new[] { 0d, 5, 10, 16 }[ayarlar.Aralik];
+        var gereken = 0d;
+        bool Dene(bool adlar, double enAz)
+        {
+            for (var b = istenen; ; b = Math.Max(0, b - 4))
+            {
+                gereken = Gereken(b, adlar);
+                if (gereken * Buyukluk <= alan) { olcek = Buyukluk; return true; }
+                if (b == 0) break;
+            }
+            olcek = Math.Max(.7, alan / gereken);
+            return olcek >= enAz;
+        }
+        if (!(ayarlar.Adlar && Dene(true, dik ? .88 : 1)) && !Dene(false, .7) || gereken * olcek > alan + 1)
+        {
+            // Çok fazla kategori: şerit ikinci sıraya geçer.
+            var yer = alan / olcek - gereken + (dik ? serit.DesiredSize.Height : serit.DesiredSize.Width);
+            if (dik) serit.MaxHeight = Math.Max(120, yer); else serit.MaxWidth = Math.Max(200, yer);
+            Olculsun(Sira);
+        }
+        Gizli.Visibility = gorunen;
+        if (Govde.LayoutTransform is not ScaleTransform { ScaleX: var x } || x != olcek) Govde.LayoutTransform = new ScaleTransform(olcek, olcek);
+    }
+
+    static void Olculsun(DependencyObject o)
+    {
+        (o as UIElement)?.InvalidateMeasure();
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) Olculsun(VisualTreeHelper.GetChild(o, i));
+    }
+
+    /// <summary>Yatayda sayfa çubuk kadar geniştir; açıkken daralmaz ki ayarı değiştirirken düğmeler elin altından kaçmasın.</summary>
+    void PanelEni()
+    {
+        if (dik) return;
+        var en = Math.Max(660, Sira.ActualWidth + 24);
+        Icerik.Width = sahip is null || double.IsNaN(Icerik.Width) ? en : Math.Max(Icerik.Width, en);
     }
 
     // ---- Üç hâl ----
@@ -242,20 +362,9 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     public void Genislet()
     {
         if (Genis) return;
-        if (Ekranim() is { } e) Sigdir(e.Calisma.En / VisualTreeHelper.GetDpi(this).DpiScaleX / Buyukluk - Sira.ActualWidth - 40);
         Gizli.Visibility = Visibility.Visible;
         sonIceride = Simdi;
         daralt.Start();
-    }
-
-    /// <summary>Dar ekranda bütün büyük düğmeler birlikte biraz daralır; yine sığmazsa kategoriler ikinci sıraya geçer.</summary>
-    void Sigdir(double yer)
-    {
-        const double Kucukler = 46 + 76 + 26; // ara, iki araç, ayraçlar
-        var sayi = Math.Max(1, ayarlar.Kategoriler.Count + sonDosyalar.Children.Count);
-        var en = Math.Clamp(Math.Floor((yer - Kucukler) / sayi), 62, Parca.DugmeEni);
-        foreach (Button d in sonDosyalar.Children) d.Width = en;
-        serit.Sigdir(en, yer - 76 - 26 - en * sonDosyalar.Children.Count);
     }
 
     void Daralt() { daralt.Stop(); Gizli.Visibility = Visibility.Collapsed; }
@@ -270,15 +379,26 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         Bildir("");
         if (sahip is null)
         {
+            UpdateLayout();
             Icerik.Height = PanelBoyu;
             if (Ekranim() is { } e && Win.GetWindowRect(pencere, out var c))
             {
-                var k = Buyukluk * VisualTreeHelper.GetDpi(this).DpiScaleY;
-                Icerik.Height = Math.Min(PanelBoyu, Math.Max(160, (e.Calisma.Boy - c.Boy) / k - 4));
-                yukari = Yerlesim.YukariAc(e.Calisma, c, (int)(Icerik.Height * k));
+                var k = olcek * VisualTreeHelper.GetDpi(this).DpiScaleY;
+                if (dik)
+                {
+                    Icerik.Width = Math.Min(DikPanelEni, Math.Max(300, (e.Calisma.En - c.En) / k - 4));
+                    Icerik.Height = Math.Min(Math.Max(PanelBoyu, Sira.ActualHeight + 24), e.Calisma.Boy / k - 2);
+                    ters = Yerlesim.YukariAc(Yerlesim.Cevir(e.Calisma), Yerlesim.Cevir(c), (int)(Icerik.Width * k));
+                }
+                else
+                {
+                    PanelEni();
+                    Icerik.Height = Math.Min(PanelBoyu, Math.Max(160, (e.Calisma.Boy - c.Boy) / k - 4));
+                    ters = Yerlesim.YukariAc(e.Calisma, c, (int)(Icerik.Height * k));
+                }
             }
-            DockPanel.SetDock(Sira, yukari ? Dock.Bottom : Dock.Top);
-            Icerik.BorderThickness = yukari ? new(0, 0, 0, 1) : new(0, 1, 0, 0);
+            DockPanel.SetDock(Sira, dik ? ters ? Dock.Right : Dock.Left : ters ? Dock.Bottom : Dock.Top);
+            Icerik.BorderThickness = dik ? ters ? new(0, 0, 1, 0) : new(1, 0, 0, 0) : ters ? new(0, 0, 0, 1) : new(0, 1, 0, 0);
             OneGecebilir(true);
             onceki = Win.GetForegroundWindow();
         }
@@ -310,8 +430,8 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         FocusManager.SetFocusedElement(this, null);
         Keyboard.ClearFocus();
         Icerik.Visibility = Visibility.Collapsed;
-        yukari = false;
-        DockPanel.SetDock(Sira, Dock.Top);
+        ters = false;
+        DockPanel.SetDock(Sira, dik ? Dock.Left : Dock.Top);
         SahipDegisti?.Invoke();
         bosalt.Stop(); bosalt.Start();
         OneGecebilir(false);
@@ -358,14 +478,6 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     {
         ayarlar.HepUstte = Topmost = UstteSecenegi.IsChecked;
         Kaydet();
-    }
-
-    void OrtayaAl(object s, RoutedEventArgs e)
-    {
-        var ilk = new Ayarlar();
-        (ayarlar.OranX, ayarlar.OranY) = (ilk.OranX, ilk.OranY);
-        Kaydet();
-        Yerlestir();
     }
 
     void Kapat(object s, RoutedEventArgs e) => Close();

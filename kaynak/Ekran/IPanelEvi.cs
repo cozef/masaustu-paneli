@@ -16,6 +16,9 @@ internal interface IPanelEvi
     /// <summary>Paneli kapatır, kullanıcının önceki penceresini öne alır, sonra işi yapar (ses ve pano oraya yazsın diye).</summary>
     void OncekineGec(Action sonra);
     void Kaydet();
+    /// <summary>Düğmeler, aralık veya kenar değişince çubuğu yeniden ölçer.</summary>
+    void CubuguKur();
+    void Yapistir(string kenar);
     void Bildir(string yazi);
     /// <summary>Pencere veya menü açıkken panel kapanmasın: using (ev.Tut()) { ... }</summary>
     IDisposable Tut();

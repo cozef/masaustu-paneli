@@ -1,6 +1,10 @@
 # Değişiklikler
 
 ## 0.4.0 (deneniyor)
+- Çubuk üste, alta, sola veya sağa yapışır (sağ tık menüsü ve Ayarlar). Solda ve sağda dikey durur, sayfalar yana açılır. Kenar boyunca kaydırınca yapışık kalır, uzağa bırakınca serbest olur.
+- Ayarlar'da kartların arası: Bitişik, Dar, Orta, Geniş. İstenirse kartların adları gizlenir. Kart genişliği artık adı kadardır, uzun adlar kesilmez.
+- Sığmayan çubuk sırayla aralığı kısar, küçülür, adları gizler.
+- "Hep üstte dursun" seçeneğinin adı "Öbür pencerelerin önünde kalsın" oldu; üst kenar sanılıyordu.
 - Düzeltme: fare kenarda gezinince çubuk açılıp kapanıyordu. Kapanma sayacı fare çıkınca baştan başlamıyordu; artık fare kesintisiz 0,7 saniye dışarıda kalmadan kapanmaz, kenarda 14 piksel pay var.
 - Fare çubuğun üstünden geçip giderken açılmaz (açılma beklemesi 130 yerine 200 ms).
 - Düzeltme: açık çubuğu tutup biraz çekmek küçük hâlini ekranın öbür ucuna atıyordu. Taşırken çubuk küçülür ve farenin altında kalır.

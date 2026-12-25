@@ -21,7 +21,7 @@ internal sealed class RenkSayfasi
         var ilk = Parca.Dugme("İlk renklere dön", "DoluDugme", null, IlkRenkler);
         var ekle = Parca.Dugme("+ Yeni kategori", "DoluDugme", null, yeni);
         foreach (var x in new[] { ilk, ekle }) { DockPanel.SetDock(x, Dock.Right); x.Margin = new(8, 0, 0, 0); ust.Children.Add(x); }
-        ust.Children.Add(Parca.Yazi("Renkler ve kategoriler", 17, kalin: true));
+        ust.Children.Add(Parca.Yazi("Ayarlar", 17, kalin: true));
 
         var hepsi = ev.Ayarlar.Kategoriler;
         for (var i = 0; i < hepsi.Count; i++)
@@ -50,7 +50,37 @@ internal sealed class RenkSayfasi
 
         var (b1, b2) = (Parca.Yazi("Kategoriler", 12.5, "SonukYazi"), Parca.Yazi("Panel", 12.5, "SonukYazi"));
         b1.Margin = b2.Margin = new(0, 2, 0, 6);
-        Gorunus = Parca.Sayfa(ust, new StackPanel { Children = { b1, kategoriler, b2, panel } });
+        Gorunus = Parca.Sayfa(ust, new StackPanel { Children = { CubukAyari(), b1, kategoriler, b2, panel } });
+    }
+
+    /// <summary>Çubuğun kenarı, kartların arası ve adların görünmesi.</summary>
+    WrapPanel CubukAyari()
+    {
+        var a = ev.Ayarlar;
+        var w = new WrapPanel { Margin = new(0, 0, 0, 6) };
+        void Sira(string baslik, (string Ad, Func<bool> Secili, Action Yap)[] secenekler)
+        {
+            var y = Parca.Yazi(baslik, 12.5, "SonukYazi");
+            y.Margin = new(0, 0, 8, 0);
+            var s = new StackPanel { Orientation = Orientation.Horizontal, Margin = new(0, 0, 22, 8), Children = { y } };
+            var dugmeler = new List<(Button, Func<bool>)>();
+            foreach (var (ad, secili, yap) in secenekler)
+            {
+                var d = Parca.Dugme(ad, "DoluDugme", null, () => { yap(); foreach (var (x, f) in dugmeler) Parca.Sec(x, f()); });
+                System.Windows.Automation.AutomationProperties.SetName(d, $"{baslik}: {ad}");
+                d.Margin = new(0, 0, 4, 0);
+                Parca.Sec(d, secili());
+                dugmeler.Add((d, secili));
+                s.Children.Add(d);
+            }
+            w.Children.Add(s);
+        }
+        (string, Func<bool>, Action) Ayar(string ad, Func<bool> secili, Action yap) => (ad, secili, () => { yap(); ev.CubuguKur(); ev.Kaydet(); });
+        (string, Func<bool>, Action) Yer(string ad, string kenar) => (ad, () => a.Kenar == kenar, () => { ev.Yapistir(kenar); TazeleIste?.Invoke(); });
+        Sira("Kartların arası", [.. new[] { "Bitişik", "Dar", "Orta", "Geniş" }.Select((ad, i) => Ayar(ad, () => a.Aralik == i, () => a.Aralik = i))]);
+        Sira("Adları", [Ayar("Görünsün", () => a.Adlar, () => a.Adlar = true), Ayar("Gizlensin", () => !a.Adlar, () => a.Adlar = false)]);
+        Sira("Yapışsın", [Yer("Üste", "Ust"), Yer("Alta", "Alt"), Yer("Sola", "Sol"), Yer("Sağa", "Sag")]);
+        return w;
     }
 
     void PanelKarti(string ad, Func<string> oku, Action<string> yaz)

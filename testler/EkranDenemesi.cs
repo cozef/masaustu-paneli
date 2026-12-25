@@ -51,6 +51,80 @@ static class EkranDenemesi
     [DllImport("user32.dll")] static extern void mouse_event(int f, int x, int y, int v, nint e);
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(nint p);
 
+    /// <summary>Dört kenara yapışma, aralık ayarı ve ad gizleme; bütün ekranlarda.</summary>
+    static void KenarlarDene(Cubuk c, Ayarlar ayar, string klasor, string cikti)
+    {
+        var f = (X: -9999, Y: -9999); c.FareYeri = () => f; c.Topmost = false;
+        c.PreviewMouseLeftButtonDown += (_, e) => e.Handled = true;
+        using var tut = c.Tut();
+        c.Show(); Bekle(1500);
+        var p = new WindowInteropHelper(c).Handle;
+        Win.Dikdortgen Yer() { Win.GetWindowRect(p, out var d); return d; }
+        static string Y(Win.Dikdortgen d) => $"{d.Sol},{d.Ust},{d.Sag},{d.Alt}";
+        static bool Icinde(Win.Dikdortgen i, Win.Dikdortgen d, int pay = 0) => i.Sol >= d.Sol - pay && i.Ust >= d.Ust - pay && i.Sag <= d.Sag + pay && i.Alt <= d.Alt + pay;
+        var serit = Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First();
+        void Resim(string ad)
+        {
+            c.UpdateLayout(); Bekle(200);
+            var r = new RenderTargetBitmap((int)(c.ActualWidth * 1.5), (int)(c.ActualHeight * 1.5), 144, 144, PixelFormats.Pbgra32); r.Render((Visual)c.Content);
+            var e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(r)); using var w = File.Create(Path.Combine(cikti, ad + ".png")); e.Save(w);
+        }
+        void Kucult() { c.PanelKapat(); c.OncekineGec(() => { }); Bekle(350); }
+        bool Yapisik(string k, Win.Dikdortgen y, Win.Dikdortgen a) => k switch { "Ust" => y.Ust == a.Ust, "Alt" => y.Alt == a.Alt, "Sol" => y.Sol == a.Sol, _ => y.Sag == a.Sag };
+        static bool dikMi(string k) => k is "Sol" or "Sag";
+        var no = 0;
+        foreach (var e in Win.Ekranlar())
+        {
+            no++;
+            foreach (var k in new[] { "Ust", "Alt", "Sol", "Sag" })
+            {
+                ayar.Ekran = e.Ad; Kucult(); c.Yapistir(k); Bekle(200);
+                var ad = $"ekran {no} {k}"; var kucuk = Yer();
+                Bak($"{ad}: küçük hâli yapışık ({Y(kucuk)})", Yapisik(k, kucuk, e.Calisma) && Icinde(kucuk, e.Calisma));
+                Bak($"{ad}: yönü doğru", kucuk.En > kucuk.Boy == k is "Ust" or "Alt" == true);
+                c.Genislet(); Bekle(200); var genis = Yer();
+                Bak($"{ad}: açılınca yapışık, taşmaz, farenin altından kaçmaz ({Y(genis)})", Yapisik(k, genis, e.Calisma) && Icinde(genis, e.Calisma) && Icinde(kucuk, genis));
+                Resim($"{no}-{k}-cubuk");
+                var disarda = Altlar<Button>(c).Where(b => b.IsVisible && b.ActualWidth > 0).Count(b => { var (s, t) = (b.PointToScreen(new Point(0, 0)), b.PointToScreen(new Point(b.ActualWidth, b.ActualHeight))); return s.X < genis.Sol - 1 || s.Y < genis.Ust - 1 || t.X > genis.Sag + 1 || t.Y > genis.Alt + 1; });
+                Bak($"{ad}: bütün düğmeler görünür ({disarda} dışarıda)", disarda == 0);
+                if (dikMi(k)) { double Orta(FrameworkElement b) => b.PointToScreen(new Point(b.ActualWidth / 2, 0)).X; var o1 = Orta(Altlar<Halka>(c).First()); Bak($"{ad}: dikeyde hepsi ortada", serit.Children.OfType<Button>().All(b => Math.Abs(Orta(b) - o1) < 3)); }
+                var kat = serit.Buyukler.First(); var once = kat.PointToScreen(new Point(0, 0));
+                serit.AyarAc(); Bekle(300); var acik = Yer(); var sonra = kat.PointToScreen(new Point(0, 0));
+                Bak($"{ad}: sayfa açılınca taşmaz ({Y(acik)})", Icinde(acik, e.Calisma) && Yapisik(k, acik, e.Calisma));
+                Bak($"{ad}: sayfa açılınca düğme yerinden oynamaz ({once} → {sonra})", Math.Abs(once.X - sonra.X) <= 3 && Math.Abs(once.Y - sonra.Y) <= 3);
+                Resim($"{no}-{k}-sayfa"); c.PanelKapat(); Bekle(150);
+            }
+        }
+        // Aralık ve adlar
+        var ana = Win.Ekranlar().Find(e => e.Ana); ayar.Ekran = ana.Ad; Kucult(); c.Yapistir("Ust"); c.Genislet(); Bekle(150);
+        Button Dg(string ad) => Altlar<Button>(c).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == ad);
+        serit.AyarAc(); Bekle(200); Tikla(Dg("Kartların arası: Geniş")); Bekle(200);
+        var x0 = Dg("Kartların arası: Dar").PointToScreen(new Point(0, 0)); var enler = new List<int>();
+        foreach (var ad in new[] { "Geniş", "Orta", "Dar", "Bitişik" }) { Tikla(Dg("Kartların arası: " + ad)); Bekle(200); enler.Add((int)Altlar<StackPanel>(c).First(s => s.Name == "Sira").ActualWidth); }
+        Bak($"aralık kısıldıkça daralır ({string.Join(" > ", enler)})", enler.Zip(enler.Skip(1)).All(z => z.First > z.Second));
+        Bak("daraltırken ayar düğmesi yerinden oynamaz", (Dg("Kartların arası: Dar").PointToScreen(new Point(0, 0)) - x0).Length < 3);
+        Bak("adlar kesilmez", serit.Buyukler.All(b => { var t = Altlar<TextBlock>(b).First(); t.Measure(new Size(9999, 99)); return t.ActualWidth >= t.DesiredSize.Width - 1; }));
+        Bak("aralık saklanır", Ayarlar.Oku(klasor) is { Aralik: 0, Kenar: "Ust" });
+        Tikla(Dg("Adları: Gizlensin")); Bekle(200); var adsiz = (int)Altlar<StackPanel>(c).First(s => s.Name == "Sira").ActualWidth;
+        Bak($"adlar gizlenince daha da daralır ({adsiz})", adsiz < enler[^1]); c.PanelKapat(); Bekle(100); Resim("adsiz");
+        ayar.Adlar = true;
+        foreach (var i in new[] { 0, 1, 2, 3 }) { ayar.Aralik = i; c.CubuguKur(); Bekle(150); Resim($"aralik-{i}"); Console.WriteLine($"  aralık {i}: {Yer().En} piksel"); }
+        ayar.Aralik = 1;
+
+        // Kenar boyunca kaydırma ve kenardan ayırma
+        const uint B = Win.BoyDegistirme | Win.SiraDegistirme | Win.Etkinlestirme;
+        c.Yapistir("Sag"); Kucult(); var o = Yer(); f = (o.Sol + 20, o.Ust + 20);
+        c.Tasi(() => { Win.SetWindowPos(p, 0, o.Sol - 5, o.Ust - 200, 0, 0, B); f.Y -= 200; }); Bekle(100); var s1 = Yer();
+        Bak($"kenar boyunca kayınca yapışık kalır ({Y(s1)})", ayar.Kenar == "Sag" && s1.Sag == ana.Calisma.Sag && Math.Abs(s1.Ust - (o.Ust - 200)) < 4);
+        f = (1000, 700); c.Tasi(() => Win.SetWindowPos(p, 0, 980, 680, 0, 0, B)); Bekle(100); var s2 = Yer();
+        Bak($"uzağa bırakınca serbest ve yatay, farenin altında ({Y(s2)})", ayar.Kenar is null && s2.En > s2.Boy && f.X > s2.Sol && f.X < s2.Sag && f.Y > s2.Ust && f.Y < s2.Alt);
+        // Çok sayıda kategori
+        for (var i = 0; i < 14; i++) ayar.Kategoriler.Add(new Kategori { Ad = "Uzun adlı kategori " + i, Simge = "kare", Renk = "#3A86F0" });
+        serit.Yenile();
+        foreach (var k in new[] { "Ust", "Sol" }) { c.Yapistir(k); c.Genislet(); Bekle(250); Bak($"22 kategori {k} taşmaz ({Y(Yer())})", Icinde(Yer(), ana.Calisma, 1)); Resim("cok-" + k); }
+        c.Close();
+    }
+
     /// <summary>Sahte fareyle: kenarda titreme, kısa çıkış, üstünden geçme, taşıma. İki ekranda, dokuz ayrı yerde.</summary>
     static void TitremeDene(Cubuk c, Ayarlar ayar)
     {
@@ -243,6 +317,7 @@ static class EkranDenemesi
         Renkler.Uygula(ayar.Renkler);
         var c = new Cubuk(ayar, new ModulListesi(ModulListesi.Hepsi()));
         if (cikti == "") { BellekDene(c, ayar); return; }
+        if (kenar && cikti != klasor) { KenarlarDene(c, ayar, klasor, cikti); return; }
         if (kenar && !fare) { TitremeDene(c, ayar); return; }
         if (kenar) { KenarDene(c, ayar); return; }
         if (fare) { FareDene(c, ayar, klasor); return; }

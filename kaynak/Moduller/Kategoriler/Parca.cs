@@ -25,15 +25,20 @@ internal static class Parca
         return d;
     }
 
-    public const double DugmeEni = 80;
+    /// <summary>Düğme adı kadar yer kaplar; kenarlarına aralık kadar boşluk konur.</summary>
+    public static void Olcule(Button d, double bosluk, bool adlar, bool dik)
+    {
+        ((StackPanel)d.Content).Children[1].Visibility = adlar ? Visibility.Visible : Visibility.Collapsed;
+        d.Padding = dik ? new(3, 3 + bosluk / 4, 3, 2 + bosluk / 4) : new(3 + bosluk, 5, 3 + bosluk, 4);
+    }
 
     /// <summary>Çubuktaki renkli simgeli düğme.</summary>
     public static Button BuyukDugme(string simge, string renk, string ad, Action tikla)
     {
         var y = Yazi(ad, 11);
-        (y.HorizontalAlignment, y.TextTrimming, y.Margin) = (HorizontalAlignment.Center, TextTrimming.CharacterEllipsis, new(-3, 3, -3, 0));
+        (y.HorizontalAlignment, y.TextTrimming, y.Margin) = (HorizontalAlignment.Center, TextTrimming.CharacterEllipsis, new(0, 3, 0, 0));
         var d = Dugme(new StackPanel { Children = { Simgeler.Renkli(simge, renk, 30), y } }, "Dugme", ad, tikla);
-        (d.Width, d.Padding, d.HorizontalContentAlignment) = (DugmeEni, new(1, 5, 1, 4), HorizontalAlignment.Stretch);
+        (d.MinWidth, d.MaxWidth, d.HorizontalContentAlignment) = (38, 128, HorizontalAlignment.Stretch);
         return d;
     }
 

@@ -25,6 +25,9 @@ internal static class Yerlesim
     public static bool YukariAc(Win.Dikdortgen alan, Win.Dikdortgen cubuk, int panelBoyu) =>
         cubuk.Alt + panelBoyu > alan.Alt && cubuk.Ust - alan.Ust > alan.Alt - cubuk.Alt;
 
+    /// <summary>Sola veya sağa yapışık dikey çubuk için aynı hesap, eksenler yer değiştirerek yapılır.</summary>
+    public static Win.Dikdortgen Cevir(Win.Dikdortgen d) => new() { Sol = d.Ust, Ust = d.Sol, Sag = d.Alt, Alt = d.Sag };
+
     static double Bol(double a, double b) => b <= 0 ? 0 : Sinirla(a / b);
     static double Sinirla(double d) => double.IsFinite(d) ? Math.Clamp(d, 0, 1) : 0;
 }

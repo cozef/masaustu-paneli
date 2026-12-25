@@ -32,7 +32,6 @@ internal sealed class KategoriSeridi : WrapPanel
         {
             var kat = k;
             var d = Parca.BuyukDugme(k.Simge, k.Renk, k.Ad, () => { if (ev.AcikSahip == kat) ev.PanelKapat(); else KategoriAc(kat); });
-            d.Width = en;
             d.ContextMenu = new ContextMenu { Items =
             {
                 Parca.Secenek("Adını, rengini, sırasını değiştir…", AyarAc),
@@ -46,6 +45,7 @@ internal sealed class KategoriSeridi : WrapPanel
         Children.Add(Kucuk("ara", "Ara", AramaAc));
         if (Hepsi.Count == 0) Children.Add(Kucuk("arti", "Yeni kategori", () => YeniKategori()));
         SeciliyiGoster();
+        ev.CubuguKur();
     }
 
     static Button Kucuk(string simge, string ad, Action tikla)
@@ -61,12 +61,7 @@ internal sealed class KategoriSeridi : WrapPanel
         foreach (var (k, d) in dugmeler) Parca.Sec(d, k == ev.AcikSahip);
     }
 
-    public void Sigdir(double dugmeEni, double enCok)
-    {
-        (en, MaxWidth) = (dugmeEni, Math.Max(200, enCok));
-        foreach (var d in dugmeler.Values) d.Width = en;
-    }
-    double en = Parca.DugmeEni;
+    public IEnumerable<Button> Buyukler => dugmeler.Values;
 
     // ---- Bırakma ----
 

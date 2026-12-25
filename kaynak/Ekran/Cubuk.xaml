@@ -26,10 +26,14 @@
   </Border>
   <Window.ContextMenu>
     <ContextMenu>
-      <MenuItem Header="Renkler ve kategoriler…" Click="AyarAc"/>
+      <MenuItem Header="Ayarlar…" Click="AyarAc"/>
       <Separator/>
-      <MenuItem x:Name="UstteSecenegi" Header="Hep üstte dursun" IsCheckable="True" Click="UstteDegisti"/>
-      <MenuItem Header="Üst ortaya al" Click="OrtayaAl"/>
+      <MenuItem x:Name="UstteSecenegi" Header="Öbür pencerelerin önünde kalsın" IsCheckable="True" Click="UstteDegisti"/>
+      <Separator/>
+      <MenuItem Header="Üste yapışsın" Tag="Ust" Click="KenarSec"/>
+      <MenuItem Header="Alta yapışsın" Tag="Alt" Click="KenarSec"/>
+      <MenuItem Header="Sola yapışsın" Tag="Sol" Click="KenarSec"/>
+      <MenuItem Header="Sağa yapışsın" Tag="Sag" Click="KenarSec"/>
       <Separator/>
       <MenuItem Header="Kapat" Click="Kapat"/>
     </ContextMenu>

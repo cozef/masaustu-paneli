@@ -35,6 +35,7 @@ internal sealed class SonDosyalarSeridi : StackPanel
         Ekle(DosyaYeri.Indirilenler, "İndirilenler", "indir", r.Indirilenler);
         Ekle(DosyaYeri.EkranResimleri, "Ekran resmi", "resim", r.EkranResimleri);
         SeciliyiGoster();
+        ev.CubuguKur();
     }
 
     void Ekle(DosyaYeri y, string ad, string simge, string renk)
