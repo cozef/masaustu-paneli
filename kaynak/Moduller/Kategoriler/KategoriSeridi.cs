@@ -21,6 +21,11 @@ internal sealed class KategoriSeridi : WrapPanel
     public KategoriSeridi(IPanelEvi ev) { this.ev = ev; VerticalAlignment = VerticalAlignment.Center; Yenile(); ev.SahipDegisti += SeciliyiGoster; acikZamani.Tick += (_, _) => AciklaraBak(); }
 
     List<Kategori> Hepsi => ev.Ayarlar.Kategoriler;
+    Kategori Menu => ev.Ayarlar.Menu;
+    /// <summary>Bir şey ya kategorilerin birinde durur ya da taşınır; dört karenin menüsü bundan ayrıdır.</summary>
+    List<Kategori> Yanindakiler(Kategori k) => k == Menu ? [Menu] : Hepsi;
+    /// <summary>Menüye bir şey bırakıldı, yeniden gösterilsin.</summary>
+    public event Action? MenuDegisti;
 
     // ---- Çubuktaki düğmeler ----
 
@@ -74,7 +79,7 @@ internal sealed class KategoriSeridi : WrapPanel
     public static DragDropEffects Etki(DragDropEffects izin, bool icten) =>
         icten && izin.HasFlag(DragDropEffects.Move) ? DragDropEffects.Move : izin.HasFlag(DragDropEffects.Link) ? DragDropEffects.Link : izin.HasFlag(DragDropEffects.Copy) ? DragDropEffects.Copy : DragDropEffects.None;
 
-    void BirakmaYeri(FrameworkElement yer, Kategori k, Oge? onune, Func<Control?> isik)
+    public void BirakmaYeri(FrameworkElement yer, Kategori k, Oge? onune, Func<Control?> isik)
     {
         yer.AllowDrop = true;
         void Isik(bool ac) { if (isik() is { } c) if (ac) c.SetResourceReference(Control.BorderBrushProperty, "Vurgu"); else c.ClearValue(Control.BorderBrushProperty); }
@@ -95,14 +100,21 @@ internal sealed class KategoriSeridi : WrapPanel
     public void Koy(List<Oge> gelen, Kategori k, Oge? onune = null)
     {
         if (gelen.Count == 0) { ev.Bildir("Bu buraya eklenemiyor. Klasör, dosya, kısayol veya internet adresi bırakabilirsin."); return; }
-        if (!Hepsi.Contains(k)) return;
-        foreach (var o in gelen)
+        var yan = Yanindakiler(k);
+        if (!yan.Contains(k)) return;
+        foreach (var g in gelen)
         {
-            if (o.Kopya is null && Liste.Bul(Hepsi, o.Yol) is null) Kabuk.KopyaAl(o, Ayarlar.Klasor);
-            Liste.Koy(Hepsi, o, k, onune);
+            var o = g;
+            if (Liste.Bul(yan, o.Yol) is null)
+            {
+                if (Hepsi.Concat([Menu]).Any(x => x.Ogeler.Contains(o))) o = Kabuk.Ikizi(o, Ayarlar.Klasor); // öbür taraftaki yerinde kalır
+                else if (o.Kopya is null) Kabuk.KopyaAl(o, Ayarlar.Klasor);
+            }
+            Liste.Koy(yan, o, k, onune);
         }
         ev.Kaydet();
-        if (ev.AcikSahip is Kategori acik) KategoriAc(acik);
+        if (k == Menu && ev.AcikSahip != Menu) MenuDegisti?.Invoke();
+        else if (ev.AcikSahip is Kategori acik) KategoriAc(acik);
         else if (ev.AcikSahip is null) KategoriAc(k);
     }
 
@@ -184,7 +196,7 @@ internal sealed class KategoriSeridi : WrapPanel
             else yer.Child ??= Simgeler.Duz("belge", 36);
         }));
 
-        var tasi = new MenuItem { Header = "Kategoriye taşı" };
+        var tasi = new MenuItem { Header = k == Menu ? "Kategoriye de koy" : "Kategoriye taşı" };
         foreach (var h in Hepsi) if (h != k) tasi.Items.Add(Parca.Secenek(h.Ad.Replace("_", "__"), () => Koy([o], h)));
         var (yeniPencere, goster) = (Parca.Secenek("Yeni pencere aç", () => Ac(o, true)), Parca.Secenek("Bulunduğu klasörü göster", () => { Kabuk.KlasordeGoster(o); ev.Cekil(); }));
         d.ContextMenuOpening += (_, _) => yeniPencere.Visibility = isaret.IsVisible ? Visibility.Visible : Visibility.Collapsed;
@@ -195,12 +207,12 @@ internal sealed class KategoriSeridi : WrapPanel
             yeniPencere,
             new Separator(),
             Parca.Secenek(o.Kisayol is { } t ? $"Kısayol tuşu: {t}…" : "Kısayol tuşu ver…", () => { AyarAc(AyarBolumu.Kisayollar); AyarSayfasi!.TusIste(o); }),
-            Parca.Secenek("Simgesini değiştir…", () => { AyarAc(); AyarSayfasi!.OgeDuzenle(o, k, () => KategoriAc(k)); }),
+            Parca.Secenek("Simgesini değiştir…", () => OgeDuzenle(o, k)),
             Parca.Secenek("Paneldeki adını değiştir", () => AdDegistir(o, kutu, ad)),
             tasi,
             Parca.Secenek("Panelden çıkar (dosya silinmez)", () => { k.Ogeler.Remove(o); Kabuk.KopyaSil(o, Ayarlar.Klasor); ev.Kaydet(); Tazele(); }),
         } };
-        if (Kabuk.Internet(o.Yol) || Kabuk.Uygulama(o.Yol)) goster.IsEnabled = false;
+        if (Kabuk.Internet(o.Yol) || Kabuk.Ozel(o.Yol)) goster.IsEnabled = false;
         Parca.Surukle(d, () => new DataObject(IcVeri, o));
         BirakmaYeri(d, k, o, () => d);
         return d;
@@ -237,6 +249,8 @@ internal sealed class KategoriSeridi : WrapPanel
         finally { bakiliyor = false; }
     }
 
+    public void OgeDuzenle(Oge o, Kategori k) { AyarAc(); AyarSayfasi!.OgeDuzenle(o, k, () => KategoriAc(k)); }
+
     void Tazele() { if (ev.AcikSahip is Kategori k) KategoriAc(k); else if (ev.AcikSahip == AramaSahibi) AramaAc(); }
 
     void AdDegistir(Oge o, StackPanel kutu, TextBlock ad)
@@ -261,7 +275,7 @@ internal sealed class KategoriSeridi : WrapPanel
 
     // ---- Ekleme sayfası ----
 
-    void EkleAc(Kategori k)
+    public void EkleAc(Kategori k)
     {
         var alan = new StackPanel();
         var ara = Parca.Kutu("", "Program veya klasör ara…", 210);
@@ -272,16 +286,16 @@ internal sealed class KategoriSeridi : WrapPanel
         var geri = Parca.Dugme(Simgeler.Duz("sol", 20), "Dugme", "Geri", () => KategoriAc(k));
         ust.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { geri, Parca.Yazi($"{k.Ad} için seç", 17, kalin: true) } });
 
-        List<Oge>? masaustu = null, programlar = null;
+        List<Oge>? masaustu = null, programlar = null, yerler = null;
         void Doldur()
         {
             alan.Children.Clear();
             if (masaustu is null || programlar is null) { alan.Children.Add(Parca.Yazi("Liste hazırlanıyor…", renk: "SonukYazi")); return; }
             var istek = new List<(Oge, Action<bool, bool, ImageSource?>)>();
             var aranan = ara.Text.Trim();
-            foreach (var (baslik, liste) in new[] { ("Masaüstünde duranlar", masaustu), ("Kurulu programlar", programlar) })
+            foreach (var (baslik, liste) in new[] { ("Windows'un kendi yerleri", yerler ?? []), ("Masaüstünde duranlar", masaustu), ("Kurulu programlar", programlar) })
             {
-                var kalan = liste.Where(o => Liste.Bul(Hepsi, o.Yol) is null && (aranan.Length == 0 || Liste.Iceriyor(o.Ad, aranan))).ToList();
+                var kalan = liste.Where(o => Liste.Bul(Yanindakiler(k), o.Yol) is null && (aranan.Length == 0 || Liste.Iceriyor(o.Ad, aranan))).ToList();
                 if (kalan.Count == 0) continue;
                 var b = Parca.Yazi(baslik, 12.5, "SonukYazi");
                 b.Margin = new(0, 4, 0, 6);
@@ -301,9 +315,9 @@ internal sealed class KategoriSeridi : WrapPanel
 
         var t = new Thread(() =>
         {
-            List<Oge> m = [], p = [];
-            try { m = Kabuk.Masaustundekiler(); p = Kabuk.KuruluProgramlar(); } catch (Exception h) { Kayit.Yaz("program listesi", h); }
-            Dispatcher.BeginInvoke(() => { (masaustu, programlar) = (m, p); if (sayfa.Parent is not null) Doldur(); /* sayfa hâlâ açıksa */ });
+            List<Oge> m = [], p = [], y = [];
+            try { m = Kabuk.Masaustundekiler(); p = Kabuk.KuruluProgramlar(); if (k == Menu) { y = Kabuk.WindowsYerleri(); p.RemoveAll(o => y.Exists(z => z.Yol == o.Yol)); } } catch (Exception h) { Kayit.Yaz("program listesi", h); }
+            Dispatcher.BeginInvoke(() => { (masaustu, programlar, yerler) = (m, p, y); if (sayfa.Parent is not null) Doldur(); /* sayfa hâlâ açıksa */ });
         }) { IsBackground = true };
         t.SetApartmentState(ApartmentState.STA);
         t.Start();
@@ -318,7 +332,7 @@ internal sealed class KategoriSeridi : WrapPanel
         d = Parca.Dugme(new StackPanel { Orientation = Orientation.Horizontal, Children = { yer, ad } }, "Dugme", o.Ad, () =>
         {
             Kabuk.KopyaAl(o, Ayarlar.Klasor);
-            Liste.Koy(Hepsi, o, k);
+            Liste.Koy(Yanindakiler(k), o, k);
             ev.Kaydet();
             d.IsEnabled = false;
             ad.Text = "✓ " + o.Ad;

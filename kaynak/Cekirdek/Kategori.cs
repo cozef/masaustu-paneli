@@ -55,6 +55,22 @@ internal sealed class Kategori : Kart
         new() { Ad = "Depo", Renk = "#75839B", Simge = "kutu" },
     ];
 
+    /// <summary>Dört kareye tıklayınca açılan menünün ilk hâli.</summary>
+    public static Kategori IlkMenu()
+    {
+        var oturum = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return new()
+        {
+            Ad = "Menü", Renk = "#3A86F0", Simge = "kare", Ogeler =
+            [
+                new() { Ad = "Bu bilgisayar", Yol = Kabuk.Bilgisayar, Gorunus = new() { Renk = "#3A86F0", Simge = "E7F8" } },
+                new() { Ad = Kabuk.AdBul(oturum), Yol = oturum, Gorunus = new() { Renk = "#22A873", Simge = "E77B" } },
+                new() { Ad = "Ayarlar", Yol = Kabuk.AyarlarUygulamasi, Gorunus = new() { Renk = "#75839B", Simge = "E713" } },
+                new() { Ad = "Hesap makinesi", Yol = Kabuk.HesapMakinesi, Gorunus = new() { Renk = "#EE7A2E", Simge = "E8EF" } },
+            ],
+        };
+    }
+
     /// <summary>Hazır kategorinin ilk rengi; sonradan eklenenler için sıradaki renk.</summary>
     public static string IlkRenk(string ad, int sira)
     {

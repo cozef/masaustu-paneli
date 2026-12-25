@@ -11,6 +11,7 @@ using MasaustuPaneli.Cekirdek;
 using MasaustuPaneli.Moduller;
 using MasaustuPaneli.Moduller.Araclar;
 using MasaustuPaneli.Moduller.Kategoriler;
+using MasaustuPaneli.Moduller.Menu;
 using MasaustuPaneli.Moduller.Raf;
 using MasaustuPaneli.Moduller.SonDosyalar;
 
@@ -28,6 +29,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     readonly SonDosyalarSeridi sonDosyalar;
     readonly RafSeridi raf;
     readonly AracDugmeleri araclar;
+    readonly KareMenu kare;
     readonly DispatcherTimer zaman = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
     readonly DispatcherTimer genislet = new() { Interval = TimeSpan.FromMilliseconds(200) }, daralt = new() { Interval = TimeSpan.FromMilliseconds(100) },
         kenar = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(120) },
@@ -42,7 +44,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     long sonIceride, acilmasin, kenarda; // milisaniye
     Point? basilan;
     int tutan;
-    bool kenardanAyrilsin;
+    bool kenardanAyrilsin, kucukOnde; // kucukOnde: kenarda karelerin üstünde beklendi, çubuk büyümeden öne geldi
     ContextMenu? acikMenu;
     bool Tutuluyor => tutan > 0 || acikMenu is { IsOpen: true };
     object? sahip;
@@ -59,6 +61,8 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         araclar = new AracDugmeleri(this, serit.AramaAc);
         Gizli.Children.Add(araclar.Kutu);
         AracYeri.Child = araclar.Altta;
+        kare = new KareMenu(this, Govde, serit);
+        MenuyuKur();
         Sira.Children.Add(olcerAyraci = Ayrac());
         foreach (var g in moduller.Gorunusler(true)) olcerler.Children.Add(g);
         olcerler.Children.Add(Ayrac());
@@ -68,12 +72,18 @@ internal sealed partial class Cubuk : Window, IPanelEvi
 
         onDegisti = (_, _, _, _, _, _, _) => TamEkranaBak();
         zaman.Tick += (_, _) => Yenile();
-        genislet.Tick += (_, _) => { genislet.Stop(); if (!tasiniyor && Simdi >= acilmasin && FareIceride(0)) Genislet(); };
+        genislet.Tick += (_, _) =>
+        {
+            // Karelerin üstünde beklenir; fare oradan göstergelere geçince büyür.
+            if (!Genis && !tasiniyor && Simdi >= acilmasin && FareIceride(0) && (kare.Acik || KarelerUstunde())) return;
+            genislet.Stop();
+            if (!tasiniyor && Simdi >= acilmasin && FareIceride(0)) Genislet();
+        };
         // Açıkken farenin yerine bakılır; ancak kesintisiz bir süre dışarıda kalınca küçülür. Kenarda titreyen fare açıp kapatmaz.
         daralt.Tick += (_, _) =>
         {
             if (!Genis) { daralt.Stop(); return; }
-            if (sahip is not null || Tutuluyor || tasiniyor || FareIceride(KenarPayi)) sonIceride = Simdi;
+            if (sahip is not null || kare.Acik || Tutuluyor || tasiniyor || FareIceride(KenarPayi)) sonIceride = Simdi;
             else if (Simdi - sonIceride >= KapanmaSuresi) Daralt();
         };
         // Panel kapandıktan sonra resimlerin ve simgelerin belleği Windows'a geri verilir.
@@ -82,11 +92,11 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         // Menünün açık olup olmadığı kendisine sorulur. "Kapandı" haberi beklenmez: menüden bir şey açılınca
         // sayfa o an kapanır, haber çubuğa hiç ulaşmaz ve çubuk açık kalırdı.
         EventManager.RegisterClassHandler(typeof(ContextMenu), ContextMenu.OpenedEvent, new RoutedEventHandler((m, _) => acikMenu = (ContextMenu)m));
-        Deactivated += (_, _) => Dispatcher.BeginInvoke(() => { if (Tutuluyor || IsActive) return; PanelKapat(); if (Genis && !FareIceride(0)) Daralt(); });
-        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && sahip is not null && !TusDinleniyor) { GeriDon(); e.Handled = true; } };
+        Deactivated += (_, _) => Dispatcher.BeginInvoke(() => { if (Tutuluyor || IsActive) return; MenuKapat(); PanelKapat(); if (Genis && !FareIceride(0)) Daralt(); });
+        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && kare.Acik) { MenuKapat(true); e.Handled = true; } else if (e.Key == Key.Escape && sahip is not null && !TusDinleniyor) { GeriDon(); e.Handled = true; } };
 
         // Dışarıdan bir şey sürüklenince kategoriler çıkar; kategori dışına bırakılan rafa konur.
-        PreviewDragEnter += (_, _) => Genislet();
+        PreviewDragEnter += (_, _) => { if (!kare.Acik && !KarelerUstunde()) Genislet(); };
         PreviewDragOver += (_, _) => sonIceride = Simdi;
         DragOver += (_, e) => { e.Effects = RafSeridi.Etki(e); raf.Isik(e.Effects != DragDropEffects.None); e.Handled = true; };
         PreviewDragLeave += (_, _) => raf.Isik(false);
@@ -208,7 +218,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         yield return Karttan(ayarlar.Renkler.IndirilenlerKarti, "İndirilenler", () => Equals(sahip, DosyaYeri.Indirilenler), () => sonDosyalar.Ac(DosyaYeri.Indirilenler));
         yield return Karttan(ayarlar.Renkler.EkranKarti, "Ekran resmi", () => Equals(sahip, DosyaYeri.EkranResimleri), () => sonDosyalar.Ac(DosyaYeri.EkranResimleri));
         yield return Karttan(ayarlar.Renkler.RafKarti, "Raf", () => raf.Acik, raf.Ac);
-        foreach (var o in ayarlar.Kategoriler.SelectMany(k => k.Ogeler))
+        foreach (var o in ayarlar.Kategoriler.Append(ayarlar.Menu).SelectMany(k => k.Ogeler))
             yield return new(o.Ad, o, () => o.Kisayol, t => o.Kisayol = t, () => { if (serit.Calistir(o) is { } hata) { OneGel(); Bildir(hata); } else if (Genis) Cekil(); });
     }
 
@@ -276,7 +286,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     void TamEkranaBak()
     {
         var gizle = TamEkran.Var(pencere);
-        if (gizle && IsVisible) { PanelKapat(); Hide(); }
+        if (gizle && IsVisible) { MenuKapat(); PanelKapat(); Hide(); }
         else if (!gizle && !IsVisible) { Show(); SirayaGec(); Yenile(); }
     }
 
@@ -328,6 +338,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     public void Tasi(Action surukle)
     {
         OneAl();
+        MenuKapat();
         tasiniyor = true;
         try
         {
@@ -381,6 +392,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     /// <summary>Çubuğu durduğu ekranın o kenarına, ortalayarak yapıştırır.</summary>
     public void Yapistir(string kenar, string? ekran = null)
     {
+        MenuKapat();
         PanelKapat();
         ayarlar.Ekran = ekran ?? Ekranim()?.Ad;
         ayarlar.Kenar = kenar;
@@ -402,7 +414,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     /// <summary>Küçükken "arkada dursun" seçiliyse bütün pencerelerin arkasına geçer ve kenar beklenir.</summary>
     void SirayaGec()
     {
-        kenarda = 0;
+        (kenarda, kucukOnde) = (0, false);
         if (ayarlar.HepUstte) { kenar.Stop(); return; }
         kenar.Start();
         if (Genis || tasiniyor) return;
@@ -412,6 +424,9 @@ internal sealed partial class Cubuk : Window, IPanelEvi
 
     void KenaraBak()
     {
+        if (Genis) kucukOnde = false;
+        if (kare.Acik) return;
+        if (kucukOnde && !FareIceride(KenarPayi)) { SirayaGec(); return; }
         if (!yerlesti || !IsVisible || Genis || tasiniyor || Simdi < acilmasin || Ekranim() is not { } e || !Win.GetWindowRect(pencere, out var c)) { kenarda = 0; return; }
         var ((x, y), k) = (FareYeri(), VisualTreeHelper.GetDpi(this).DpiScaleX);
         if (!Yerlesim.KenardaMi(Yerlesim.EnYakinKenar(e.Calisma, c), e.Tamami, c, x, y, (int)(3 * k), (int)(12 * k), (int)(150 * k), Win.Ekranlar().Select(z => z.Tamami))) { kenarda = 0; kenardanAyrilsin = false; return; }
@@ -419,6 +434,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         if (kenarda == 0) kenarda = Simdi;
         // Bir şey sürüklenirken daha uzun beklenir: pencereyi kenara yaslarken çubuk araya girmesin.
         if (Simdi - kenarda < (FareBasili() ? Math.Max(1500, ayarlar.KenarBekleme) : ayarlar.KenarBekleme)) return;
+        if (KarelerUstunde()) { if (!kucukOnde) OneAl(); kucukOnde = true; return; } // orası tıklanınca açılır
         Genislet();
         sonIceride = Simdi + 1200; // altta görev çubuğunu geçip çubuğa varacak kadar
     }
@@ -539,6 +555,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
 
     public void PanelAc(object kim, FrameworkElement icerik, bool aracSirasi = true)
     {
+        MenuKapat();
         AracYeri.Visibility = aracSirasi ? Visibility.Visible : Visibility.Collapsed;
         Genislet();
         Bildir("");
@@ -565,7 +582,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
             DockPanel.SetDock(Sira, dik ? ters ? Dock.Right : Dock.Left : ters ? Dock.Bottom : Dock.Top);
             Icerik.BorderThickness = dik ? ters ? new(0, 0, 1, 0) : new(1, 0, 0, 0) : ters ? new(0, 0, 0, 1) : new(0, 1, 0, 0);
             OneGecebilir(true);
-            onceki = Win.GetForegroundWindow();
+            OncekiniAl();
         }
         sahip = kim;
         SayfayiBirak();
@@ -605,6 +622,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
 
     public void Cekil()
     {
+        MenuKapat();
         PanelKapat();
         acilmasin = Simdi + 1500;
         kenardanAyrilsin = true;
@@ -642,6 +660,76 @@ internal sealed partial class Cubuk : Window, IPanelEvi
         public void Dispose() { if (birakildi) return; birakildi = true; c.tutan = Math.Max(0, c.tutan - 1); c.sonIceride = Simdi; }
     }
 
+    // ---- Dört karenin menüsü ----
+
+    readonly DispatcherTimer menuBak = new() { Interval = TimeSpan.FromMilliseconds(60) };
+    public KareMenu KareMenu => kare;
+
+    void MenuyuKur()
+    {
+        Point? ilk = null;
+        Kareler.Click += (_, _) => { if (kare.Acik) MenuKapat(true); else MenuAc(); };
+        // Kilit açıkken çubuk karelerinden tutulup da taşınabilsin
+        Kareler.PreviewMouseLeftButtonDown += (_, e) => ilk = e.GetPosition(this);
+        Kareler.PreviewMouseLeftButtonUp += (_, _) => ilk = null;
+        Kareler.PreviewMouseMove += (_, e) =>
+        {
+            if (ilk is not { } i || e.LeftButton != MouseButtonState.Pressed || ayarlar.YeriKilitli || (e.GetPosition(this) - i).Length < 5) return;
+            ilk = null;
+            Kareler.ReleaseMouseCapture();
+            Tasi(DragMove);
+        };
+        serit.BirakmaYeri(Kareler, ayarlar.Menu, null, () => Kareler);
+        serit.MenuDegisti += MenuAc;
+        kare.Secildi += is_ => { if (Genis) Cekil(); else MenuKapat(); is_(); };
+        PreviewMouseDown += (_, _) => { if (kare.Acik && !Tutuluyor && !Kareler.IsMouseOver && !kare.Gorunus.IsMouseOver) MenuKapat(); };
+        // Bırakmadan sonra Windows öne geçmemize izin vermeyebilir; o zaman başka yere tıklandığı buradan anlaşılır.
+        menuBak.Tick += (_, _) =>
+        {
+            var (x, y) = FareYeri();
+            if (kare.Acik && !IsActive && !Tutuluyor && !kare.Surukleniyor && FareBasili() && !kare.FareUstunde(x, y) && !FareIceride(0)) MenuKapat();
+        };
+    }
+
+    public void MenuAc()
+    {
+        if (!IsVisible) return;
+        PanelKapat();
+        UpdateLayout();
+        OneAl();
+        OncekiniAl();
+        OneGecebilir(true);
+        Activate();
+        var boy = Ekranim() is { } e ? (e.Calisma.Boy / VisualTreeHelper.GetDpi(this).DpiScaleY - (dik ? 20 : ActualHeight + 30)) / olcek : 600;
+        kare.Ac(ayarlar.Kenar, olcek, Math.Max(200, boy));
+        Parca.Sec(Kareler, true);
+        menuBak.Start();
+    }
+
+    /// <param name="geri">Çalışılan pencereye dönülsün.</param>
+    void MenuKapat(bool geri = false)
+    {
+        if (!kare.Acik) return;
+        menuBak.Stop();
+        kare.Kapat();
+        Parca.Sec(Kareler, false);
+        OneGecebilir(sahip is not null);
+        sonIceride = Simdi;
+        if (!Genis) SirayaGec();
+        if (geri && onceki != 0) Win.SetForegroundWindow(onceki);
+    }
+
+    void OncekiniAl() { if (Win.GetForegroundWindow() is var p && p != pencere) onceki = p; }
+
+    /// <summary>Küçük çubukta karelerden çizgiye kadar olan yer: üstüne gelince büyümez, yalnız tıklanır.</summary>
+    bool KarelerUstunde()
+    {
+        if (Genis || !FareIceride(0) || !Win.GetWindowRect(pencere, out var c)) return false;
+        var (k, (x, y)) = (VisualTreeHelper.GetDpi(this).DpiScaleX, FareYeri());
+        var son = olcerAyraci.TransformToAncestor(this).Transform(new Point(0, 0));
+        return dik ? y - c.Ust < son.Y * k : x - c.Sol < son.X * k;
+    }
+
     // ---- Sağ tık menüsü ----
 
     void AyarAc(object s, RoutedEventArgs e) => serit.AyarAc();
@@ -659,6 +747,7 @@ internal sealed partial class Cubuk : Window, IPanelEvi
     protected override void OnClosed(EventArgs e)
     {
         for (var i = 0; i < kurulu.Count; i++) KisayolTusu.Kaldir(pencere, i + 1);
+        kare.Kapat(); menuBak.Stop();
         zaman.Stop(); genislet.Stop(); daralt.Stop(); bosalt.Stop(); kenar.Stop();
         if (kanca != 0) Win.UnhookWinEvent(kanca);
         base.OnClosed(e);

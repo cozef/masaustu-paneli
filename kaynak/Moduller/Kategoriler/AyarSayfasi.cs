@@ -178,7 +178,7 @@ internal sealed class AyarSayfasi
             Satir("Tarayıcıyı aç", "İmleç arama çubuğunda hazır bekler.", TusKutusu(Bul(Kisayol.Tarayici))));
         AltBaslik("Kartlar");
         var liste = IkiSutun();
-        foreach (var k in ev.Kisayollar().Where(k => k.Sahip is Kart)) liste.Children.Add(TusSatiri(k, Simgeler.Kart((Kart)k.Sahip, 28)));
+        foreach (var k in ev.Kisayollar().Where(k => k.Sahip is Kart)) liste.Children.Add(TusSatiri(k, Resmi((Kart)k.Sahip, 28)));
         govde.Children.Add(liste);
 
         AltBaslik("Programlar ve klasörler");
@@ -192,7 +192,7 @@ internal sealed class AyarSayfasi
         {
             bulunan.Children.Clear();
             if (ara.Text.Trim().Length == 0) return;
-            var sonuc = Cekirdek.Kategoriler.Ara(A.Kategoriler, ara.Text).Take(8).ToList();
+            var sonuc = Cekirdek.Kategoriler.Ara([.. A.Kategoriler, A.Menu], ara.Text).Take(8).ToList();
             foreach (var (_, o) in sonuc)
             {
                 var d = Parca.Dugme(o.Ad, "DoluDugme", null, () => { ara.Text = ""; TusIste(o); });

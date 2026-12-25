@@ -41,6 +41,9 @@ internal sealed class Ayarlar
     public PanelRenkleri Renkler { get; set; } = new();
     public List<Kategori> Kategoriler { get; set; } = null!; // Tamamla() doldurur
 
+    /// <summary>Dört kareye tıklayınca açılan menü. Kategorilerden ayrıdır: aynı program ikisinde de durabilir.</summary>
+    public Kategori Menu { get; set; } = null!;
+
     /// <summary>Kişisel veriler repoda değil, burada durur. Denemelerde başka klasör verilebilir.</summary>
     public static string Klasor { get; } =
         Environment.GetEnvironmentVariable("MASAUSTUPANELI_VERI") is { Length: > 0 } k ? k
@@ -80,9 +83,11 @@ internal sealed class Ayarlar
         var hazir = Kategoriler is null ? Baslangic(klasor) : null;
         Kategoriler ??= hazir ?? Kategori.Ilk();
         Kategoriler.RemoveAll(k => k is null);
-        for (var i = 0; i < Kategoriler.Count; i++)
+        Menu ??= Kategori.IlkMenu();
+        Menu.Ad = "Menü";
+        for (var i = 0; i <= Kategoriler.Count; i++)
         {
-            var k = Kategoriler[i];
+            var k = i < Kategoriler.Count ? Kategoriler[i] : Menu;
             k.Ad ??= "Adsız";
             k.Duzelt(Kategori.IlkRenk(k.Ad, i), "kare");
             k.Ogeler ??= [];

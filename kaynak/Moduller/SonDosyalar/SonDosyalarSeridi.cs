@@ -58,7 +58,8 @@ internal sealed class SonDosyalarSeridi : StackPanel
         var ara = Parca.Kutu("", "Ara…", 210);
         var klasor = Parca.Dugme("Klasörü aç", "DoluDugme", null, () => Calistir(new Oge { Ad = ad + " klasörü", Yol = Dosyalar.Klasor(yer) }));
         var ust = new DockPanel { Margin = new(0, 0, 6, 0) };
-        foreach (var x in new FrameworkElement[] { ara, klasor }) { DockPanel.SetDock(x, Dock.Right); x.Margin = new(8, 0, 0, 0); ust.Children.Add(x); }
+        var eskiler = Parca.Dugme("Eskileri temizle", "DoluDugme", "Uzun süredir duranları gösterir, seçtiklerini çöp kutusuna gönderir", () => new EskiSayfasi(ev, () => Ac(yer)).Ac());
+        foreach (var x in resimli ? new FrameworkElement[] { ara, klasor } : [ara, klasor, eskiler]) { DockPanel.SetDock(x, Dock.Right); x.Margin = new(8, 0, 0, 0); ust.Children.Add(x); }
         ust.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { Parca.Yazi(ad, 17, kalin: true), sayi } });
 
         List<SonDosya>? liste = null;

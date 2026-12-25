@@ -59,6 +59,21 @@ internal static class Araclar
         return SHQueryRecycleBinW(null, ref b) == 0 ? (b.Adet, b.Bayt) : null;
     }
 
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    struct DosyaIsi { public nint Pencere; public uint Is; public string Kaynak; public string? Hedef; public ushort Bayrak; public int Vazgecildi; public nint Adlar; public string? Baslik; }
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHFileOperationW(ref DosyaIsi i);
+
+    /// <summary>
+    /// Geri Dönüşüm Kutusu'na gönderir. Kutuya sığmayan veya kutusu olmayan diskteki dosya kalıcı silinecekse Windows önce kendisi sorar (0x4000).
+    /// </summary>
+    public static void CopeAt(string[] yollar, nint pencere)
+    {
+        if (yollar.Length == 0 || Array.Exists(yollar, y => !Path.IsPathFullyQualified(y) || y.IndexOfAny(['*', '?', '\0']) >= 0)) throw new ArgumentException("tam yol gerekli");
+        var i = new DosyaIsi { Pencere = pencere, Is = 3, Kaynak = string.Join('\0', yollar) + "\0", Bayrak = 0x40 | 0x10 | 0x4000 };
+        var sonuc = SHFileOperationW(ref i);
+        if (sonuc != 0) Kayit.Yaz("çöpe gönderme", new InvalidOperationException($"Windows yanıtı {sonuc}"));
+    }
+
     /// <summary>Geri alınamaz. Yalnız kullanıcı onayından sonra çağrılır.</summary>
     public static bool CopuBosalt() => SHEmptyRecycleBinW(0, null, 1) == 0;
 }

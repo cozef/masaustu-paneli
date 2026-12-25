@@ -60,6 +60,33 @@ internal static class SonDosyalar
         return liste;
     }
 
+    /// <summary>İndirilenler; klasörlerin boyu ve içindeki en son değişiklik de sayılır. Çok büyük klasörün hepsi gezilmez, o "yeni" sayılır.</summary>
+    public static List<SonDosya> OlculuListe()
+    {
+        var liste = Listele(DosyaYeri.Indirilenler);
+        for (var i = 0; i < liste.Count; i++)
+        {
+            if (!liste[i].Klasor) continue;
+            var (boyut, zaman, adet) = (0L, liste[i].Zaman, 0);
+            try
+            {
+                foreach (var f in new DirectoryInfo(liste[i].Yol).EnumerateFileSystemInfos("*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint }))
+                {
+                    if (++adet > 200_000) { zaman = DateTime.Now; break; }
+                    if (f is FileInfo d) boyut += d.Length;
+                    if (f.LastWriteTime > zaman) zaman = f.LastWriteTime;
+                    if (f.CreationTime > zaman) zaman = f.CreationTime;
+                }
+            }
+            catch (Exception h) when (h is IOException or UnauthorizedAccessException) { zaman = DateTime.Now; } // içine bakılamayan silinmeye önerilmez
+            liste[i] = liste[i] with { Boyut = boyut, Zaman = zaman };
+        }
+        return liste;
+    }
+
+    /// <summary>En eskisi başta.</summary>
+    public static List<SonDosya> Eskiler(IEnumerable<SonDosya> liste, int gun, DateTime simdi) => [.. liste.Where(d => (simdi - d.Zaman).TotalDays > gun).OrderBy(d => d.Zaman)];
+
     public static string ZamanYazisi(DateTime z, DateTime simdi)
     {
         var fark = simdi - z;

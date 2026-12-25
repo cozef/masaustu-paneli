@@ -18,6 +18,21 @@ if (args is ["kenarlar", var kc]) return EkranDenemesi.Calistir(klasor, kc, fals
 if (args is ["arkada", var ac]) return EkranDenemesi.Calistir(klasor, ac, true, true);
 if (args is ["tuslar", var tc]) { EkranDenemesi.TusDenemesi = true; return EkranDenemesi.Calistir(klasor, tc); }
 if (args is ["programlar", var ay]) return EkranDenemesi.Programlar(ay);
+if (args is ["cop"]) // gerçek çöp kutusu: kendi küçük dosyamızı atar, kutuda bulur, yalnız onu geri çıkarıp siler
+{
+    var ad = Path.Combine(Path.GetTempPath(), $"panel-cop-denemesi-{Guid.NewGuid():N} ğüş.txt"); File.WriteAllText(ad, "deneme");
+    var oldu = false;
+    var ct = new Thread(() => Araclar.CopeAt([ad], 0)); ct.SetApartmentState(ApartmentState.STA); ct.Start(); ct.Join();
+    var kutu = Path.Combine(Path.GetPathRoot(ad)!, "$Recycle.Bin", System.Security.Principal.WindowsIdentity.GetCurrent().User!.Value);
+    foreach (var bilgi in Directory.GetFiles(kutu, "$I*.txt"))
+    {
+        if (!Encoding.Unicode.GetString(File.ReadAllBytes(bilgi)).Contains(Path.GetFileName(ad))) continue;
+        var asil = Path.Combine(kutu, "$R" + Path.GetFileName(bilgi)[2..]);
+        oldu = !File.Exists(ad) && File.ReadAllText(asil) == "deneme";
+        File.Delete(asil); File.Delete(bilgi);
+    }
+    Console.WriteLine(oldu ? "çöp kutusu: 1 geçti" : "KALDI: çöp kutusuna gitmedi"); return oldu ? 0 : 1;
+}
 if (args is ["onegetir"]) return EkranDenemesi.GercekOneGetir();
 if (args is ["titreme"]) return EkranDenemesi.Calistir(klasor, klasor, false, true);
 if (args is ["kenar"]) return EkranDenemesi.Calistir(klasor, klasor, true, true);

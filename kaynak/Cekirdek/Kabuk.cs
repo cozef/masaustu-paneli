@@ -86,6 +86,26 @@ internal static class Kabuk
     }
 
     public static bool Internet(string yol) => Uri.TryCreate(yol, UriKind.Absolute, out var u) && (u.Scheme is "http" or "https");
+    /// <summary>Dosyası olmayan yerler: Bu bilgisayar, Denetim Masası, Geri Dönüşüm Kutusu. Kurulu uygulamalar da böyle yazılır.</summary>
+    public static bool Ozel(string yol) => yol.StartsWith("shell:", StringComparison.OrdinalIgnoreCase);
+    const string OzelOnEki = "shell:";
+    public const string Bilgisayar = "shell:::{20D04FE0-3AEA-1069-A2D8-08002B30309D}", AyarlarUygulamasi = UygulamaOnEki + "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel", HesapMakinesi = UygulamaOnEki + "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App";
+
+    /// <summary>Windows'un kendi yerleri; adları Windows'un dilinde gelir.</summary>
+    public static List<Oge> WindowsYerleri()
+    {
+        var yollar = new List<string> { Bilgisayar, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), AyarlarUygulamasi, HesapMakinesi, "shell:::{26EE0668-A00A-44D7-9371-BEB064C98683}", "shell:::{645FF040-5081-101B-9F08-00AA002F954E}", "shell:::{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}" };
+        foreach (var k in new[] { Environment.SpecialFolder.MyDocuments, Environment.SpecialFolder.MyPictures, Environment.SpecialFolder.MyMusic, Environment.SpecialFolder.MyVideos }) yollar.Add(Environment.GetFolderPath(k));
+        var liste = new List<Oge>();
+        foreach (var y in yollar)
+        {
+            if (y.Length == 0 || Bul(y) is not { } o) continue; // bu bilgisayarda yok
+            liste.Add(new Oge { Yol = y, Ad = Ad(o, 0) is { Length: > 0 } ad ? ad : AdBul(y) });
+            Marshal.ReleaseComObject(o);
+        }
+        return liste;
+    }
+
     public static bool Uygulama(string yol) => yol.StartsWith(UygulamaOnEki, StringComparison.OrdinalIgnoreCase);
 
     public static string AdBul(string yol)
@@ -126,6 +146,7 @@ internal static class Kabuk
         var tam = Ad(o, 0x80028000) ?? "";
         if (tam.Contains(UygulamaKlasoru, StringComparison.OrdinalIgnoreCase) && Ad(o, 0x80018001) is { Length: > 0 } kimlik)
             return new Oge { Yol = UygulamaOnEki + kimlik, Ad = Ad(o, 0) ?? kimlik };
+        if (tam.StartsWith("::{", StringComparison.Ordinal)) return new Oge { Yol = OzelOnEki + tam, Ad = Ad(o, 0) ?? tam }; // masaüstündeki "Bu bilgisayar" gibi
         return null;
     }
 
@@ -167,7 +188,7 @@ internal static class Kabuk
     public static string? AcilacakYol(Oge o)
     {
         if (Internet(o.Yol)) return o.Yol;
-        if (Uygulama(o.Yol))
+        if (Ozel(o.Yol))
         {
             if (Bul(o.Yol) is not { } u) return null;
             Marshal.ReleaseComObject(u);
@@ -222,6 +243,15 @@ internal static class Kabuk
             o.Kopya = k;
         }
         catch (Exception h) when (h is IOException or UnauthorizedAccessException) { Kayit.Yaz("kısayol kopyalanamadı", h); }
+    }
+
+    /// <summary>Aynı şey hem kategoride hem menüde durabilsin diye ayrı bir öğe; kısayol kopyası da ayrıdır.</summary>
+    public static Oge Ikizi(Oge o, string klasor)
+    {
+        var yeni = new Oge { Ad = o.Ad, Yol = o.Yol };
+        if (o.Kopya is { Length: > 0 } k && File.Exists(k)) { var gecici = new Oge { Yol = k }; KopyaAl(gecici, klasor); yeni.Kopya = gecici.Kopya; }
+        else KopyaAl(yeni, klasor);
+        return yeni;
     }
 
     /// <summary>Yalnız panelin kendi kopyasını siler. Kendi klasörü dışındaki hiçbir şeye dokunmaz.</summary>

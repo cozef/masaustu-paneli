@@ -169,13 +169,15 @@ static class EkranDenemesi
             }
         // Kısa uğrama ve geçiş
         var ana = ekranlar.Find(e => e.Ana); c.Yapistir("Ust", ana.Ad); Bekle(1000); var q = Yer();
-        for (var i = 0; i < 4; i++) { f = (q.Sol + 50, 0); Bekle(250); f = (q.Sol + 50, 300); Bekle(200); }
+        for (var i = 0; i < 4; i++) { f = (q.Sol + 260, 0); Bekle(250); f = (q.Sol + 260, 300); Bekle(200); }
         Bak("kenara uğrayıp geçince çıkmaz", !c.Genis);
-        basili = true; f = (q.Sol + 50, 0); Bekle(1000); Bak("bir şey sürüklerken daha uzun bekler", !c.Genis);
+        basili = true; f = (q.Sol + 260, 0); Bekle(1000); Bak("bir şey sürüklerken daha uzun bekler", !c.Genis);
         Bekle(900); Bak("dosya sürüklerken de çıkar", c.Genis); basili = false; f = (-9999, -9999); Bekle(1900);
+        Win.SetWindowPos(o, 0, q.Sol, q.Ust, q.En, q.Boy, Win.Etkinlestirme); Bekle(100); f = (q.Sol + 40, 0); Bekle(1000); Bak("kenarda karelerin üstünde beklenince öne gelir, büyümez", Onde() && !c.Genis);
+        f = (-9999, -9999); Bekle(500); Bak("tıklanmazsa arkaya döner", !Onde() && !c.Genis);
         c.OneGel(); Bekle(100); Bak("kısayola basınca öne gelir", Onde() && c.Genis); Bekle(3000); Bak("sonra arkaya döner", !Onde() && !c.Genis);
         c.OndeKalsin(true); Bekle(100); Bak("önde kalsın seçilince hep önde", Onde() && !c.Genis);
-        f = (q.Sol + 50, 0); Bekle(900); Bak("önde kalırken kenar beklemesi çalışmaz", !c.Genis); f = (-9999, -9999);
+        f = (q.Sol + 260, 0); Bekle(900); Bak("önde kalırken kenar beklemesi çalışmaz", !c.Genis); f = (-9999, -9999);
         Bak("saklanır", Ayarlar.Oku(klasor) is { HepUstte: true, KenarBekleme: 500 });
 
         // Bir şey açınca hemen küçülme
@@ -266,6 +268,10 @@ static class EkranDenemesi
                 var ad = $"ekran {no} {k}"; var kucuk = Yer();
                 Bak($"{ad}: küçük hâli yapışık ({Y(kucuk)})", Yapisik(k, kucuk, e.Calisma) && Icinde(kucuk, e.Calisma));
                 Bak($"{ad}: yönü doğru", kucuk.En > kucuk.Boy == k is "Ust" or "Alt" == true);
+                c.MenuAc(); Bekle(250); var mg = c.KareMenu.Gorunus; Win.GetWindowRect(((HwndSource)PresentationSource.FromVisual(mg)!).Handle, out var my);
+                Bak($"{ad}: karelerin menüsü ekranda, çubuğun yanında, üstünü örtmez ({Y(my)} çubuk {Y(kucuk)} şimdi {Y(Yer())} alan {Y(e.Calisma)} {c.Genis})", Icinde(my, e.Calisma, 12) && (k switch { "Ust" => my.Ust >= kucuk.Alt - 6, "Alt" => my.Alt <= kucuk.Ust + 6, "Sol" => my.Sol >= kucuk.Sag - 6, _ => my.Sag <= kucuk.Sol + 6 }) && Y(Yer()) == Y(kucuk) && !c.Genis);
+                if (no == 1) { var kr = new RenderTargetBitmap(my.En, my.Boy, 96 * my.En / mg.DesiredSize.Width, 96 * my.En / mg.DesiredSize.Width, PixelFormats.Pbgra32); kr.Render(mg); var en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(kr)); using var w = File.Create(Path.Combine(cikti, $"menu-{k}.png")); en.Save(w); }
+                c.Cekil(); Bekle(100);
                 c.Genislet(); Bekle(200); var genis = Yer();
                 Bak($"{ad}: açılınca yapışık, taşmaz, farenin altından kaçmaz ({Y(genis)})", Yapisik(k, genis, e.Calisma) && Icinde(genis, e.Calisma) && Icinde(kucuk, genis));
                 Resim($"{no}-{k}-cubuk");
@@ -370,28 +376,32 @@ static class EkranDenemesi
         Bak("açılınca farenin altından kaçmaz " + string.Join(" | ", sapan), sapan.Count == 0);
 
         var ana = Win.Ekranlar().Find(e => e.Ana); f = (-9999, -9999); YereAl(ana, .626, .4); var kk = Yer();
-        foreach (var (ad, x, y) in new[] { ("sol", kk.Sol, kk.Ust + 40), ("sağ", kk.Sag - 1, kk.Ust + 40), ("üst", kk.Sol + 200, kk.Ust), ("alt", kk.Sol + 200, kk.Alt - 1) })
+        foreach (var (ad, x, y) in new[] { ("sağ", kk.Sag - 1, kk.Ust + 40), ("üst", kk.Sol + 260, kk.Ust), ("alt", kk.Sol + 260, kk.Alt - 1) })
         {
             f = (x, y); degisim = 0; Gir(); Bekle(1500); Bak($"{ad} ucunda durunca bir kez açılır ({degisim})", degisim == 1 && c.Genis);
             f = (-9999, -9999); Bekle(950); Bak($"{ad} ucundan çıkınca bir kez kapanır ({degisim})", degisim == 2 && !c.Genis);
         }
-        f = (kk.Sol + 80, kk.Ust + 40); Gir(); Bekle(400); var gg = Yer(); degisim = 0;
-        for (var i = 0; i < 10; i++) { f = (kk.Sol + 80, gg.Alt + (i % 2 == 0 ? 60 : -6)); Bekle(300); }
+        f = (kk.Sol + 260, kk.Ust + 40); Gir(); Bekle(400); var gg = Yer(); degisim = 0;
+        for (var i = 0; i < 10; i++) { f = (kk.Sol + 260, gg.Alt + (i % 2 == 0 ? 60 : -6)); Bekle(300); }
         Bak($"kenarda girip çıkınca açık kalır ({degisim})", degisim == 0 && c.Genis);
         for (var i = 0; i < 4; i++) // ne zaman çıkılırsa çıkılsın bekleme aynı olmalı
         {
-            f = (kk.Sol + 80, kk.Ust + 40); Gir(); Bekle(500 + i * 170); f = (-9999, -9999);
+            f = (kk.Sol + 260, kk.Ust + 40); Gir(); Bekle(500 + i * 170); f = (-9999, -9999);
             var s = System.Diagnostics.Stopwatch.StartNew(); while (c.Genis && s.ElapsedMilliseconds < 3000) Bekle(10);
             Bak($"çıkınca bekleme {s.ElapsedMilliseconds} ms", s.ElapsedMilliseconds is >= 590 and < 1000); Bekle(100);
         }
-        degisim = 0; f = (kk.Sol + 80, kk.Ust + 40); Gir(); Bekle(90); f = (-9999, -9999); Bekle(500);
+        degisim = 0; f = (kk.Sol + 260, kk.Ust + 40); Gir(); Bekle(90); f = (-9999, -9999); Bekle(500);
         Bak("üstünden geçip gidince açılmaz", degisim == 0);
 
+        f = (kk.Sol + 40, kk.Ust + 40); degisim = 0; Gir(); Bekle(1500); Bak("dört karenin üstünde durunca büyümez", degisim == 0 && !c.Genis);
+        f = (kk.Sol + 260, kk.Ust + 40); Bekle(500); Bak("karelerden göstergelere geçince büyür", c.Genis); f = (-9999, -9999); Bekle(950);
+        c.MenuAc(); Bekle(200); f = (kk.Sol + 260, kk.Ust + 40); Gir(); Bekle(600); Bak("menü açıkken büyümez", c.KareMenu.Acik && !c.Genis); f = (-9999, -9999); c.Cekil(); Bekle(1700);
+
         // Açık çubuğu sol ucundan tutup 40 piksel çekmek
-        f = (kk.Sol + 80, kk.Ust + 40); Gir(); Bekle(400); gg = Yer(); f = (gg.Sol + 60, gg.Ust + 40);
+        f = (kk.Sol + 260, kk.Ust + 40); Gir(); Bekle(400); gg = Yer(); f = (gg.Sol + 60, gg.Ust + 40);
         c.Tasi(() => { var t = Yer(); Bak("taşırken küçük ve farenin altında", !c.Genis && f.X >= t.Sol && f.X < t.Sag && f.Y >= t.Ust && f.Y < t.Alt); f.X += 40; Win.SetWindowPos(p, 0, t.Sol + 40, t.Ust, 0, 0, Win.BoyDegistirme | Win.SiraDegistirme | Win.Etkinlestirme); });
         var so = Yer(); Bak($"bırakınca farenin altında kalır ({so.Sol}..{so.Sag}, fare {f.X})", f.X >= so.Sol && f.X < so.Sag);
-        Bekle(500); Bak("bırakınca yeniden açılır", c.Genis);
+        Bekle(500); Bak("karelerin üstünde bırakılınca küçük kalır", !c.Genis); f.X = so.Sol + 260; Bekle(500); Bak("oradan göstergelere geçince yeniden açılır", c.Genis);
         c.Close();
     }
 
@@ -689,6 +699,44 @@ static class EkranDenemesi
         ayar.Raf.Add(new Oge { Ad = "a", Yol = dosya }); raf.Bitti([.. ayar.Raf], DragDropEffects.Link); Bekle(100); Bak("son dosya gidince panel çekilir", c.AcikSahip is null && !c.Genis);
         c.Genislet(); Bekle(1700);
 
+
+        // Dört karenin menüsü: çubuk büyümeden açılır
+        var karoD = c.Kareler; Button MenuSatir(string ad) => Altlar<Button>(c.KareMenu.Gorunus).First(b => System.Windows.Automation.AutomationProperties.GetName(b) == ad);
+        c.Cekil(); Bekle(200); var kucukHal = Yer(); Tikla(karoD); Bekle(900);
+        Bak("karelere tıklayınca menü açılır, çubuk büyümez", c.KareMenu.Acik && !c.Genis && Yer().En == kucukHal.En && Yer().Boy == kucukHal.Boy);
+        Bak("menüde bilgisayar, oturum klasörü, ayarlar, hesap makinesi", ayar.Menu.Ogeler.Count == 4 && Altlar<Button>(c.KareMenu.Gorunus).Count() == 6 && ayar.Menu.Ogeler.All(o => Kabuk.AcilacakYol(o) is not null));
+        { var g = c.KareMenu.Gorunus; g.UpdateLayout(); var kr = new RenderTargetBitmap((int)((g.ActualWidth + 12) * 1.5), (int)((g.ActualHeight + 12) * 1.5), 144, 144, PixelFormats.Pbgra32); kr.Render(g); var en = new PngBitmapEncoder(); en.Frames.Add(BitmapFrame.Create(kr)); using var w = File.Create(Path.Combine(cikti, "kare-menu.png")); en.Save(w); }
+        Tikla(karoD); Bekle(100); Bak("ikinci tık kapatır", !c.KareMenu.Acik);
+        var acilanlar = new List<System.Diagnostics.ProcessStartInfo>(); var eskiBaslat = Kabuk.Baslat; Kabuk.Baslat = acilanlar.Add;
+        Tikla(karoD); Bekle(200); Tikla(MenuSatir("Bu bilgisayar")); Bekle(200);
+        Bak("satır açılır, menü kapanır", acilanlar is [{ FileName: Kabuk.Bilgisayar }] && !c.KareMenu.Acik && !c.Genis); Kabuk.Baslat = eskiBaslat;
+        Birak(new DataObject(DataFormats.FileDrop, new[] { dosya }), karoD, 7); Bekle(300);
+        Bak("karelere bırakılan menüye eklenir, rafa girmez", ayar.Menu.Ogeler.Count == 5 && ayar.Raf.Count == 0 && c.KareMenu.Acik && Ayarlar.Oku(klasor).Menu.Ogeler.Count == 5);
+        var ortak = ayar.Kategoriler[1].Ogeler.First(o => o.Kopya is not null); var kategoriSayisi = ayar.Kategoriler[1].Ogeler.Count;
+        serit2().Koy([ortak], ayar.Menu); Bekle(200); var ikiz = ayar.Menu.Ogeler[^1];
+        Bak("kategorideki menüye de konur, kategoride kalır", ayar.Kategoriler[1].Ogeler.Count == kategoriSayisi && ayar.Menu.Ogeler.Count == 6 && ikiz != ortak && ikiz.Kopya is not null && ikiz.Kopya != ortak.Kopya);
+        ((MenuItem)MenuSatir(ikiz.Ad).ContextMenu.Items[2]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Bekle(100);
+        Bak("menüden çıkarılınca kategorideki durur", ayar.Menu.Ogeler.Count == 5 && File.Exists(ortak.Kopya) && ayar.Kategoriler[1].Ogeler.Contains(ortak));
+        Tikla(MenuSatir("Ekle")); Bekle(2500); Bak("Ekle, seçme sayfasını açar", ReferenceEquals(c.AcikSahip, ayar.Menu) && !c.KareMenu.Acik && Yazar(c, "Menü için seç") && Yazar(c, "Windows'un kendi yerleri")); Resim("menu-ekle");
+        serit2().KategoriAc(ayar.Menu); Bekle(900); Resim("menu-duzenle"); Bak("Düzenle sayfası öğeleri gösterir", Yazar(c, "Hesap makinesi") && Yazar(c, "5 öğe"));
+        KategoriSeridi serit2() => Altlar<KategoriSeridi>(c).First();
+
+        // Eski indirilenler: yalnız seçilen, yalnız onaydan sonra
+        var indir = Path.Combine(klasor, "eski-deneme"); Directory.CreateDirectory(Path.Combine(indir, "eski klasör")); var simdi_ = DateTime.Now;
+        void Eski(string ad, int gun) { var y = Path.Combine(indir, ad); File.WriteAllText(y, new string('x', 3000)); File.SetCreationTime(y, simdi_.AddDays(-gun)); File.SetLastWriteTime(y, simdi_.AddDays(-gun)); }
+        Eski("yeni.pdf", 2); Eski("kırk günlük.zip", 40); Eski("yüz günlük.exe", 100); Eski("yarım.iso.crdownload", 200); Eski(@"eski klasör\içi yeni.txt", 3); Directory.SetCreationTime(Path.Combine(indir, "eski klasör"), simdi_.AddDays(-300)); Directory.SetLastWriteTime(Path.Combine(indir, "eski klasör"), simdi_.AddDays(-300));
+        var oncekiYer = MasaustuPaneli.Cekirdek.SonDosyalar.DenemeYeri.GetValueOrDefault(DosyaYeri.Indirilenler); MasaustuPaneli.Cekirdek.SonDosyalar.DenemeYeri[DosyaYeri.Indirilenler] = indir;
+        string[] atilan = []; var (soru_, cevap) = ("", false);
+        MasaustuPaneli.Moduller.SonDosyalar.EskiSayfasi.CopeAt = (y, _) => { atilan = y; foreach (var x in y) File.Delete(x); }; MasaustuPaneli.Moduller.SonDosyalar.EskiSayfasi.Onay = y => { soru_ = y; return cevap; };
+        Button IcerikD(string bas) => Altlar<Button>(c).First(b => b.IsVisible && (b.Content as string)?.StartsWith(bas) == true || System.Windows.Automation.AutomationProperties.GetName(b) == bas);
+        Altlar<MasaustuPaneli.Moduller.SonDosyalar.SonDosyalarSeridi>(c).First().Ac(DosyaYeri.Indirilenler); Bekle(500); Tikla(IcerikD("Eskileri temizle")); Bekle(900);
+        Bak("eskiler listelenir; yeni dosya ve içi yeni klasör çıkmaz", Yazar(c, "kırk günlük.zip") && Yazar(c, "yüz günlük.exe") && Yazar(c, "Yarım kalmış") && !Yazar(c, "yeni.pdf") && !Yazar(c, "eski klasör"));
+        Bak("hiçbiri seçili gelmez", !IcerikD("Çöpe gönder").IsEnabled); Tikla(IcerikD("Seç: kırk günlük.zip")); Bekle(100); Resim("eskiler");
+        Tikla(IcerikD("1 öğeyi çöpe gönder")); Bekle(200); Bak("önce sorar, Hayır deyince bir şey gitmez", soru_.Contains("kırk günlük.zip") && atilan.Length == 0);
+        cevap = true; Tikla(IcerikD("1 öğeyi çöpe gönder")); Bekle(600); Bak("yalnız seçilen gider", atilan.Length == 1 && atilan[0].EndsWith("kırk günlük.zip") && !Yazar(c, "kırk günlük.zip") && Yazar(c, "yüz günlük.exe"));
+        Tikla(IcerikD("3 aydan eski")); Bekle(100); Tikla(IcerikD("Hepsini seç")); Bekle(100); Bak("süre değişir, hepsi seçilir", IcerikD("2 öğeyi çöpe gönder").IsEnabled); Tikla(IcerikD("6 aydan eski")); Bekle(100); Bak("süre değişince seçim silinir", !IcerikD("Çöpe gönder").IsEnabled && !Yazar(c, "yüz günlük.exe"));
+        if (oncekiYer is null) MasaustuPaneli.Cekirdek.SonDosyalar.DenemeYeri.Remove(DosyaYeri.Indirilenler); else MasaustuPaneli.Cekirdek.SonDosyalar.DenemeYeri[DosyaYeri.Indirilenler] = oncekiYer;
+        c.PanelKapat(); Bekle(200); c.Genislet();
 
         // Gerçek programlar ve arama
         foreach (var o in Kabuk.Masaustundekiler().Take(14)) Kategoriler.Koy(ayar.Kategoriler, o, ayar.Kategoriler[2]);

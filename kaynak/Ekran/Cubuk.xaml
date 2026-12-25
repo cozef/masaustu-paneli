@@ -8,12 +8,14 @@
   <Border x:Name="Govde" CornerRadius="18" Background="{DynamicResource Zemin}" BorderBrush="{DynamicResource Kenar}" BorderThickness="1">
     <DockPanel>
       <StackPanel x:Name="Sira" DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Center" Margin="12,5">
-        <Grid Width="26" Height="26" Margin="2,0,6,0">
-          <Rectangle Fill="#B18CFF" Width="11" Height="11" RadiusX="3.5" RadiusY="3.5" HorizontalAlignment="Left" VerticalAlignment="Top"/>
-          <Rectangle Fill="#6DA2FF" Width="11" Height="11" RadiusX="3.5" RadiusY="3.5" HorizontalAlignment="Right" VerticalAlignment="Top"/>
-          <Rectangle Fill="#6DA2FF" Width="11" Height="11" RadiusX="3.5" RadiusY="3.5" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
-          <Rectangle Fill="#7FE3FF" Width="11" Height="11" RadiusX="3.5" RadiusY="3.5" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
-        </Grid>
+        <Button x:Name="Kareler" Style="{DynamicResource Dugme}" Padding="5" Margin="-4,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="Menü">
+          <Grid Width="26" Height="26">
+            <Rectangle Fill="#B18CFF" Width="11" Height="11" RadiusX="3.5" RadiusY="3.5" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+            <Rectangle Fill="#6DA2FF" Width="11" Height="11" RadiusX="3.5" RadiusY="3.5" HorizontalAlignment="Right" VerticalAlignment="Top"/>
+            <Rectangle Fill="#6DA2FF" Width="11" Height="11" RadiusX="3.5" RadiusY="3.5" HorizontalAlignment="Left" VerticalAlignment="Bottom"/>
+            <Rectangle Fill="#7FE3FF" Width="11" Height="11" RadiusX="3.5" RadiusY="3.5" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+          </Grid>
+        </Button>
         <StackPanel x:Name="Gizli" Orientation="Horizontal" Visibility="Collapsed"/>
       </StackPanel>
       <Border x:Name="Icerik" BorderBrush="{DynamicResource Ayrac}" BorderThickness="0,1" Padding="16,12,10,10" Visibility="Collapsed">
