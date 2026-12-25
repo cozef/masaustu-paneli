@@ -1,0 +1,79 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using MasaustuPaneli.Cekirdek;
+
+namespace MasaustuPaneli.Ekran;
+
+/// <summary>Panelin kendi çizdiği simgeler (24 x 24 çizgi).</summary>
+internal static class Simgeler
+{
+    static readonly Dictionary<string, string> Cizgiler = new()
+    {
+        ["yildiz"] = "M12 5l2.1 4.4 4.8.6-3.5 3.3.9 4.7-4.3-2.3L7.700 18l.9-4.7L5.100 10l4.800-.6z",
+        ["beyin"] = "M12 6v12M12 7.500a2.600 2.600 0 0 0-5 .5 2.800 2.800 0 0 0-1 5 2.800 2.800 0 0 0 3 4.300 2 2 0 0 0 3-.8M12 7.500a2.600 2.600 0 0 1 5 .5 2.800 2.800 0 0 1 1 5 2.800 2.800 0 0 1-3 4.300 2 2 0 0 1-3-.8",
+        ["kare"] = "M7 7h3.500v3.500H7zM13.500 7H17v3.500h-3.500zM7 13.500h3.500V17H7zM13.500 13.500H17V17h-3.500z",
+        ["oynat"] = "M9.500 7.500l7 4.500-7 4.500z",
+        ["dunya"] = "M6,12A6,6 0 1 0 18,12A6,6 0 1 0 6,12Z M6 12h12M12 6c4 4 4 8 0 12M12 6c-4 4-4 8 0 12",
+        ["arac"] = "M16.500 8.500a3.500 3.500 0 0 1-4.600 4.300L8.500 16.500 7 15l3.800-3.400A3.500 3.500 0 0 1 15 7l-1.800 2 1.500 1.500z",
+        ["kutu"] = "M6.500 7h11v3h-11zM7.500 10v7h9v-7M10.500 12.500h3",
+        ["indir"] = "M12 6.500v7.500M8.700 11l3.300 3.300 3.300-3.300M7 17.500h10",
+        ["resim"] = "M6.500 7.500h11v9h-11zM7 15l3-3 2.300 2.300L14.500 12l2.700 2.700 M14,9.8A0.7,0.7 0 1 0 15.4,9.8A0.7,0.7 0 1 0 14,9.8Z",
+        ["yol"] = "M7,8A1.5,1.5 0 1 0 10,8A1.5,1.5 0 1 0 7,8Z M14,16A1.5,1.5 0 1 0 17,16A1.5,1.5 0 1 0 14,16Z M8.500 9.500V13a3 3 0 0 0 3 3H14",
+        ["bayrak"] = "M8.500 18V6.500h7.500l-1.800 2.700L16 12H8.500",
+        ["cubuk"] = "M8 17v-4M12 17V7M16 17v-6",
+        ["imi"] = "M8.500 6.500h7V17.500L12 15l-3.500 2.500z",
+        ["dag"] = "M5.500 16.500l4.500-8 3 5 1.500-2 4 5z",
+        ["nota"] = "M10 16V7.500l6-1V15 M7,16A1.5,1.5 0 1 0 10,16A1.5,1.5 0 1 0 7,16Z M13,15A1.5,1.5 0 1 0 16,15A1.5,1.5 0 1 0 13,15Z",
+        ["balon"] = "M6.500 7.500h11v7.500h-6L8.500 17.500V15h-2z",
+        ["bulut"] = "M8.500 16.500a2.800 2.800 0 0 1 0-5.500 3.800 3.800 0 0 1 7.300.5 2.500 2.500 0 0 1 0 5z",
+        ["kod"] = "M9.500 8.500L6 12l3.500 3.500M14.500 8.500L18 12l-3.500 3.500",
+        ["anahtar"] = "M7,12A2.5,2.5 0 1 0 12,12A2.5,2.5 0 1 0 7,12Z M12 12h6M16 12v2.500",
+        ["harf"] = "M8 17l4-10 4 10M9.500 13.500h5",
+        ["belge"] = "M8 6.500h5.500L16 9v8.500H8zM10 12h4M10 14.500h4",
+        ["ara"] = "M5,10.5A5.5,5.5 0 1 0 16,10.5A5.5,5.5 0 1 0 5,10.5Z M14.6,14.6L19,19",
+        ["arti"] = "M12,6V18M6,12H18",
+        ["sol"] = "M14,7L9,12L14,17",
+        ["sag"] = "M10,7L15,12L10,17",
+        ["carpi"] = "M7.5,7.5L16.5,16.5M16.5,7.5L7.5,16.5",
+    };
+    static readonly Dictionary<string, Geometry> hazir = [];
+
+    /// <summary>Kategori için seçilebilen simgeler.</summary>
+    public static IEnumerable<string> Secilebilir => Cizgiler.Keys.Except(["ara", "arti", "sol", "sag", "carpi"]);
+
+    static Geometry Cizgi(string ad)
+    {
+        if (!Cizgiler.ContainsKey(ad)) ad = "kare";
+        if (hazir.TryGetValue(ad, out var g)) return g;
+        g = Geometry.Parse(Cizgiler[ad]);
+        g.Freeze();
+        return hazir[ad] = g;
+    }
+
+    /// <summary>Yalnız çizgi; rengi yazı rengini izler.</summary>
+    public static FrameworkElement Duz(string ad, double boy)
+    {
+        var p = new Path { Data = Cizgi(ad), StrokeThickness = 1.7, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
+        p.SetResourceReference(Shape.StrokeProperty, "Yazi");
+        return Kutula(boy, p);
+    }
+
+    /// <summary>Renkli kare içinde beyaz (veya koyu) çizgi.</summary>
+    public static FrameworkElement Renkli(string ad, string renk, double boy) => Kutula(boy,
+        new Rectangle { Width = 24, Height = 24, RadiusX = 7, RadiusY = 7, Fill = Renkler.Gecis(renk) },
+        new Path { Data = Cizgi(ad), Stroke = Renkler.Firca(RenkKodu.SimgeCizgisi(renk)), StrokeThickness = 1.6, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round });
+
+    /// <summary>Kategori renginde klasör.</summary>
+    public static FrameworkElement Klasor(string renk, double boy) => Kutula(boy,
+        new Path { Data = Geometry.Parse("M2.5,6A2,2 0 0 1 4.500,4H9.500L12,6.500H19.500A2,2 0 0 1 21.500,8.500V12H2.500Z"), Fill = Renkler.Firca(RenkKodu.Karistir(renk, "#000000", .18)) },
+        new Path { Data = Geometry.Parse("M2.5,10A1.500,1.500 0 0 1 4,8.500H20A1.500,1.500 0 0 1 21.500,10V18A2,2 0 0 1 19.500,20H4.500A2,2 0 0 1 2.500,18Z"), Fill = Renkler.Gecis(renk) });
+
+    static Viewbox Kutula(double boy, params UIElement[] parcalar)
+    {
+        var c = new Canvas { Width = 24, Height = 24 };
+        foreach (var p in parcalar) c.Children.Add(p);
+        return new Viewbox { Width = boy, Height = boy, Child = c, SnapsToDevicePixels = true };
+    }
+}

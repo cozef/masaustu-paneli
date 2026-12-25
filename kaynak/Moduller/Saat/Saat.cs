@@ -1,14 +1,13 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
-using MasaustuPaneli.Ekran;
 
 namespace MasaustuPaneli.Moduller.Saat;
 
 internal sealed class Saat : IModul
 {
     static readonly CultureInfo Turkce = CultureInfo.GetCultureInfo("tr-TR");
-    readonly TextBlock saat = Yazi(18, FontWeights.SemiBold, Renkler.Yazi), tarih = Yazi(11, FontWeights.Normal, Renkler.SonukYazi);
+    readonly TextBlock saat = Yazi(18, FontWeights.SemiBold, "Yazi"), tarih = Yazi(11, FontWeights.Normal, "SonukYazi");
     readonly StackPanel kutu = new() { MinWidth = 78, VerticalAlignment = VerticalAlignment.Center };
 
     public Saat() { kutu.Children.Add(saat); kutu.Children.Add(tarih); }
@@ -27,6 +26,10 @@ internal sealed class Saat : IModul
 
     public void Dispose() { }
 
-    static TextBlock Yazi(double boy, FontWeight kalinlik, System.Windows.Media.Brush renk) =>
-        new() { FontSize = boy, FontWeight = kalinlik, Foreground = renk, HorizontalAlignment = HorizontalAlignment.Center };
+    static TextBlock Yazi(double boy, FontWeight kalinlik, string renk)
+    {
+        var y = new TextBlock { FontSize = boy, FontWeight = kalinlik, HorizontalAlignment = HorizontalAlignment.Center };
+        y.SetResourceReference(TextBlock.ForegroundProperty, renk);
+        return y;
+    }
 }

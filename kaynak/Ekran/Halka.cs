@@ -13,7 +13,7 @@ internal sealed class Halka : FrameworkElement
     readonly string ad;
     int? yuzde;
 
-    public Halka(string ad) { this.ad = ad; Width = 52; Height = 44; Margin = new Thickness(2, 0, 2, 0); }
+    public Halka(string ad) { this.ad = ad; Width = 52; Height = 44; Margin = new Thickness(2, 0, 2, 0); Renkler.Degisti += InvalidateVisual; }
 
     public void Ayarla(double? deger, string ayrinti)
     {

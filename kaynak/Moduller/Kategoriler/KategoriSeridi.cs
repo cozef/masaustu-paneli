@@ -1,0 +1,320 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using MasaustuPaneli.Cekirdek;
+using MasaustuPaneli.Ekran;
+using Liste = MasaustuPaneli.Cekirdek.Kategoriler;
+
+namespace MasaustuPaneli.Moduller.Kategoriler;
+
+/// <summary>Çubuktaki kategori düğmeleri ve açtıkları paneller.</summary>
+internal sealed class KategoriSeridi : WrapPanel
+{
+    const string IcVeri = "MasaustuPaneli.Oge";
+    static readonly object AramaSahibi = new(), AyarSahibi = new();
+    readonly IPanelEvi ev;
+    readonly SimgeYukleyici simgeler = new();
+    readonly Dictionary<Kategori, Button> dugmeler = [];
+
+    public KategoriSeridi(IPanelEvi ev) { this.ev = ev; VerticalAlignment = VerticalAlignment.Center; Yenile(); }
+
+    List<Kategori> Hepsi => ev.Ayarlar.Kategoriler;
+
+    // ---- Çubuktaki düğmeler ----
+
+    public void Yenile()
+    {
+        Children.Clear();
+        dugmeler.Clear();
+        foreach (var k in Hepsi)
+        {
+            var kat = k;
+            var ad = Parca.Yazi(k.Ad, 11.5);
+            (ad.HorizontalAlignment, ad.TextTrimming, ad.MaxWidth, ad.Margin) = (HorizontalAlignment.Center, TextTrimming.CharacterEllipsis, 76, new(0, 3, 0, 0));
+            var d = Parca.Dugme(new StackPanel { Children = { Simgeler.Renkli(k.Simge, k.Renk, 30), ad } }, "Dugme", k.Ad, () => { if (ev.AcikSahip == kat) ev.PanelKapat(); else KategoriAc(kat); });
+            (d.Width, d.Padding) = (80, new(1, 5, 1, 4));
+            d.ContextMenu = new ContextMenu { Items =
+            {
+                Parca.Secenek("Adını, rengini, sırasını değiştir…", AyarAc),
+                Parca.Secenek("Yeni kategori", () => YeniKategori()),
+                Parca.Secenek("Kategoriyi sil…", () => KategoriSil(kat)),
+            } };
+            BirakmaYeri(d, kat, null, () => d);
+            dugmeler[k] = d;
+            Children.Add(d);
+        }
+        Children.Add(Kucuk("ara", "Ara", AramaAc));
+        if (Hepsi.Count == 0) Children.Add(Kucuk("arti", "Yeni kategori", () => YeniKategori()));
+        SeciliyiGoster();
+    }
+
+    static Button Kucuk(string simge, string ad, Action tikla)
+    {
+        var d = Parca.Dugme(Simgeler.Duz(simge, 22), "Dugme", ad, tikla);
+        (d.Width, d.Height, d.VerticalAlignment, d.Margin) = (42, 42, VerticalAlignment.Center, new(4, 0, 0, 0));
+        return d;
+    }
+
+    public void SeciliyiGoster()
+    {
+        foreach (var (k, d) in dugmeler)
+            if (k == ev.AcikSahip) d.SetResourceReference(Control.BackgroundProperty, "Secili");
+            else d.ClearValue(Control.BackgroundProperty);
+    }
+
+    public void PanelKapandi() { simgeler.Birak(); SeciliyiGoster(); }
+
+    // ---- Bırakma ----
+
+    /// <summary>
+    /// Dışarıdan gelen için yalnız "bağla" veya "kopyala" denir, hiç "taşı" denmez:
+    /// "taşı" denirse Windows Gezgini asıl dosyayı silebilir.
+    /// </summary>
+    public static DragDropEffects Etki(DragEventArgs e) => Etki(e.AllowedEffects, e.Data.GetDataPresent(IcVeri));
+    public static DragDropEffects Etki(DragDropEffects izin, bool icten) =>
+        icten ? DragDropEffects.Move : izin.HasFlag(DragDropEffects.Link) ? DragDropEffects.Link : izin.HasFlag(DragDropEffects.Copy) ? DragDropEffects.Copy : DragDropEffects.None;
+
+    void BirakmaYeri(FrameworkElement yer, Kategori k, Oge? onune, Func<Control?> isik)
+    {
+        yer.AllowDrop = true;
+        void Isik(bool ac) { if (isik() is { } c) if (ac) c.SetResourceReference(Control.BorderBrushProperty, "Vurgu"); else c.ClearValue(Control.BorderBrushProperty); }
+        yer.DragOver += (_, e) => { e.Effects = Etki(e); Isik(e.Effects != DragDropEffects.None); e.Handled = true; };
+        yer.DragLeave += (_, _) => Isik(false);
+        yer.Drop += (_, e) =>
+        {
+            Isik(false);
+            e.Effects = Etki(e);
+            e.Handled = true;
+            var gelen = e.Data.GetData(IcVeri) is Oge o ? [o] : Kabuk.VeridenOku(e.Data);
+            if (e.Effects == DragDropEffects.None) return;
+            // Sürükleyen program beklemesin: iş bırakma bittikten sonra yapılır.
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, () => Koy(gelen, k, onune));
+        };
+    }
+
+    public void Koy(List<Oge> gelen, Kategori k, Oge? onune = null)
+    {
+        if (gelen.Count == 0) { ev.Bildir("Bu buraya eklenemiyor. Klasör, dosya, kısayol veya internet adresi bırakabilirsin."); return; }
+        if (!Hepsi.Contains(k)) return;
+        foreach (var o in gelen)
+        {
+            if (o.Kopya is null && Liste.Bul(Hepsi, o.Yol) is null) Kabuk.KopyaAl(o, Ayarlar.Klasor);
+            Liste.Koy(Hepsi, o, k, onune);
+        }
+        ev.Kaydet();
+        if (ev.AcikSahip is Kategori acik) KategoriAc(acik);
+        else if (ev.AcikSahip is null) KategoriAc(k);
+    }
+
+    // ---- Kategori ve arama paneli ----
+
+    public void KategoriAc(Kategori k) => OgeSayfasi(k, k.Ad, k);
+    public void AramaAc() => OgeSayfasi(AramaSahibi, "Bütün kategoriler", null);
+
+    void OgeSayfasi(object sahip, string ad, Kategori? kat)
+    {
+        var alan = new WrapPanel();
+        var (baslik, sayi) = (Parca.Yazi(ad, 17, kalin: true), Parca.Yazi("", 12.5, "SonukYazi"));
+        sayi.Margin = new(10, 2, 0, 0);
+        var ara = Parca.Kutu("", "Ara…", 210);
+        var ust = new DockPanel { Margin = new(0, 0, 6, 0) };
+        DockPanel.SetDock(ara, Dock.Right);
+        ust.Children.Add(ara);
+        if (kat is not null)
+        {
+            var ekle = Parca.Dugme("+ Ekle", "DoluDugme", "Bu kategoriye ekle", () => EkleAc(kat));
+            DockPanel.SetDock(ekle, Dock.Right);
+            ekle.Margin = new(0, 0, 8, 0);
+            ust.Children.Add(ekle);
+        }
+        ust.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { baslik, sayi } });
+
+        List<(Kategori K, Oge O)> liste = [];
+        void Doldur()
+        {
+            var aranan = ara.Text.Trim();
+            liste = aranan.Length > 0 ? Liste.Ara(Hepsi, aranan) : [.. from k in kat is null ? Hepsi : [kat] from o in k.Ogeler select (k, o)];
+            baslik.Text = aranan.Length > 0 ? "Bulunanlar" : ad;
+            sayi.Text = $"{liste.Count} öğe";
+            alan.Children.Clear();
+            var istek = new List<(Oge, Action<bool, bool, ImageSource?>)>();
+            foreach (var (k, o) in liste) alan.Children.Add(Karo(k, o, istek, aranan.Length > 0 || kat is null));
+            if (liste.Count == 0)
+                alan.Children.Add(Parca.Yazi(aranan.Length > 0 ? "Bu adla bir şey yok." : kat is null ? "Kategoriler henüz boş." : "Burası boş. Masaüstünden buraya sürükle veya \"+ Ekle\" düğmesine bas.", renk: "SonukYazi"));
+            simgeler.Yukle(istek, true);
+        }
+        ara.TextChanged += (_, _) => Doldur();
+        ara.KeyDown += (_, e) => { if (e.Key == Key.Enter && ara.Text.Trim().Length > 0 && liste.Count > 0) { e.Handled = true; Ac(liste[0].O); } };
+        Doldur();
+
+        var sayfa = Parca.Sayfa(ust, alan);
+        sayfa.Background = Brushes.Transparent; // boş yere de bırakılabilsin
+        if (kat is not null) BirakmaYeri(sayfa, kat, null, () => null);
+        ev.PanelAc(sahip, sayfa);
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () => ara.Focus());
+    }
+
+    Button Karo(Kategori k, Oge o, List<(Oge, Action<bool, bool, ImageSource?>)> istek, bool kategoriYaz)
+    {
+        var yer = new Border { Height = 42, Child = Kabuk.Internet(o.Yol) ? Simgeler.Renkli("dunya", k.Renk, 38) : null };
+        var ad = Parca.Yazi(o.Ad, 12.5);
+        (ad.TextAlignment, ad.TextWrapping, ad.TextTrimming, ad.MaxHeight, ad.Margin) = (TextAlignment.Center, TextWrapping.Wrap, TextTrimming.CharacterEllipsis, 34, new(0, 6, 0, 0));
+        var kutu = new StackPanel { Children = { yer, ad } };
+        if (kategoriYaz) ad.TextWrapping = TextWrapping.NoWrap;
+        if (kategoriYaz) { var a = Parca.Yazi(k.Ad, 11, "SonukYazi"); a.HorizontalAlignment = HorizontalAlignment.Center; kutu.Children.Add(a); }
+        var d = Parca.Dugme(kutu, "Karo", o.Ad, () => Ac(o));
+        d.ToolTip = o.Yol;
+        istek.Add((o, (var_, klasor, resim) =>
+        {
+            if (!var_) { d.Opacity = .45; d.ToolTip = $"Yerinde yok: {o.Yol}"; yer.Child = Simgeler.Duz("carpi", 34); }
+            else if (klasor) yer.Child = Simgeler.Klasor(k.Renk, 42);
+            else if (resim is not null) yer.Child = new Image { Source = resim, Width = 42, Height = 42 };
+            else yer.Child ??= Simgeler.Duz("belge", 36);
+        }));
+
+        var tasi = new MenuItem { Header = "Kategoriye taşı" };
+        foreach (var h in Hepsi) if (h != k) tasi.Items.Add(Parca.Secenek(h.Ad.Replace("_", "__"), () => Koy([o], h)));
+        d.ContextMenu = new ContextMenu { Items =
+        {
+            Parca.Secenek("Aç", () => Ac(o)),
+            Parca.Secenek("Bulunduğu klasörü göster", () => Kabuk.KlasordeGoster(o)),
+            new Separator(),
+            Parca.Secenek("Paneldeki adını değiştir", () => AdDegistir(o, kutu, ad)),
+            tasi,
+            Parca.Secenek("Panelden çıkar (dosya silinmez)", () => { k.Ogeler.Remove(o); Kabuk.KopyaSil(o, Ayarlar.Klasor); ev.Kaydet(); Tazele(); }),
+        } };
+        if (Kabuk.Internet(o.Yol) || Kabuk.Uygulama(o.Yol)) ((MenuItem)d.ContextMenu.Items[1]).IsEnabled = false;
+        Parca.Surukle(d, () => new DataObject(IcVeri, o));
+        BirakmaYeri(d, k, o, () => d);
+        return d;
+    }
+
+    void Ac(Oge o)
+    {
+        if (Kabuk.Ac(o) is { } hata) ev.Bildir(hata);
+        else ev.PanelKapat();
+    }
+
+    void Tazele() { if (ev.AcikSahip is Kategori k) KategoriAc(k); else if (ev.AcikSahip == AramaSahibi) AramaAc(); }
+
+    void AdDegistir(Oge o, StackPanel kutu, TextBlock ad)
+    {
+        var y = Parca.Kutu(o.Ad, "Ad", 96);
+        y.Padding = new(4, 2, 4, 2);
+        var i = kutu.Children.IndexOf(ad);
+        kutu.Children[i] = y;
+        var bitti = false;
+        void Bitir(bool kaydet)
+        {
+            if (bitti) return;
+            bitti = true;
+            if (kaydet && y.Text.Trim() is { Length: > 0 } yeni && yeni != o.Ad) { o.Ad = yeni; ev.Kaydet(); }
+            ad.Text = o.Ad;
+            kutu.Children[i] = ad;
+        }
+        y.PreviewKeyDown += (_, e) => { if (e.Key is Key.Enter or Key.Escape) { e.Handled = true; Bitir(e.Key == Key.Enter); } else if (e.Key == Key.Space) { e.Handled = true; y.SelectedText = " "; y.Select(y.SelectionStart + 1, 0); } };
+        y.LostKeyboardFocus += (_, _) => Bitir(true);
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () => { y.Focus(); y.SelectAll(); });
+    }
+
+    // ---- Ekleme sayfası ----
+
+    void EkleAc(Kategori k)
+    {
+        var alan = new StackPanel();
+        var ara = Parca.Kutu("", "Program veya klasör ara…", 210);
+        var ust = new DockPanel { Margin = new(0, 0, 6, 0) };
+        var klasor = Parca.Dugme("Klasör seç…", "DoluDugme", null, () => { using (ev.Tut()) { var p = new Microsoft.Win32.OpenFolderDialog { Title = $"{k.Ad} için klasör seç", Multiselect = true }; if (p.ShowDialog(Window.GetWindow(this)) == true) Koy([.. p.FolderNames.Select(Kabuk.Yap)], k); } });
+        var dosya = Parca.Dugme("Dosya seç…", "DoluDugme", null, () => { using (ev.Tut()) { var p = new Microsoft.Win32.OpenFileDialog { Title = $"{k.Ad} için dosya seç", Multiselect = true, DereferenceLinks = false }; if (p.ShowDialog(Window.GetWindow(this)) == true) Koy([.. p.FileNames.Select(Kabuk.Yap)], k); } });
+        foreach (var x in new FrameworkElement[] { ara, dosya, klasor }) { DockPanel.SetDock(x, Dock.Right); x.Margin = new(8, 0, 0, 0); ust.Children.Add(x); }
+        var geri = Parca.Dugme(Simgeler.Duz("sol", 20), "Dugme", "Geri", () => KategoriAc(k));
+        ust.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { geri, Parca.Yazi($"{k.Ad} için seç", 17, kalin: true) } });
+
+        List<Oge>? masaustu = null, programlar = null;
+        void Doldur()
+        {
+            alan.Children.Clear();
+            if (masaustu is null || programlar is null) { alan.Children.Add(Parca.Yazi("Liste hazırlanıyor…", renk: "SonukYazi")); return; }
+            var istek = new List<(Oge, Action<bool, bool, ImageSource?>)>();
+            var aranan = ara.Text.Trim();
+            foreach (var (baslik, liste) in new[] { ("Masaüstünde duranlar", masaustu), ("Kurulu programlar", programlar) })
+            {
+                var kalan = liste.Where(o => Liste.Bul(Hepsi, o.Yol) is null && (aranan.Length == 0 || Liste.Iceriyor(o.Ad, aranan))).ToList();
+                if (kalan.Count == 0) continue;
+                var b = Parca.Yazi(baslik, 12.5, "SonukYazi");
+                b.Margin = new(0, 4, 0, 6);
+                alan.Children.Add(b);
+                var w = new WrapPanel();
+                foreach (var o in kalan) w.Children.Add(SecimSatiri(k, o, istek));
+                alan.Children.Add(w);
+            }
+            if (alan.Children.Count == 0) alan.Children.Add(Parca.Yazi("Eklenecek bir şey bulunamadı.", renk: "SonukYazi"));
+            simgeler.Yukle(istek, false);
+        }
+        ara.TextChanged += (_, _) => Doldur();
+        Doldur();
+        var sayfa = Parca.Sayfa(ust, alan);
+        ev.PanelAc(k, sayfa);
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () => ara.Focus());
+
+        var t = new Thread(() =>
+        {
+            List<Oge> m = [], p = [];
+            try { m = Kabuk.Masaustundekiler(); p = Kabuk.KuruluProgramlar(); } catch (Exception h) { Kayit.Yaz("program listesi", h); }
+            Dispatcher.BeginInvoke(() => { (masaustu, programlar) = (m, p); if (sayfa.Parent is not null) Doldur(); /* sayfa hâlâ açıksa */ });
+        }) { IsBackground = true };
+        t.SetApartmentState(ApartmentState.STA);
+        t.Start();
+    }
+
+    Button SecimSatiri(Kategori k, Oge o, List<(Oge, Action<bool, bool, ImageSource?>)> istek)
+    {
+        var yer = new Border { Width = 24, Height = 24, Margin = new(0, 0, 8, 0) };
+        var ad = Parca.Yazi(o.Ad);
+        (ad.TextTrimming, ad.MaxWidth) = (TextTrimming.CharacterEllipsis, 148);
+        Button d = null!;
+        d = Parca.Dugme(new StackPanel { Orientation = Orientation.Horizontal, Children = { yer, ad } }, "Dugme", o.Ad, () =>
+        {
+            Kabuk.KopyaAl(o, Ayarlar.Klasor);
+            Liste.Koy(Hepsi, o, k);
+            ev.Kaydet();
+            d.IsEnabled = false;
+            ad.Text = "✓ " + o.Ad;
+        });
+        (d.Width, d.HorizontalContentAlignment, d.Margin) = (206, HorizontalAlignment.Left, new(0, 0, 4, 2));
+        istek.Add((o, (_, klasor, resim) => yer.Child = klasor ? Simgeler.Klasor(k.Renk, 24) : resim is not null ? new Image { Source = resim } : Simgeler.Duz("belge", 22)));
+        return d;
+    }
+
+    // ---- Renkler ve kategoriler ----
+
+    public void AyarAc()
+    {
+        simgeler.Birak();
+        ev.PanelAc(AyarSahibi, new RenkSayfasi(ev, Yenile, YeniKategori, KategoriSil) { TazeleIste = AyarAc }.Gorunus);
+    }
+
+    void YeniKategori()
+    {
+        Hepsi.Add(new Kategori { Ad = "Yeni kategori", Renk = Kategori.IlkRenk("", Hepsi.Count), Simge = "yildiz" });
+        ev.Kaydet();
+        Yenile();
+        AyarAc();
+    }
+
+    bool KategoriSil(Kategori k)
+    {
+        if (k.Ogeler.Count > 0)
+            using (ev.Tut())
+                if (MessageBox.Show(Window.GetWindow(this)!, $"\"{k.Ad}\" kategorisi ve içindeki {k.Ogeler.Count} öğe panelden çıkarılsın mı?\n\nDosyaların kendisi silinmez.", "Kategoriyi sil", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return false;
+        foreach (var o in k.Ogeler) Kabuk.KopyaSil(o, Ayarlar.Klasor);
+        Hepsi.Remove(k);
+        ev.Kaydet();
+        Yenile();
+        if (ev.AcikSahip == k) ev.PanelKapat();
+        else if (ev.AcikSahip == AyarSahibi) AyarAc();
+        return true;
+    }
+}

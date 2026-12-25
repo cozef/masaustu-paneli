@@ -6,11 +6,13 @@ namespace MasaustuPaneli.Cekirdek;
 
 internal sealed class Ayarlar
 {
-    public int Surum { get; set; } = 1;
+    public int Surum { get; set; } = 2;
     public string? Ekran { get; set; }
     public double OranX { get; set; } = 0.5;
     public double OranY { get; set; } = 0.008;
     public bool HepUstte { get; set; } = true;
+    public PanelRenkleri Renkler { get; set; } = new();
+    public List<Kategori> Kategoriler { get; set; } = null!; // Tamamla() doldurur
 
     /// <summary>Kişisel veriler repoda değil, burada durur. Denemelerde başka klasör verilebilir.</summary>
     public static string Klasor { get; } =
@@ -26,14 +28,62 @@ internal sealed class Ayarlar
         {
             try
             {
-                if (File.Exists(yol) && JsonSerializer.Deserialize(File.ReadAllBytes(yol), AyarJson.Default.Ayarlar) is { } a) return a;
+                if (File.Exists(yol) && JsonSerializer.Deserialize(File.ReadAllBytes(yol), AyarJson.Default.Ayarlar) is { } a) return a.Tamamla(klasor);
             }
-            catch (Exception h) when (h is JsonException or IOException or UnauthorizedAccessException) { Kayit.Yaz("ayarlar okunamadı", h); }
+            catch (Exception h) when (h is JsonException or IOException or UnauthorizedAccessException)
+            {
+                Kayit.Yaz("ayarlar okunamadı", h);
+                // Okunamayan dosya ezilip kaybolmasın, elle kurtarılabilsin.
+                try { File.Copy(yol, Path.Combine(klasor, $"okunamayan-{DateTime.Now:yyyyMMdd-HHmmss}-{Path.GetFileName(yol)}"), true); }
+                catch (Exception k) when (k is IOException or UnauthorizedAccessException) { }
+            }
         }
-        return new Ayarlar();
+        return new Ayarlar().Tamamla(klasor);
     }
 
-    public void Yaz(string klasor)
+    /// <summary>Eski sürümün ayarını yeniye çevirir, eksik veya anlamsız yerleri doldurur.</summary>
+    Ayarlar Tamamla(string klasor)
+    {
+        Surum = 2;
+        var hazir = Kategoriler is null ? Baslangic(klasor) : null;
+        Kategoriler ??= hazir ?? Kategori.Ilk();
+        Kategoriler.RemoveAll(k => k is null);
+        for (var i = 0; i < Kategoriler.Count; i++)
+        {
+            var k = Kategoriler[i];
+            k.Ad ??= "Adsız";
+            k.Simge ??= "kare";
+            k.Renk = RenkKodu.Duzelt(k.Renk) ?? Kategori.IlkRenk(k.Ad, i);
+            k.Ogeler ??= [];
+            k.Ogeler.RemoveAll(o => string.IsNullOrWhiteSpace(o?.Yol));
+            foreach (var o in k.Ogeler) if (string.IsNullOrWhiteSpace(o.Ad)) o.Ad = Kabuk.AdBul(o.Yol);
+        }
+        var (r, ilk) = (Renkler ??= new(), new PanelRenkleri());
+        r.Zemin = RenkKodu.Duzelt(r.Zemin) ?? ilk.Zemin;
+        r.Vurgu = RenkKodu.Duzelt(r.Vurgu) ?? ilk.Vurgu;
+        r.Uyari = RenkKodu.Duzelt(r.Uyari) ?? ilk.Uyari;
+        r.CokYuksek = RenkKodu.Duzelt(r.CokYuksek) ?? ilk.CokYuksek;
+        if (hazir is not null) // bir kez alınır, kısayolların kopyası da saklanır
+        {
+            foreach (var o in Kategoriler.SelectMany(k => k.Ogeler)) if (o.Kopya is null) Kabuk.KopyaAl(o, klasor);
+            Yaz(klasor);
+        }
+        return this;
+    }
+
+    /// <summary>Hiç kategori yokken, varsa hazırlanmış listeyi (baslangic.json) alır.</summary>
+    static List<Kategori>? Baslangic(string klasor)
+    {
+        try
+        {
+            var yol = Path.Combine(klasor, "baslangic.json");
+            return File.Exists(yol) ? JsonSerializer.Deserialize(File.ReadAllBytes(yol), AyarJson.Default.ListKategori) : null;
+        }
+        catch (Exception h) when (h is JsonException or IOException or UnauthorizedAccessException) { Kayit.Yaz("başlangıç listesi okunamadı", h); return null; }
+    }
+
+    /// <summary>Kaydedilemezse hayır döner; kullanıcıya söylenmelidir.</summary>
+    public bool Yaz(string klasor)
     {
         try
         {
@@ -42,11 +92,13 @@ internal sealed class Ayarlar
             File.WriteAllBytes(yol + ".gecici", JsonSerializer.SerializeToUtf8Bytes(this, AyarJson.Default.Ayarlar));
             if (File.Exists(yol)) File.Replace(yol + ".gecici", yol, yol + ".onceki");
             else File.Move(yol + ".gecici", yol);
+            return true;
         }
-        catch (Exception h) when (h is IOException or UnauthorizedAccessException) { Kayit.Yaz("ayarlar yazılamadı", h); }
+        catch (Exception h) when (h is IOException or UnauthorizedAccessException) { Kayit.Yaz("ayarlar yazılamadı", h); return false; }
     }
 }
 
-[JsonSourceGenerationOptions(WriteIndented = true)]
+[JsonSourceGenerationOptions(WriteIndented = true, PropertyNameCaseInsensitive = true)]
 [JsonSerializable(typeof(Ayarlar))]
+[JsonSerializable(typeof(List<Kategori>))]
 internal sealed partial class AyarJson : JsonSerializerContext;

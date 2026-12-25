@@ -8,6 +8,8 @@ namespace MasaustuPaneli.Moduller.Gosterge;
 /// </summary>
 internal sealed class EkranKarti() : YuzdeModulu("Ekran kartı", "GPU")
 {
+    // Geçici durumlar: o an okunacak veri yok (program kapandı, bilgisayar uykudan döndü). Hata sayılmaz.
+    const uint GecersizVeri = 0xC0000BBA, VeriYok = 0x800007D5;
     const uint DahaCokVeri = 0x800007D2, OndalikliBicim = 0x200 | 0x8000;
 
     [StructLayout(LayoutKind.Explicit, Size = 24)]
@@ -32,7 +34,9 @@ internal sealed class EkranKarti() : YuzdeModulu("Ekran kartı", "GPU")
             Bak(PdhOpenQueryW(null, 0, out sorgu));
             Bak(PdhAddEnglishCounterW(sorgu, @"\GPU Engine(*)\Utilization Percentage", 0, out sayac));
         }
-        Bak(PdhCollectQueryData(sorgu));
+        var toplama = PdhCollectQueryData(sorgu);
+        if (toplama == VeriYok) { ilk = true; return (null, "Ekran kartı bekleniyor"); }
+        Bak(toplama);
         if (ilk) { ilk = false; return (null, "Ekran kartı ölçülüyor"); }
 
         uint adet = 0, sonuc = DahaCokVeri;
@@ -45,6 +49,7 @@ internal sealed class EkranKarti() : YuzdeModulu("Ekran kartı", "GPU")
             tamponBoyu = boy + 4096;
             tampon = Marshal.AllocHGlobal((int)tamponBoyu);
         }
+        if (sonuc is GecersizVeri or VeriYok) return (null, "Ekran kartı bekleniyor");
         Bak(sonuc);
 
         var ogeler = new List<(string, double)>((int)adet);

@@ -1,0 +1,211 @@
+// Gerçek pencereyi açar, bırakmayı Windows'un kendi yolundan yapar, resimlerini kaydeder.
+// Çalıştır: dotnet run --project testler -- ekran <klasör>
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using MasaustuPaneli.Cekirdek;
+using MasaustuPaneli.Ekran;
+using MasaustuPaneli.Moduller;
+using ComVeri = System.Runtime.InteropServices.ComTypes.IDataObject;
+
+static class EkranDenemesi
+{
+    // Windows'un bırakma arayüzü (IDropTarget), sürükleyen programın çağırdığı gibi çağrılır.
+    delegate int GirdiCagri(nint bu, nint veri, int tus, long yer, ref int etki);
+    delegate int UstundeCagri(nint bu, int tus, long yer, ref int etki);
+    static T Cagri<T>(nint nesne, int sira) where T : Delegate => Marshal.GetDelegateForFunctionPointer<T>(Marshal.ReadIntPtr(Marshal.ReadIntPtr(nesne), sira * nint.Size));
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern nint GetPropW(nint p, string ad);
+
+    static int kalan, gecen;
+    static void Bak(string ad, bool d) { if (d) gecen++; else { kalan++; Console.WriteLine("KALDI: " + ad); } }
+    static void Bekle(int ms) { var f = new DispatcherFrame(); var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) }; t.Tick += (_, _) => { t.Stop(); f.Continue = false; }; t.Start(); Dispatcher.PushFrame(f); }
+    static IEnumerable<T> Altlar<T>(DependencyObject o) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) { var c = VisualTreeHelper.GetChild(o, i); if (c is T t) yield return t; foreach (var a in Altlar<T>(c)) yield return a; }
+    }
+    static void Tikla(Button b) => b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    static bool Yazar(DependencyObject o, string s) => Altlar<TextBlock>(o).Any(t => t.IsVisible && t.Text == s);
+
+    public static int Calistir(string klasor, string cikti, bool fare = false)
+    {
+        Directory.CreateDirectory(klasor); if (cikti != "") Directory.CreateDirectory(cikti);
+        var t = new Thread(() => { try { Dene(klasor, cikti, fare); } catch (Exception h) { kalan++; Console.WriteLine(h); } });
+        t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join();
+        var log = Path.Combine(klasor, "hata.log");
+        if (File.Exists(log)) { kalan++; Console.WriteLine(File.ReadAllText(log)); }
+        Directory.Delete(klasor, true);
+        Console.WriteLine($"ekran: {gecen} geçti, {kalan} kaldı");
+        return kalan;
+    }
+
+    [StructLayout(LayoutKind.Sequential)] struct SonGirdi { public int Boyut; public uint Zaman; }
+    [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref SonGirdi s);
+    [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] static extern bool GetCursorPos(out Win.Dikdortgen p);
+    [DllImport("user32.dll")] static extern void mouse_event(int f, int x, int y, int v, nint e);
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(nint p);
+
+    /// <summary>Gerçek fareyle: üstüne gelme, tıklama, sürükleme. Kullanıcı bilgisayar başındaysa çalışmaz.</summary>
+    static void FareDene(Cubuk c, Ayarlar ayar, string klasor)
+    {
+        var s = new SonGirdi { Boyut = 8 };
+        var bas = Environment.TickCount64;
+        while (GetLastInputInfo(ref s) && unchecked((uint)Environment.TickCount - s.Zaman) < 15000)
+        {
+            if (Environment.TickCount64 - bas > 40000) { Console.WriteLine("ATLANDI: kullanıcı bilgisayarı kullanıyor"); return; }
+            Thread.Sleep(500);
+        }
+        (ayar.OranX, ayar.OranY, ayar.HepUstte) = (.5, 0, true); c.Topmost = true;
+        ayar.Kategoriler[0].Ogeler.Add(new Oge { Ad = "Windows", Yol = @"C:\Windows" });
+        var onceki = Win.GetForegroundWindow(); GetCursorPos(out var ilkYer);
+        c.Show(); Bekle(1500);
+        Point N(FrameworkElement e) => e.PointToScreen(new Point(e.ActualWidth / 2, e.ActualHeight / 2));
+        void Git(Point p) { SetCursorPos((int)p.X, (int)p.Y); mouse_event(1, 1, 0, 0, 0); Bekle(60); }
+        Button Kat(int i) => Altlar<Button>(c).First(b => b.ToolTip as string == ayar.Kategoriler[i].Ad);
+        try
+        {
+            Git(N(Altlar<Halka>(c).First())); Bekle(500);
+            Bak("üstüne gelince genişler", c.Genis);
+            Bak("genişlerken öne geçmez", Win.GetForegroundWindow() == onceki);
+            Git(N(Kat(0))); mouse_event(2, 0, 0, 0, 0); mouse_event(4, 0, 0, 0, 0); Bekle(700);
+            Bak("tıklayınca açılır", c.AcikSahip == ayar.Kategoriler[0]);
+            Bak("yazı yazılabilir", c.IsActive && Keyboard.FocusedElement is TextBox);
+            var karo = Altlar<Button>(c).First(b => b.ToolTip as string == @"C:\Windows");
+            var (a, b) = (N(karo), N(Kat(3)));
+            Git(a);
+            // Sürükleme kendi döngüsünde çalışır; fareyi ayrı iş parçacığı yürütür.
+            var t = new Thread(() => { mouse_event(2, 0, 0, 0, 0); for (var i = 1; i <= 20; i++) { Thread.Sleep(20); SetCursorPos((int)(a.X + (b.X - a.X) * i / 20), (int)(a.Y + (b.Y - a.Y) * i / 20)); mouse_event(1, 0, 0, 0, 0); } Thread.Sleep(200); mouse_event(4, 0, 0, 0, 0); });
+            t.Start(); Bekle(1300); t.Join();
+            Bak("fareyle sürükleyip taşıma", ayar.Kategoriler[3].Ogeler.Count == 1 && ayar.Kategoriler[0].Ogeler.Count == 0);
+            var w = new Window { Width = 120, Height = 60, Left = 0, Top = 300, ShowInTaskbar = false, WindowStyle = WindowStyle.ToolWindow }; w.Show(); w.Activate(); Bekle(400);
+            Bak("başka pencereye geçince kapanır", c.AcikSahip is null);
+            w.Close();
+            SetCursorPos(ilkYer.Sol, ilkYer.Ust); mouse_event(1, 1, 0, 0, 0); Bekle(1700);
+            if (ilkYer.Ust > 200) Bak("fare gidince küçülür", !c.Genis);
+        }
+        finally { mouse_event(4, 0, 0, 0, 0); SetCursorPos(ilkYer.Sol, ilkYer.Ust); c.Close(); SetForegroundWindow(onceki); }
+    }
+
+    /// <summary>Her sayfayı açıp kapatır, sonra bekler; bellek o sırada araclar/olc.ps1 ile ölçülür.</summary>
+    static void BellekDene(Cubuk c, Ayarlar ayar)
+    {
+        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
+        (ayar.OranX, ayar.OranY) = (1, 1);
+        foreach (var o in Kabuk.Masaustundekiler()) Kategoriler.Koy(ayar.Kategoriler, o, ayar.Kategoriler[2]);
+        c.PreviewMouseLeftButtonDown += (_, e) => e.Handled = true;
+        c.Show(); Bekle(1000);
+        var s = Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First();
+        for (var i = 0; i < 3; i++) { s.KategoriAc(ayar.Kategoriler[2]); Bekle(900); s.AramaAc(); Bekle(500); s.AyarAc(); Bekle(500); }
+        s.KategoriAc(ayar.Kategoriler[5]); Bekle(300);
+        Tikla(Altlar<Button>(c).First(b => b.Content as string == "+ Ekle")); Bekle(4000);
+        c.PanelKapat(); Console.WriteLine("hazır"); Bekle(36000); c.Close();
+    }
+
+    static void Dene(string klasor, string cikti, bool fare)
+    {
+        var u = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        u.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/MasaustuPaneli;component/Ekran/Stiller.xaml", UriKind.Relative) });
+        var ayar = Ayarlar.Oku(klasor);
+        (ayar.OranX, ayar.OranY, ayar.HepUstte) = (0, 1, false);
+        Renkler.Uygula(ayar.Renkler);
+        var c = new Cubuk(ayar, new ModulListesi(ModulListesi.Hepsi()));
+        if (cikti == "") { BellekDene(c, ayar); return; }
+        if (fare) { FareDene(c, ayar, klasor); return; }
+        c.PreviewMouseLeftButtonDown += (_, e) => e.Handled = true; // deneme sürerken kullanıcının faresi karışmasın
+        c.Show(); Bekle(2600);
+        var pencere = new WindowInteropHelper(c).Handle;
+        void Resim(string ad)
+        {
+            c.UpdateLayout(); Bekle(250);
+            var r = new RenderTargetBitmap((int)(c.ActualWidth * 1.5), (int)(c.ActualHeight * 1.5), 144, 144, PixelFormats.Pbgra32);
+            r.Render((Visual)c.Content);
+            var e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(r));
+            using var f = File.Create(Path.Combine(cikti, ad + ".png")); e.Save(f);
+        }
+        Win.Dikdortgen Yer() { Win.GetWindowRect(pencere, out var d); return d; }
+
+        var kucuk = Yer(); Resim("1-kucuk");
+        c.Genislet(); Bekle(200); Resim("2-genis");
+        var genis = Yer();
+        Bak("genişleyince küçüğün yerini kapsar", genis.Sol <= kucuk.Sol && genis.Sag >= kucuk.Sag && genis.Alt == kucuk.Alt);
+
+        // Dışarıdan bırakma: klasör, kısayol, dosya
+        var dis = Path.Combine(klasor, "Dış klasör ğüş"); Directory.CreateDirectory(dis);
+        var dosya = Path.Combine(dis, "belge.txt"); File.WriteAllText(dosya, "x");
+        var kis = Path.Combine(dis, "Site.url"); File.WriteAllText(kis, "[InternetShortcut]\nURL=https://example.com/");
+        var hedef = Altlar<Button>(c).First(b => b.ToolTip as string == ayar.Kategoriler[1].Ad);
+        var hb = GetPropW(pencere, "OleDropTargetInterface");
+        long Nokta(FrameworkElement e) { var p = e.PointToScreen(new Point(e.ActualWidth / 2, e.ActualHeight / 2)); return (uint)(int)p.X | (long)(int)p.Y << 32; }
+        int Birak(DataObject v, FrameworkElement e, int izin)
+        {
+            var n = Nokta(e); var etki = izin;
+            var pv = Marshal.GetComInterfaceForObject<DataObject, ComVeri>(v);
+            Cagri<GirdiCagri>(hb, 3)(hb, pv, 1, n, ref etki); etki = izin; Cagri<UstundeCagri>(hb, 4)(hb, 1, n, ref etki); var ust = etki; etki = izin; Cagri<GirdiCagri>(hb, 6)(hb, pv, 1, n, ref etki);
+            Marshal.Release(pv);
+            Bak("bırakırken ve üstündeyken aynı yanıt", ust == etki); Bekle(500); return etki;
+        }
+        var sonuc = Birak(new DataObject(DataFormats.FileDrop, new[] { dis, kis, dosya }), hedef, 7);
+        Bak($"bırakınca 'bağla' denir ({sonuc})", sonuc == (int)DragDropEffects.Link);
+        Bak("üç öğe eklendi", ayar.Kategoriler[1].Ogeler.Count == 3 && ayar.Kategoriler[1].Ogeler[1].Kopya is not null);
+        Bak("asıl dosyalar yerinde", File.Exists(dosya) && File.Exists(kis));
+        Bak("bıraktığın kategori açıldı", c.AcikSahip == ayar.Kategoriler[1]);
+        var acik = Yer();
+        Bak("altta yer yokken yukarı açılır, çubuk oynamaz", acik.Alt == genis.Alt && acik.Ust < genis.Ust);
+        var saat = Altlar<Halka>(c).First();
+        Bak("yalnız taşımaya izin veren reddedilir", Birak(new DataObject(DataFormats.FileDrop, new[] { @"C:\Windows" }), hedef, 2) == 0 && ayar.Kategoriler[1].Ogeler.Count == 3);
+        Bak("gösterge üstüne bırakılan alınmaz", Birak(new DataObject(DataFormats.FileDrop, new[] { @"C:\Windows" }), saat, 7) == 0);
+
+        // Gerçek programlar ve arama
+        foreach (var o in Kabuk.Masaustundekiler().Take(14)) Kategoriler.Koy(ayar.Kategoriler, o, ayar.Kategoriler[2]);
+        ayar.Kategoriler[2].Ogeler.Add(new Oge { Ad = "Silinmiş şey", Yol = @"C:\yok\yok.lnk" });
+        ayar.Kategoriler[2].Ogeler.Add(new Oge { Ad = "Örnek site", Yol = "https://example.com" });
+        Tikla(Altlar<Button>(c).First(b => b.ToolTip as string == ayar.Kategoriler[2].Ad)); Bekle(1800); Resim("3-kategori");
+        var ara = Altlar<TextBox>(c).First();
+        ara.Text = "dıs KLA"; Bekle(300);
+        Bak("arama bütün kategorilerde bulur", Yazar(c, "Bulunanlar") && Yazar(c, "Dış klasör ğüş") && Yazar(c, "1 öğe")); Resim("4-arama");
+        ara.Text = "zzzz"; Bekle(200); Bak("bulunamayınca söyler", Yazar(c, "Bu adla bir şey yok."));
+
+        // Silinmiş öğeye basınca söyler, panel açık kalır
+        ara.Text = "silinmiş"; Bekle(400);
+        Tikla(Altlar<Button>(c).First(b => Yazar(b, "Silinmiş şey"))); Bekle(200);
+        Bak("silinmiş öğe uyarısı", c.AcikSahip is not null && Altlar<TextBlock>(c).Any(x => x.Text.Contains("yerinde yok")));
+
+        // Kategoriden kategoriye sürükleme
+        var tasinan = ayar.Kategoriler[1].Ogeler[0];
+        hedef = Altlar<Button>(c).First(b => b.ToolTip as string == ayar.Kategoriler[3].Ad);
+        Birak(new DataObject("MasaustuPaneli.Oge", tasinan), hedef, 2);
+        Bak("sürükleyip taşıma", ayar.Kategoriler[3].Ogeler.Contains(tasinan) && ayar.Kategoriler[1].Ogeler.Count == 2);
+
+        // Ekleme sayfası
+        Tikla(Altlar<Button>(c).First(b => b.ToolTip as string == ayar.Kategoriler[5].Ad)); Bekle(200);
+        Tikla(Altlar<Button>(c).First(b => b.Content as string == "+ Ekle")); Bekle(3500);
+        Bak("ekleme listesi", Yazar(c, "Kurulu programlar")); Resim("5-ekle");
+        var ilk = Altlar<Button>(Altlar<ScrollViewer>(c).First(s => Altlar<WrapPanel>(s).Any())).First(b => b.ToolTip is string);
+        Tikla(ilk); Bak("tıklayınca eklenir", ayar.Kategoriler[5].Ogeler.Count == 1);
+
+        // Renkler
+        Altlar<MasaustuPaneli.Moduller.Kategoriler.KategoriSeridi>(c).First().AyarAc(); Bekle(400); Resim("6-renkler");
+        TextBox Kod(string deger) => Altlar<TextBox>(c).First(x => x.Text == deger);
+        var z = Kod("#131828");
+        z.Text = "#zz"; Bak("yanlış kod rengi değiştirmez", ayar.Renkler.Zemin == "#131828");
+        z.Text = "f4f1ea"; Bekle(300);
+        Bak("açık zeminde yazı koyu", ayar.Renkler.Zemin == "#F4F1EA" && ((SolidColorBrush)c.Foreground).Color.R < 60); Resim("7-acik-zemin");
+        Kod("#22A873").Text = "#FFFFFF"; Bekle(200);
+        Bak("kategori rengi değişir ve saklanır", Ayarlar.Oku(klasor) is { Renkler.Zemin: "#F4F1EA" } s && s.Kategoriler[2].Renk == "#FFFFFF");
+        Tikla(Altlar<Button>(c).First(b => b.Content as string == "İlk renklere dön")); Bekle(300);
+        Bak("ilk renklere döner, öğeler kalır", ayar.Renkler.Zemin == "#131828" && ayar.Kategoriler[2] is { Renk: "#22A873", Ogeler.Count: > 5 });
+
+        // Esc ve küçülme
+        c.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(c)!, 0, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+        Bak("Esc kapatır", c.AcikSahip is null); Bekle(1700);
+        Bak($"kendiliğinden küçülür, aynı yere döner", !c.Genis && Yer() is var y && y.Sol == kucuk.Sol && y.Alt == kucuk.Alt && y.En == kucuk.En);
+        var ys = Yer(); Console.WriteLine($"  genis {c.Genis}, fare ustunde {c.IsMouseOver}, once {kucuk.Sol},{kucuk.Ust},{kucuk.En}x{kucuk.Boy} sonra {ys.Sol},{ys.Ust},{ys.En}x{ys.Boy}");
+        c.Close();
+    }
+}

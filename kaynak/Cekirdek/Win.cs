@@ -31,6 +31,27 @@ internal static class Win
         public ulong Toplam, Bos, SayfaToplam, SayfaBos, SanalToplam, SanalBos, EkBos;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct PencereYeri { public nint Pencere, Sonra; public int X, Y, En, Boy; public uint Bayrak; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct RenkSecme { public int Boyut; public nint Sahip, Modul; public int Renk; public nint Ozel; public int Bayrak; public nint Veri, Kanca, Sablon; }
+    [DllImport("comdlg32.dll", EntryPoint = "ChooseColorW")] static extern bool ChooseColor(ref RenkSecme r);
+    static readonly int[] ozelRenkler = [.. Enumerable.Repeat(0xFFFFFF, 16)];
+
+    /// <summary>Windows'un renk seçme penceresi. Vazgeçilirse boş döner.</summary>
+    public static string? RenkSec(nint sahip, string kod)
+    {
+        var (r, g, b) = RenkKodu.Coz(kod);
+        var ozel = GCHandle.Alloc(ozelRenkler, GCHandleType.Pinned);
+        try
+        {
+            var s = new RenkSecme { Boyut = Marshal.SizeOf<RenkSecme>(), Sahip = sahip, Renk = r | g << 8 | b << 16, Ozel = ozel.AddrOfPinnedObject(), Bayrak = 3 };
+            return ChooseColor(ref s) ? $"#{s.Renk & 255:X2}{s.Renk >> 8 & 255:X2}{s.Renk >> 16 & 255:X2}" : null;
+        }
+        finally { ozel.Free(); }
+    }
+
     public delegate bool EkranGezici(nint ekran, nint hdc, nint alan, nint veri);
     public delegate void OlayIsleyici(nint kanca, uint olay, nint pencere, int nesne, int cocuk, uint is_, uint zaman);
 

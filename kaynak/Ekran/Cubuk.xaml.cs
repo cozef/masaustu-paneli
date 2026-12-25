@@ -1,54 +1,116 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using MasaustuPaneli.Cekirdek;
 using MasaustuPaneli.Moduller;
+using MasaustuPaneli.Moduller.Kategoriler;
 
 namespace MasaustuPaneli.Ekran;
 
-internal sealed partial class Cubuk : Window
+/// <summary>Üç hâli var: küçük gösterge, üstüne gelince kategoriler, tıklayınca panel.</summary>
+internal sealed partial class Cubuk : Window, IPanelEvi
 {
+    const double Buyukluk = 1.12; // her şey bu oranda büyür
+    const double PanelBoyu = 344;
+
     readonly Ayarlar ayarlar;
     readonly ModulListesi moduller;
+    readonly KategoriSeridi serit;
     readonly DispatcherTimer zaman = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
+    readonly DispatcherTimer genislet = new() { Interval = TimeSpan.FromMilliseconds(130) }, daralt = new() { Interval = TimeSpan.FromMilliseconds(700) };
     readonly Win.OlayIsleyici onDegisti; // Windows bunu saklar; silinmesin diye alanda durur
     nint pencere, kanca;
+    bool yerlesti, tasiniyor, yukari;
+    int tutan;
+    object? sahip;
 
     public Cubuk(Ayarlar ayarlar, ModulListesi moduller)
     {
         (this.ayarlar, this.moduller) = (ayarlar, moduller);
         InitializeComponent();
+        Govde.LayoutTransform = new ScaleTransform(Buyukluk, Buyukluk);
+        serit = new KategoriSeridi(this);
+        Gizli.Children.Add(Ayrac());
+        Gizli.Children.Add(serit);
         var sira = 0;
         foreach (var g in moduller.Gorunusler)
         {
-            if (sira++ is 0 or 3) Sira.Children.Add(new Rectangle { Width = 1, Height = 32, Margin = new Thickness(6, 0, 6, 0), Fill = Renkler.Ayrac });
+            if (sira++ is 0 or 3) Sira.Children.Add(Ayrac());
             Sira.Children.Add(g);
         }
         UstteSecenegi.IsChecked = Topmost = ayarlar.HepUstte;
+
         onDegisti = (_, _, _, _, _, _, _) => TamEkranaBak();
         zaman.Tick += (_, _) => Yenile();
+        genislet.Tick += (_, _) => { genislet.Stop(); if (IsMouseOver) Genislet(); };
+        daralt.Tick += (_, _) => { if (IsMouseOver || sahip is not null || tutan > 0 || tasiniyor) return; daralt.Stop(); Daralt(); };
+        MouseEnter += (_, _) => genislet.Start();
+        MouseLeave += (_, _) => { genislet.Stop(); daralt.Start(); };
+        ContextMenuOpening += (_, _) => tutan++;
+        ContextMenuClosing += (_, _) => { tutan = Math.Max(0, tutan - 1); daralt.Start(); };
+        Deactivated += (_, _) => Dispatcher.BeginInvoke(() => { if (tutan == 0 && !IsActive) PanelKapat(); });
+        PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && sahip is not null && e.OriginalSource is not TextBox { AcceptsReturn: true }) { PanelKapat(); e.Handled = true; } };
+
+        // Dışarıdan bir şey sürüklenince kategoriler çıkar; kategori dışına bırakılan alınmaz.
+        PreviewDragEnter += (_, _) => { daralt.Stop(); Genislet(); };
+        PreviewDragOver += (_, _) => { daralt.Stop(); daralt.Start(); };
+        DragOver += (_, e) => { e.Effects = DragDropEffects.None; e.Handled = true; };
+        Drop += (_, e) => { e.Effects = DragDropEffects.None; e.Handled = true; };
+        DragLeave += (_, _) => daralt.Start();
+
+        Sira.SizeChanged += (_, _) => Icerik.Width = Math.Max(660, Sira.ActualWidth + 24);
         // Pencere ancak ilk çizimden sonra yerleştirilebilir; o ana kadar görünmez durur.
-        ContentRendered += (_, _) => { Yerlestir(); Opacity = 1; Yenile(); zaman.Start(); };
-        SizeChanged += (_, _) => { if (IsLoaded) Yerlestir(); };
+        ContentRendered += (_, _) => { yerlesti = true; Yerlestir(); Opacity = 1; Yenile(); zaman.Start(); };
+        SizeChanged += (_, _) => Yerlestir();
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(Yerlestir);
+    }
+
+    static Rectangle Ayrac()
+    {
+        var r = new Rectangle { Width = 1, Height = 32, Margin = new Thickness(6, 0, 6, 0) };
+        r.SetResourceReference(Shape.FillProperty, "Ayrac");
+        return r;
     }
 
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
         pencere = new WindowInteropHelper(this).Handle;
-        // Alt+Tab'da görünmesin, tıklanınca çalıştığın pencerenin önüne geçmesin.
-        Win.SetWindowLongPtr(pencere, -20, Win.GetWindowLongPtr(pencere, -20) | 0x80 | 0x08000000);
+        Win.SetWindowLongPtr(pencere, -20, Win.GetWindowLongPtr(pencere, -20) | 0x80); // Alt+Tab'da görünmesin
+        OneGecebilir(false);
         HwndSource.FromHwnd(pencere)!.AddHook(Mesaj);
         kanca = Win.SetWinEventHook(3, 3, 0, onDegisti, 0, 0, 0);
+    }
+
+    /// <summary>Panel kapalıyken çubuğa dokunmak çalıştığın pencereyi arkaya atmaz; açıkken yazı yazılabilsin diye öne geçer.</summary>
+    void OneGecebilir(bool evet)
+    {
+        const nint OneGecmez = 0x08000000;
+        var b = Win.GetWindowLongPtr(pencere, -20);
+        Win.SetWindowLongPtr(pencere, -20, evet ? b & ~OneGecmez : b | OneGecmez);
     }
 
     nint Mesaj(nint p, int mesaj, nint w, nint l, ref bool bitti)
     {
         // Ekran takıldı, çıkarıldı veya görev çubuğu değişti
         if (mesaj is 0x007E or 0x001A) Dispatcher.BeginInvoke(Yerlestir, DispatcherPriority.Background);
+        // Boy değişirken yer de aynı anda değişsin; yoksa çubuk bir an kayar.
+        else if (mesaj == 0x0046 && yerlesti && !tasiniyor)
+        {
+            var y = Marshal.PtrToStructure<Win.PencereYeri>(l);
+            if ((y.Bayrak & Win.BoyDegistirme) == 0 && Hedef(y.En, y.Boy) is var (x, u))
+            {
+                (y.X, y.Y) = (x, u);
+                y.Bayrak &= ~Win.YerDegistirme;
+                Marshal.StructureToPtr(y, l, false);
+            }
+        }
         return 0;
     }
 
@@ -61,19 +123,29 @@ internal sealed partial class Cubuk : Window
     void TamEkranaBak()
     {
         var gizle = TamEkran.Var(pencere);
-        if (gizle && IsVisible) Hide();
+        if (gizle && IsVisible) { PanelKapat(); Hide(); }
         else if (!gizle && !IsVisible) { Show(); Yenile(); }
     }
 
-    void Yerlestir()
+    // ---- Yer ----
+
+    Win.EkranBilgisi? Ekranim()
     {
-        if (pencere == 0 || !Win.GetWindowRect(pencere, out var c)) return;
         var ekranlar = Win.Ekranlar();
-        if (ekranlar.Count == 0) return;
+        if (ekranlar.Count == 0) return null;
         var e = ekranlar.Find(x => x.Ad == ayarlar.Ekran);
         if (e.Boyut == 0) e = ekranlar.Find(x => x.Ana);
-        if (e.Boyut == 0) e = ekranlar[0];
-        var (x, y) = Yerlesim.Yer(e.Calisma, c.En, c.Boy, ayarlar.OranX, ayarlar.OranY);
+        return e.Boyut == 0 ? ekranlar[0] : e;
+    }
+
+    int PanelPikseli => sahip is null ? 0 : (int)Math.Round(Icerik.Height * Buyukluk * VisualTreeHelper.GetDpi(this).DpiScaleY);
+
+    (int, int)? Hedef(int en, int boy) => Ekranim() is { } e
+        ? Yerlesim.PanelleYer(e.Calisma, en, boy, Math.Min(PanelPikseli, boy), yukari, ayarlar.OranX, ayarlar.OranY) : null;
+
+    void Yerlestir()
+    {
+        if (!yerlesti || tasiniyor || !Win.GetWindowRect(pencere, out var c) || Hedef(c.En, c.Boy) is not var (x, y)) return;
         if (x != c.Sol || y != c.Ust) Win.SetWindowPos(pencere, 0, x, y, 0, 0, Win.BoyDegistirme | Win.SiraDegistirme | Win.Etkinlestirme);
     }
 
@@ -81,26 +153,109 @@ internal sealed partial class Cubuk : Window
     {
         base.OnMouseLeftButtonDown(e);
         Win.GetWindowRect(pencere, out var once);
-        DragMove();
+        tasiniyor = true;
+        try { DragMove(); } finally { tasiniyor = false; }
         if (!Win.GetWindowRect(pencere, out var c) || (c.Sol == once.Sol && c.Ust == once.Ust)) return;
         if (Win.Ekran(Win.MonitorFromWindow(pencere, 2)) is not { } b) return;
+        var panel = Math.Min(PanelPikseli, c.Boy);
+        if (yukari) c.Ust += panel; else c.Alt -= panel;
         ayarlar.Ekran = b.Ad;
         (ayarlar.OranX, ayarlar.OranY) = Yerlesim.Oran(b.Calisma, c);
-        ayarlar.Yaz(Ayarlar.Klasor);
+        Kaydet();
         Yerlestir();
+        daralt.Start();
     }
+
+    // ---- Üç hâl ----
+
+    public bool Genis => Gizli.Visibility == Visibility.Visible;
+
+    public void Genislet()
+    {
+        if (Genis) return;
+        if (Ekranim() is { } e) serit.MaxWidth = Math.Max(200, e.Calisma.En / VisualTreeHelper.GetDpi(this).DpiScaleX / Buyukluk - 430);
+        Gizli.Visibility = Visibility.Visible;
+        daralt.Start();
+    }
+
+    void Daralt() => Gizli.Visibility = Visibility.Collapsed;
+
+    public object? AcikSahip => sahip;
+    public Ayarlar Ayarlar => ayarlar;
+
+    public void PanelAc(object kim, FrameworkElement icerik)
+    {
+        Genislet();
+        Bildir("");
+        if (sahip is null)
+        {
+            Icerik.Height = PanelBoyu;
+            if (Ekranim() is { } e && Win.GetWindowRect(pencere, out var c))
+            {
+                var k = Buyukluk * VisualTreeHelper.GetDpi(this).DpiScaleY;
+                Icerik.Height = Math.Min(PanelBoyu, Math.Max(160, (e.Calisma.Boy - c.Boy) / k - 4));
+                yukari = Yerlesim.YukariAc(e.Calisma, c, (int)(Icerik.Height * k));
+            }
+            DockPanel.SetDock(Sira, yukari ? Dock.Bottom : Dock.Top);
+            Icerik.BorderThickness = yukari ? new(0, 0, 0, 1) : new(0, 1, 0, 0);
+            OneGecebilir(true);
+        }
+        sahip = kim;
+        Yer.Content = icerik;
+        Icerik.Visibility = Visibility.Visible;
+        serit.SeciliyiGoster();
+        Activate();
+    }
+
+    public void PanelKapat()
+    {
+        if (sahip is null) return;
+        sahip = null;
+        Yer.Content = null;
+        Icerik.Visibility = Visibility.Collapsed;
+        yukari = false;
+        DockPanel.SetDock(Sira, Dock.Top);
+        serit.PanelKapandi();
+        OneGecebilir(false);
+        daralt.Start();
+    }
+
+    public void Kaydet()
+    {
+        if (!ayarlar.Yaz(Ayarlar.Klasor)) Bildir("Değişiklik kaydedilemedi. Disk dolu veya dosya kilitli olabilir.");
+    }
+
+    public void Bildir(string yazi)
+    {
+        Bildirim.Text = yazi;
+        Bildirim.Visibility = yazi.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    public IDisposable Tut() => new Tutma(this);
+
+    sealed class Tutma : IDisposable
+    {
+        readonly Cubuk c;
+        bool birakildi;
+        public Tutma(Cubuk c) { this.c = c; c.tutan++; }
+        public void Dispose() { if (birakildi) return; birakildi = true; c.tutan = Math.Max(0, c.tutan - 1); c.daralt.Start(); }
+    }
+
+    // ---- Sağ tık menüsü ----
+
+    void AyarAc(object s, RoutedEventArgs e) => serit.AyarAc();
 
     void UstteDegisti(object s, RoutedEventArgs e)
     {
         ayarlar.HepUstte = Topmost = UstteSecenegi.IsChecked;
-        ayarlar.Yaz(Ayarlar.Klasor);
+        Kaydet();
     }
 
     void OrtayaAl(object s, RoutedEventArgs e)
     {
         var ilk = new Ayarlar();
         (ayarlar.OranX, ayarlar.OranY) = (ilk.OranX, ilk.OranY);
-        ayarlar.Yaz(Ayarlar.Klasor);
+        Kaydet();
         Yerlestir();
     }
 
@@ -108,9 +263,9 @@ internal sealed partial class Cubuk : Window
 
     protected override void OnClosed(EventArgs e)
     {
-        zaman.Stop();
+        zaman.Stop(); genislet.Stop(); daralt.Stop();
         if (kanca != 0) Win.UnhookWinEvent(kanca);
         base.OnClosed(e);
-        Application.Current.Shutdown();
+        Application.Current?.Shutdown();
     }
 }

@@ -1,0 +1,67 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style x:Key="Odak"><Setter Property="Control.Template"><Setter.Value><ControlTemplate>
+    <Rectangle Stroke="{DynamicResource Vurgu}" StrokeThickness="2" RadiusX="12" RadiusY="12" Margin="1"/>
+  </ControlTemplate></Setter.Value></Setter></Style>
+
+  <Style x:Key="Dugme" TargetType="Button">
+    <Setter Property="Foreground" Value="{DynamicResource Yazi}"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="Padding" Value="6"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource Odak}"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+      <Border x:Name="B" CornerRadius="12" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+        <Border x:Name="U" CornerRadius="11" Padding="{TemplateBinding Padding}" Background="Transparent">
+          <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+        </Border>
+      </Border>
+      <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="U" Property="Background" Value="{DynamicResource Ustunde}"/></Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value=".35"/></Trigger>
+      </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="DoluDugme" TargetType="Button" BasedOn="{StaticResource Dugme}">
+    <Setter Property="Background" Value="{DynamicResource Ustunde}"/>
+    <Setter Property="Padding" Value="12,6"/>
+  </Style>
+  <Style x:Key="Karo" TargetType="Button" BasedOn="{StaticResource Dugme}">
+    <Setter Property="Background" Value="{DynamicResource Kutu}"/>
+    <Setter Property="Width" Value="112"/>
+    <Setter Property="Height" Value="98"/>
+    <Setter Property="Margin" Value="0,0,8,8"/>
+  </Style>
+
+  <Style x:Key="Yazma" TargetType="TextBox">
+    <Setter Property="Foreground" Value="{DynamicResource Yazi}"/>
+    <Setter Property="CaretBrush" Value="{DynamicResource Yazi}"/>
+    <Setter Property="SelectionBrush" Value="{DynamicResource Vurgu}"/>
+    <Setter Property="Background" Value="{DynamicResource Ustunde}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Kenar}"/>
+    <Setter Property="Padding" Value="8,5"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TextBox">
+      <Border x:Name="B" CornerRadius="9" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+        <Grid><TextBlock x:Name="I" Text="{TemplateBinding Tag}" Foreground="{DynamicResource SonukYazi}" Visibility="Collapsed" Margin="10,5" VerticalAlignment="Center"/>
+          <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/></Grid>
+      </Border>
+      <ControlTemplate.Triggers>
+        <Trigger Property="Text" Value=""><Setter TargetName="I" Property="Visibility" Value="Visible"/></Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Vurgu}"/></Trigger>
+      </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+
+  <Style TargetType="ScrollBar">
+    <Setter Property="Width" Value="9"/>
+    <Setter Property="MinWidth" Value="9"/>
+    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+      <Track x:Name="PART_Track" IsDirectionReversed="True">
+        <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb">
+          <Border Background="{DynamicResource Kenar}" CornerRadius="3" Margin="3,0,0,0"/>
+        </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+      </Track>
+    </ControlTemplate></Setter.Value></Setter>
+  </Style>
+</ResourceDictionary>

@@ -1,0 +1,18 @@
+using System.Windows;
+using MasaustuPaneli.Cekirdek;
+
+namespace MasaustuPaneli.Ekran;
+
+/// <summary>Modüllerin çubuktan isteyebildikleri.</summary>
+internal interface IPanelEvi
+{
+    Ayarlar Ayarlar { get; }
+    /// <summary>Şu an açık olan panelin sahibi (örneğin kategori). Kapalıysa boş.</summary>
+    object? AcikSahip { get; }
+    void PanelAc(object sahip, FrameworkElement icerik);
+    void PanelKapat();
+    void Kaydet();
+    void Bildir(string yazi);
+    /// <summary>Pencere veya menü açıkken panel kapanmasın: using (ev.Tut()) { ... }</summary>
+    IDisposable Tut();
+}

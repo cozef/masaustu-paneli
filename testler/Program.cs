@@ -1,14 +1,20 @@
 // Dış paket kullanmayan küçük testler. Çalıştır: dotnet run --project testler
 using System.IO;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using MasaustuPaneli.Cekirdek;
 using MasaustuPaneli.Ekran;
 using MasaustuPaneli.Moduller;
 using MasaustuPaneli.Moduller.Gosterge;
+using MasaustuPaneli.Moduller.Kategoriler;
 
+Console.OutputEncoding = Encoding.UTF8;
 var klasor = Path.Combine(Path.GetTempPath(), "panel-test-" + Guid.NewGuid().ToString("N"));
 Environment.SetEnvironmentVariable("MASAUSTUPANELI_VERI", klasor);
+if (args is ["ekran", var cikti]) return EkranDenemesi.Calistir(klasor, cikti);
+if (args is ["bellek"]) return EkranDenemesi.Calistir(klasor, "", false);
+if (args is ["fare"]) return EkranDenemesi.Calistir(klasor, klasor, true);
 int gecen = 0, kalan = 0;
 void Bak(string ad, bool dogru) { if (dogru) gecen++; else { kalan++; Console.WriteLine("KALDI: " + ad); } }
 static Win.Dikdortgen D(int a, int b, int c, int d) => new() { Sol = a, Ust = b, Sag = c, Alt = d };
@@ -46,6 +52,76 @@ var t = new Thread(() =>
     Bak("bozulursa öncekine döner", Ayarlar.Oku(klasor).OranX == .1);
     File.WriteAllText(Path.Combine(klasor, "ayarlar.json.onceki"), "");
     Bak("ikisi de bozuksa ilk ayar", Ayarlar.Oku(klasor).OranX == .5);
+
+    // Panelin yeri
+    var alan = D(0, 0, 2560, 1552);
+    Bak("panel aşağı açılır, çubuk oynamaz", Yerlesim.PanelleYer(alan, 1600, 110 + 600, 600, false, .5, .1).Y == Yerlesim.Yer(alan, 1600, 110, .5, .1).Y);
+    Bak("panel yukarı açılır, çubuk oynamaz", Yerlesim.PanelleYer(alan, 1600, 110 + 600, 600, true, .5, 1).Y + 600 == Yerlesim.Yer(alan, 1600, 110, .5, 1).Y);
+    Bak("panel taşmaz", Yerlesim.PanelleYer(alan, 1600, 710, 600, false, .5, .9).Y == 1552 - 710);
+    Bak("yön seçimi", Yerlesim.YukariAc(alan, D(0, 1440, 900, 1550), 600) && !Yerlesim.YukariAc(alan, D(0, 0, 900, 110), 600));
+
+    // Renk kodu
+    Bak("renk kodu yazımı", RenkKodu.Duzelt(" 3a86f0 ") == "#3A86F0" && RenkKodu.Duzelt("#fff") == "#FFFFFF");
+    Bak("yanlış renk kodu", new[] { "", "#12", "#GG0000", "mavi", "#1234567", null }.All(x => RenkKodu.Duzelt(x) is null));
+    foreach (var z in new[] { "#000000", "#131828", "#777777", "#808080", "#FFFFFF", "#FFFF00", "#3A86F0", "#FF0000" })
+        Bak("yazı okunur " + z, RenkKodu.Karsitlik(z, RenkKodu.YaziRengi(z)) >= 4.2);
+
+    // Kategoriler
+    var (a1, a2) = (new Kategori { Ad = "A" }, new Kategori { Ad = "B" });
+    List<Kategori> kl = [a1, a2];
+    Kategoriler.Koy(kl, new Oge { Yol = @"C:\x\Köy.lnk", Ad = "Köy", Kopya = "k" }, a1);
+    Kategoriler.Koy(kl, new Oge { Yol = @"C:\x\İlham", Ad = "İlham-1" }, a1);
+    Kategoriler.Koy(kl, new Oge { Yol = @"c:\X\köy.lnk", Ad = "yeni ad" }, a2);
+    Bak("aynı şey iki kez olmaz, taşınır", a1.Ogeler.Count == 1 && a2.Ogeler is [{ Ad: "Köy", Kopya: "k" }]);
+    Kategoriler.Koy(kl, a2.Ogeler[0], a1, a1.Ogeler[0]);
+    Bak("öne koyma", a1.Ogeler[0].Ad == "Köy" && a1.Ogeler.Count == 2 && a2.Ogeler.Count == 0);
+    Kategoriler.Koy(kl, a1.Ogeler[0], a1, a1.Ogeler[0]);
+    Bak("kendi üstüne bırakma", a1.Ogeler.Count == 2);
+    Bak("Türkçe arama", new[] { "köy", "KOY", "ilham", "İLHAM", "ılham" }.All(x => Kategoriler.Ara(kl, x).Count == 1) && Kategoriler.Ara(kl, "yok").Count == 0);
+    Bak("dıştan gelende taşıma yok", KategoriSeridi.Etki(DragDropEffects.All, false) == DragDropEffects.Copy && KategoriSeridi.Etki(DragDropEffects.Move | DragDropEffects.Link, false) == DragDropEffects.Link && KategoriSeridi.Etki(DragDropEffects.Move, false) == DragDropEffects.None);
+
+    // Eski sürümden geçiş ve bozuk dosya
+    var g = Path.Combine(klasor, "gecis"); Directory.CreateDirectory(g);
+    var gy = Path.Combine(g, "ayarlar.json");
+    File.WriteAllText(gy, """{"Surum":1,"Ekran":"E","OranX":0.3,"OranY":0.4,"HepUstte":false}""");
+    var y1 = Ayarlar.Oku(g);
+    Bak("0.1 ayarı korunur", y1 is { OranX: .3, HepUstte: false, Surum: 2 } && y1.Kategoriler.Count == 8);
+    y1.Kategoriler[0].Ogeler.Add(new Oge { Ad = "Çığ ş", Yol = @"E:\boşluklu klasör\ığüşöç" }); y1.Kategoriler.RemoveAt(7); y1.Yaz(g);
+    var y2 = Ayarlar.Oku(g);
+    Bak("kategoriler saklanır", y2.Kategoriler.Count == 7 && y2.Kategoriler[0].Ogeler[0].Yol == @"E:\boşluklu klasör\ığüşöç");
+    y2.Kategoriler.Clear(); y2.Yaz(g);
+    Bak("hepsi silinirse geri gelmez", Ayarlar.Oku(g).Kategoriler.Count == 0);
+    File.WriteAllText(gy, """{"Kategoriler":[null,{"Ad":null,"Renk":"mor","Ogeler":[null,{"Yol":""},{"Yol":"C:\\Windows"}]}],"Renkler":{"Zemin":"x"}}""");
+    var y3 = Ayarlar.Oku(g);
+    Bak("anlamsız yerler düzelir", y3.Kategoriler is [{ Ogeler: [{ Ad: "Windows" }] }] && y3.Renkler.Zemin == "#131828" && RenkKodu.Duzelt(y3.Kategoriler[0].Renk) is not null);
+    File.WriteAllText(gy, "{ bozuk"); Ayarlar.Oku(g);
+    Bak("bozuk dosyanın kopyası kalır", Directory.GetFiles(g, "okunamayan-*").Length == 1);
+    var bs = Path.Combine(klasor, "bas"); Directory.CreateDirectory(bs);
+    File.WriteAllText(Path.Combine(bs, "baslangic.json"), """[{"Ad":"Tek","Renk":"#123456","Simge":"kutu","Ogeler":[]}]""");
+    Bak("hazır liste bir kez alınır ve saklanır", Ayarlar.Oku(bs).Kategoriler is [{ Ad: "Tek" }] && File.Exists(Path.Combine(bs, "ayarlar.json")));
+
+    // Windows işleri
+    var dis = Path.Combine(klasor, "boşluklu klasör ığüşöç"); Directory.CreateDirectory(dis);
+    var kis = Path.Combine(dis, "Not Defterim.url"); File.WriteAllText(kis, "[InternetShortcut]\nURL=https://example.com/");
+    var ok = Kabuk.Yap(kis);
+    Kabuk.KopyaAl(ok, klasor);
+    Bak("kısayol adı", ok.Ad == "Not Defterim" && Kabuk.AdBul(dis) == "boşluklu klasör ığüşöç" && Kabuk.AdBul(@"C:\") == @"C:\");
+    Bak("kendisi varken o açılır", Kabuk.AcilacakYol(ok) == kis);
+    File.Delete(kis);
+    Bak("silinince kopyası açılır", Kabuk.AcilacakYol(ok) == ok.Kopya && ok.Kopya is not null);
+    Kabuk.KopyaSil(ok, klasor);
+    Bak("ikisi de yoksa söyler", Kabuk.AcilacakYol(ok) is null && Kabuk.Ac(ok)!.Contains("yerinde yok"));
+    var baska = Path.Combine(dis, "dokunma.txt"); File.WriteAllText(baska, "x");
+    Kabuk.KopyaSil(new Oge { Kopya = baska }, klasor);
+    Bak("başka dosya silinmez", File.Exists(baska));
+    var prog = Kabuk.KuruluProgramlar();
+    Console.WriteLine($"  kurulu program: {prog.Count}, masaüstü: {Kabuk.Masaustundekiler().Count}");
+    Bak("programlar bulunur", prog.Count > 10 && prog.All(x => Kabuk.Uygulama(x.Yol)) && Kabuk.AcilacakYol(prog[0]) is not null);
+    Bak("program simgesi", prog.Take(12).Count(x => Kabuk.Simge(x.Yol, 96) is { En: > 0 }) >= 10);
+    Bak("olmayan program", Kabuk.AcilacakYol(new Oge { Yol = Kabuk.UygulamaOnEki + "yok.boyle!App" }) is null);
+    Bak("dosya verisi", Kabuk.VeridenOku(new DataObject(DataFormats.FileDrop, new[] { dis, baska })).Count == 2);
+    Bak("adres verisi", Kabuk.VeridenOku(new DataObject(DataFormats.UnicodeText, "https://www.example.com/a")) is [{ Ad: "example.com" }]);
+    Bak("düz yazı alınmaz", Kabuk.VeridenOku(new DataObject(DataFormats.UnicodeText, "selam")).Count == 0);
 
     // Gerçek okuma
     foreach (YuzdeModulu m in new YuzdeModulu[] { new Islemci(), new Bellek(), new EkranKarti() })
